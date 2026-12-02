@@ -9,6 +9,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         CompositionRoot.shared.start()
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
+        CompositionRoot.shared.stopAgentBridge()
+    }
+
     /// `lunula://` URLs (Terminal, scripts, agent hooks). `open -g` keeps the frontmost app in front.
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls { CompositionRoot.shared.handle(url) }

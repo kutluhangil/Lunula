@@ -1,3 +1,4 @@
+import AppKit
 import IslandCore
 import IslandDesign
 import SwiftUI
@@ -62,23 +63,42 @@ struct CalendarExpandedCard: View {
             }
             Spacer(minLength: 0)
             if let link = event.meetingLink {
-                Button {
-                    actions.join(link.url)
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "video.fill")
-                            .font(.system(size: 13, weight: .medium))
-                            .symbolRenderingMode(.hierarchical)
-                        Text("calendar.join", bundle: .module)
-                            .font(TypeToken.title.font)
+                HStack(spacing: 6) {
+                    Button {
+                        actions.join(link.url)
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "video.fill")
+                                .font(.system(size: 13, weight: .medium))
+                                .symbolRenderingMode(.hierarchical)
+                            Text("calendar.join", bundle: .module)
+                                .font(TypeToken.title.font)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 36)
+                        .background(
+                            Palette.textPrimary, in: RoundedRectangle(cornerRadius: Radii.card, style: .continuous)
+                        )
+                        .foregroundStyle(Palette.obsidian)
                     }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 36)
-                    .background(Palette.textPrimary, in: RoundedRectangle(cornerRadius: Radii.card, style: .continuous))
-                    .foregroundStyle(Palette.obsidian)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(AccessibilityLabels.join))
+
+                    Button {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(link.url.absoluteString, forType: .string)
+                    } label: {
+                        Image(systemName: "link")
+                            .font(.system(size: 13, weight: .medium))
+                            .frame(width: 36, height: 36)
+                            .background(
+                                Palette.inkPressed, in: RoundedRectangle(cornerRadius: Radii.card, style: .continuous)
+                            )
+                            .foregroundStyle(Palette.textPrimary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("calendar.copyLink", bundle: .module))
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text(AccessibilityLabels.join))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

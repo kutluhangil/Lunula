@@ -48,6 +48,11 @@ public struct ShelfActions {
     public var expandArchive: @MainActor (UUID) -> Void = { _ in }
     public var copyTextOCR: @MainActor (UUID) -> Void = { _ in }
     public var stageClipboardImage: @MainActor () -> Void = {}
+    public var removeBackground: @MainActor (UUID) -> Void = { _ in }
+    public var compressImage: @MainActor (UUID) -> Void = { _ in }
+    public var mergePDFs: @MainActor ([UUID]) -> Void = { _ in }
+    public var compressVideo: @MainActor (UUID) -> Void = { _ in }
+    public var extractAudio: @MainActor (UUID) -> Void = { _ in }
 
     public init(
         items: @escaping @MainActor () -> [ShelfItemModel], add: @escaping @MainActor ([URL]) -> Void,
@@ -58,7 +63,12 @@ public struct ShelfActions {
         compressToZip: @escaping @MainActor ([UUID]) -> Void = { _ in },
         expandArchive: @escaping @MainActor (UUID) -> Void = { _ in },
         copyTextOCR: @escaping @MainActor (UUID) -> Void = { _ in },
-        stageClipboardImage: @escaping @MainActor () -> Void = {}
+        stageClipboardImage: @escaping @MainActor () -> Void = {},
+        removeBackground: @escaping @MainActor (UUID) -> Void = { _ in },
+        compressImage: @escaping @MainActor (UUID) -> Void = { _ in },
+        mergePDFs: @escaping @MainActor ([UUID]) -> Void = { _ in },
+        compressVideo: @escaping @MainActor (UUID) -> Void = { _ in },
+        extractAudio: @escaping @MainActor (UUID) -> Void = { _ in }
     ) {
         self.items = items
         self.add = add
@@ -72,6 +82,11 @@ public struct ShelfActions {
         self.expandArchive = expandArchive
         self.copyTextOCR = copyTextOCR
         self.stageClipboardImage = stageClipboardImage
+        self.removeBackground = removeBackground
+        self.compressImage = compressImage
+        self.mergePDFs = mergePDFs
+        self.compressVideo = compressVideo
+        self.extractAudio = extractAudio
     }
 
     init() {}

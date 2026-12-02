@@ -72,6 +72,26 @@ struct NowPlayingExpandedCard: View {
                     }
                     .padding(.top, 2)
                 }
+                let sources = actions.availableSources()
+                if sources.count > 1 {
+                    HStack(spacing: 4) {
+                        ForEach(sources, id: \.self) { src in
+                            let selected = src == snapshot.source
+                            Button {
+                                actions.selectSource(src)
+                            } label: {
+                                Text(Self.sourceLabel(src))
+                                    .font(.system(size: 11, weight: selected ? .semibold : .medium))
+                                    .padding(.horizontal, 7)
+                                    .padding(.vertical, 2)
+                                    .background(selected ? Palette.inkPressed : Color.clear, in: Capsule())
+                                    .foregroundStyle(selected ? Palette.textPrimary : Palette.textSecondary)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.top, 2)
+                }
                 if style == .boring {
                     boringInlineTransportRow
                         .padding(.top, 4)
@@ -274,5 +294,13 @@ struct NowPlayingExpandedCard: View {
         .buttonStyle(.plain)
         .foregroundStyle(Palette.textPrimary)
         .accessibilityLabel(Text(label))
+    }
+
+    private static func sourceLabel(_ source: MediaSourceID) -> String {
+        switch source {
+        case .music: "Music"
+        case .spotify: "Spotify"
+        case .browser: "Web"
+        }
     }
 }

@@ -4,7 +4,7 @@ import IslandDesign
 import SwiftUI
 
 enum ActiveToolPopover: String, Identifiable {
-    case notes, clipboard, search, teleprompter, stats, hub, ai, mirror
+    case notes, clipboard, search, teleprompter, stats, hub, ai, mirror, dictate, translate
     var id: String { rawValue }
 }
 
@@ -103,6 +103,25 @@ struct ExpandedView: View {
             }
             .frame(height: notch.size.height)
 
+            let approvals = quickTools.pendingApprovals()
+            if let nextApproval = approvals.first {
+                AgentApprovalBannerView(
+                    request: nextApproval,
+                    extraPendingCount: max(0, approvals.count - 1),
+                    onApprove: { quickTools.resolveApproval(nextApproval.id, true) },
+                    onDeny: { quickTools.resolveApproval(nextApproval.id, false) }
+                )
+                .padding(.top, 6)
+            } else if let callApp = quickTools.activeCallApp() {
+                ActiveCallStripView(
+                    appName: callApp,
+                    isMicMuted: quickTools.isMicMuted(),
+                    onToggleMic: quickTools.toggleMicMute,
+                    onOpenMirror: { activePopover = .mirror }
+                )
+                .padding(.top, 6)
+            }
+
             content
                 .id(page)
                 .transition(reduceMotion ? MotionToken.reducedTransition : AnyTransition(.blurReplace))
@@ -199,6 +218,10 @@ struct ExpandedView: View {
                 },
                 material: quickTools.surfaceMaterial()
             )
+        case .dictate:
+            DictationPopoverView()
+        case .translate:
+            TranslationPopoverView()
         }
     }
 
@@ -479,6 +502,34 @@ struct ExpandedView: View {
                 .accessibilityLabel(Text("tools.record", bundle: .module))
             }
 
+        case QuickToolID.dictate.rawValue:
+            Button {
+                activePopover = activePopover == .dictate ? nil : .dictate
+            } label: {
+                Image(systemName: quickTools.isDictating() ? "waveform.circle.fill" : "mic.badge.plus")
+                    .font(.system(size: 12, weight: .medium))
+                    .symbolRenderingMode(.hierarchical)
+                    .frame(width: 22, height: 22)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(quickTools.isDictating() ? Palette.signalRed : Palette.textSecondary)
+            .accessibilityLabel(Text("tools.dictate", bundle: .module))
+
+        case QuickToolID.translate.rawValue:
+            Button {
+                activePopover = activePopover == .translate ? nil : .translate
+            } label: {
+                Image(systemName: "translate")
+                    .font(.system(size: 12, weight: .medium))
+                    .symbolRenderingMode(.hierarchical)
+                    .frame(width: 22, height: 22)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(activePopover == .translate ? Palette.textPrimary : Palette.textSecondary)
+            .accessibilityLabel(Text("tools.translate", bundle: .module))
+
         default:
             EmptyView()
         }
@@ -637,6 +688,18 @@ struct ExpandedView: View {
                     .padding(.vertical, 5)
                 }
                 .menuStyle(.borderlessButton)
+            }
+        case QuickToolID.dictate.rawValue:
+            overflowButton(
+                symbol: quickTools.isDictating() ? "waveform.circle.fill" : "mic.badge.plus",
+                key: "tools.dictate",
+                tint: quickTools.isDictating() ? Palette.signalRed : Palette.textPrimary
+            ) {
+                openFromOverflow(.dictate)
+            }
+        case QuickToolID.translate.rawValue:
+            overflowButton(symbol: "translate", key: "tools.translate") {
+                openFromOverflow(.translate)
             }
         default:
             EmptyView()

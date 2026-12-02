@@ -52,6 +52,8 @@ targets:
         NSCalendarsFullAccessUsageDescription: "Lunula shows your next event and a Join button for meetings."
         NSRemindersFullAccessUsageDescription: "Lunula lets you view, add, and complete Apple Reminders from the island."
         NSCameraUsageDescription: "Lunula uses the front camera only while you open the Camera Mirror tool."
+        NSMicrophoneUsageDescription: "Lunula uses the microphone only while you actively run on-device voice dictation."
+        NSSpeechRecognitionUsageDescription: "Lunula converts your speech to text on-device only when you start the Dictation tool."
         NSAudioCaptureUsageDescription: "Lunula reads system audio frequencies only while the live spectrum visualizer is enabled and visible."
         NSLocationUsageDescription: "Lunula uses your approximate location to show local weather."
         NSLocationWhenInUseUsageDescription: "Lunula uses your approximate location to show local weather."
@@ -72,6 +74,7 @@ targets:
         com.apple.security.files.user-selected.read-write: true
         com.apple.security.files.bookmarks.app-scope: true
         com.apple.security.network.client: true
+        com.apple.security.network.server: true
   LunulaTests:
     type: bundle.unit-test
     platform: macOS

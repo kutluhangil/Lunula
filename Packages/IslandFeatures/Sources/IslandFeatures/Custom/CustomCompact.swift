@@ -25,6 +25,11 @@ struct CustomCompactTrailing: View {
                 .font(TypeToken.numeralCompact.font.monospacedDigit())
                 .foregroundStyle(Palette.signalRed)
                 .lineLimit(1)
+        } else if let badge = snapshot.badge, !badge.isEmpty {
+            Text(badge)
+                .font(TypeToken.numeralCompact.font.monospacedDigit())
+                .foregroundStyle(accent.map(Palette.color) ?? Palette.textPrimary)
+                .lineLimit(1)
         } else if let progress = snapshot.progress {
             ZStack {
                 Circle().stroke(Palette.inkPressed, lineWidth: 2.5)

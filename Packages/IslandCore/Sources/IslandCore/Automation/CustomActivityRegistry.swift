@@ -19,7 +19,8 @@ public struct CustomActivityRegistry: Equatable, Sendable {
             content: .custom(
                 CustomActivitySnapshot(
                     title: request.title, subtitle: request.subtitle, symbol: request.symbol,
-                    progress: request.progress, endsAt: request.duration == nil ? nil : expiresAt)),
+                    progress: request.progress, endsAt: request.duration == nil ? nil : expiresAt,
+                    badge: request.badge, sparkline: request.sparkline)),
             accent: request.accent)
         if let existing {
             activities[existing] = activity

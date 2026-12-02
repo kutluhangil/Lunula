@@ -26,6 +26,7 @@ public struct AudioOutputDevice: Identifiable, Equatable, Sendable {
 
     public private(set) var isInputMuted = false
     public private(set) var outputDevices: [AudioOutputDevice] = []
+    public private(set) var systemOutputVolume: Float?
 
     public init() {
         refresh()
@@ -61,6 +62,7 @@ public struct AudioOutputDevice: Identifiable, Equatable, Sendable {
     public func refresh() {
         isInputMuted = Self.readDefaultInputMute()
         outputDevices = Self.readOutputDevices()
+        systemOutputVolume = Self.readDefaultOutputVolume()
     }
 
     private func handleDeviceListChanged() {
@@ -95,6 +97,13 @@ public struct AudioOutputDevice: Identifiable, Equatable, Sendable {
             AudioObjectID(kAudioObjectSystemObject), &address, 0, nil,
             UInt32(MemoryLayout<AudioDeviceID>.size), &deviceID)
         outputDevices = Self.readOutputDevices()
+        systemOutputVolume = Self.readDefaultOutputVolume()
+    }
+
+    public func setSystemOutputVolume(_ value: Float) {
+        let clamped = min(max(value, 0), 1)
+        Self.writeDefaultOutputVolume(clamped)
+        systemOutputVolume = Self.readDefaultOutputVolume() ?? clamped
     }
 
     // MARK: - CoreAudio Helpers
@@ -140,6 +149,43 @@ public struct AudioOutputDevice: Identifiable, Equatable, Sendable {
                 mElement: element)
             if AudioObjectHasProperty(input, &address) {
                 AudioObjectSetPropertyData(input, &address, 0, nil, size, &value)
+            }
+        }
+    }
+
+    private static func readDefaultOutputVolume() -> Float? {
+        guard let output = defaultDevice(selector: kAudioHardwarePropertyDefaultOutputDevice) else { return nil }
+        var volume: Float32 = 0
+        var size = UInt32(MemoryLayout<Float32>.size)
+        for element in [kAudioObjectPropertyElementMain, 1, 2] {
+            var address = AudioObjectPropertyAddress(
+                mSelector: kAudioDevicePropertyVolumeScalar,
+                mScope: kAudioDevicePropertyScopeOutput,
+                mElement: element)
+            if AudioObjectHasProperty(output, &address),
+                AudioObjectGetPropertyData(output, &address, 0, nil, &size, &volume) == noErr
+            {
+                return min(max(Float(volume), 0), 1)
+            }
+        }
+        return nil
+    }
+
+    private static func writeDefaultOutputVolume(_ volume: Float) {
+        guard let output = defaultDevice(selector: kAudioHardwarePropertyDefaultOutputDevice) else { return }
+        var value = Float32(min(max(volume, 0), 1))
+        let size = UInt32(MemoryLayout<Float32>.size)
+        for element in [kAudioObjectPropertyElementMain, 1, 2] {
+            var address = AudioObjectPropertyAddress(
+                mSelector: kAudioDevicePropertyVolumeScalar,
+                mScope: kAudioDevicePropertyScopeOutput,
+                mElement: element)
+            var settable = DarwinBoolean(false)
+            if AudioObjectHasProperty(output, &address),
+                AudioObjectIsPropertySettable(output, &address, &settable) == noErr,
+                settable.boolValue
+            {
+                AudioObjectSetPropertyData(output, &address, 0, nil, size, &value)
             }
         }
     }

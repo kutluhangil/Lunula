@@ -41,12 +41,17 @@ final class CompositionRoot {
         screens: { [unowned self] in islands.values.map(\.screen) },
         send: { [unowned self] id, event in islands[id]?.store.send(event) })
     var shelfIcons: [UUID: NSImage] = [:]
+    var activeCallAppName: String?
     let power = PowerMonitor()
     lazy var keepAwake = KeepAwakeService(time: time)
     lazy var audioDevices = AudioDeviceService()
     lazy var quickNotes = QuickNotesStore(defaults: .standard, time: time)
     lazy var clipboardStore = ClipboardHistoryStore(defaults: .standard, time: time)
-    lazy var pasteboardMonitor = PasteboardMonitor(store: clipboardStore)
+    lazy var pasteboardMonitor = PasteboardMonitor(
+        store: clipboardStore,
+        excludedBundleIDsProvider: { [unowned self] in
+            Set(settings.settings.excludedClipboardBundleIDs)
+        })
     lazy var teleprompter = TeleprompterStore(defaults: .standard)
     lazy var appLauncher = AppLauncherStore(defaults: .standard)
     lazy var remindersStore = QuickRemindersStore(defaults: .standard, time: time)
@@ -63,6 +68,7 @@ final class CompositionRoot {
     lazy var quickAI = QuickAIService()
     lazy var audioSpectrum = AudioSpectrumService(time: time)
     lazy var cameraMirror = CameraMirrorService()
+    lazy var dictation = DictationService()
     lazy var screenRecorder = ScreenRecorderService()
     lazy var regionSelector = ScreenRegionSelector()
     lazy var shelfBasket = FloatingShelfBasketController(
@@ -78,20 +84,12 @@ final class CompositionRoot {
     lazy var downloads = DownloadsWatcher()
     lazy var deviceUsage = DeviceUsageMonitor(reader: SystemDeviceUsageReader())
     lazy var custom = CustomActivityController(time: time)
+    lazy var agentBridge = AgentBridgeService()
     lazy var router = URLRouter(
         custom: custom, timer: timer,
         aiUsage: aiUsageStore,
         onAgentApprovalRequested: { [unowned self] req in
-            feedback.play(.alignment)
-            broadcast(
-                .alertRaised(
-                    TransientAlert(
-                        id: UUID(), kind: .custom,
-                        detail: .text(
-                            title: req.agentName,
-                            subtitle: req.commandSummary,
-                            symbol: "checkmark.shield.fill"),
-                        tint: .orange, duration: 4.0, priority: .critical)))
+            handleIncomingAgentApproval(req)
         },
         onBrowserMediaUpdate: { [unowned self] update in
             nowPlaying.updateBrowserMedia(update)
@@ -208,6 +206,7 @@ final class CompositionRoot {
             capsLock.start()
         }
         pasteboardMonitor.start()
+        startAgentBridgeIfEnabled()
         observePrivacyCallActivity()
         applySettings()  // first call syncs the windows
         if OnboardingWindowController.shouldShow(settings.settings) {
@@ -251,6 +250,51 @@ final class CompositionRoot {
     func handle(_ url: URL) {
         Signposts.island.emitEvent("url")
         router.handle(url)
+    }
+
+    func startAgentBridgeIfEnabled() {
+        guard settings.settings.enabledFeatures.contains(.customActivities) else {
+            agentBridge.stop()
+            return
+        }
+        agentBridge.onApprovalRequested = { [weak self] req in
+            guard let self else { return }
+            aiUsageStore.requestApproval(id: req.id, agentName: req.agentName, commandSummary: req.commandSummary)
+            handleIncomingAgentApproval(req)
+        }
+        agentBridge.onActivityCommand = { [weak self] request in
+            self?.custom.show(request)
+        }
+        agentBridge.onUsageUpdate = { [weak self] provider, tokens, cost, limit in
+            self?.aiUsageStore.update(
+                provider: provider, tokensUsed: tokens, costUSD: cost, windowLimitPercent: limit)
+        }
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                _ = try await agentBridge.start()
+            } catch {
+                logger.error("agent bridge failed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
+    func stopAgentBridge() {
+        agentBridge.stop()
+    }
+
+    func handleIncomingAgentApproval(_ req: AgentApprovalRequest) {
+        feedback.play(.alignment)
+        broadcast(
+            .alertRaised(
+                TransientAlert(
+                    id: UUID(), kind: .custom,
+                    detail: .text(
+                        title: req.agentName,
+                        subtitle: req.commandSummary,
+                        symbol: "checkmark.shield.fill"),
+                    tint: .orange, duration: 4.0, priority: .critical)))
+        activeIsland()?.store.send(.toggleRequested)
     }
 
     // MARK: - Windows & Droplet Physics
@@ -452,7 +496,9 @@ final class CompositionRoot {
             setVolume: { [unowned self] level in Task { await nowPlaying.perform(.setVolume(level)) } },
             artwork: { [unowned self] key in artwork(for: key) },
             haptic: { [unowned self] in feedback.play($0) },
-            requestConsent: { [unowned self] source in Task { await nowPlaying.requestConsent(for: source) } })
+            requestConsent: { [unowned self] source in Task { await nowPlaying.requestConsent(for: source) } },
+            availableSources: { [unowned self] in nowPlaying.availableSources },
+            selectSource: { [unowned self] source in nowPlaying.selectSource(source) })
     }
 
     private func artwork(for key: String) -> NSImage? {

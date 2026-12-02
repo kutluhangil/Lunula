@@ -1,6 +1,9 @@
+import AVFoundation
 import AppKit
 import Compression
 import CoreGraphics
+import CoreImage
+import CoreImage.CIFilterBuiltins
 import Foundation
 import ImageIO
 import PDFKit
@@ -114,6 +117,127 @@ public enum ShelfConverter {
         let joined = lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !joined.isEmpty else { throw ShelfConverterError.emptyText }
         return joined
+    }
+
+    /// Removes the background of an image on-device via Vision `VNGenerateForegroundInstanceMaskRequest` and writes a transparent PNG.
+    public static func removeBackground(at sourceURL: URL, in directory: URL) throws -> URL {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        guard let inputCI = CIImage(contentsOf: sourceURL) else {
+            throw ShelfConverterError.unreadableSource
+        }
+        let handler = VNImageRequestHandler(ciImage: inputCI, options: [:])
+        let request = VNGenerateForegroundInstanceMaskRequest()
+        try handler.perform([request])
+        guard let observation = request.results?.first, !observation.allInstances.isEmpty else {
+            throw ShelfConverterError.conversionFailed
+        }
+        let maskBuffer = try observation.generateScaledMaskForImage(
+            forInstances: observation.allInstances, from: handler)
+        let maskCI = CIImage(cvPixelBuffer: maskBuffer)
+
+        let blend = CIFilter.blendWithMask()
+        blend.inputImage = inputCI
+        blend.maskImage = maskCI
+        blend.backgroundImage = CIImage(color: .clear).cropped(to: inputCI.extent)
+
+        let context = CIContext()
+        guard let outputCI = blend.outputImage,
+            let cgImage = context.createCGImage(outputCI, from: inputCI.extent)
+        else {
+            throw ShelfConverterError.conversionFailed
+        }
+        let baseName = sourceURL.deletingPathExtension().lastPathComponent + "-nobg"
+        let outputURL = uniqueURL(baseName: baseName, ext: "png", in: directory)
+        guard
+            let dest = CGImageDestinationCreateWithURL(
+                outputURL as CFURL, UTType.png.identifier as CFString, 1, nil)
+        else { throw ShelfConverterError.conversionFailed }
+        CGImageDestinationAddImage(dest, cgImage, nil)
+        guard CGImageDestinationFinalize(dest) else { throw ShelfConverterError.conversionFailed }
+        return outputURL
+    }
+
+    /// Merges multiple PDF documents and/or image files into a single multi-page PDF document.
+    public static func mergePDFs(urls: [URL], in directory: URL) throws -> URL {
+        guard !urls.isEmpty else { throw ShelfConverterError.unreadableSource }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let merged = PDFDocument()
+        var inserted = 0
+
+        for url in urls {
+            if let doc = PDFDocument(url: url), doc.pageCount > 0 {
+                for pageIdx in 0..<doc.pageCount {
+                    if let page = doc.page(at: pageIdx) {
+                        merged.insert(page, at: inserted)
+                        inserted += 1
+                    }
+                }
+            } else if let image = NSImage(contentsOf: url), let page = PDFPage(image: image) {
+                merged.insert(page, at: inserted)
+                inserted += 1
+            }
+        }
+        guard inserted > 0 else { throw ShelfConverterError.conversionFailed }
+        let stamp = Int(Date().timeIntervalSince1970)
+        let outputURL = uniqueURL(baseName: "Merged-\(stamp)", ext: "pdf", in: directory)
+        guard merged.write(to: outputURL) else { throw ShelfConverterError.conversionFailed }
+        return outputURL
+    }
+
+    /// Downscales and compresses an image to a lightweight JPEG suitable for quick sharing.
+    public static func compressImage(
+        at sourceURL: URL, maxDimension: Int = 1600, quality: Double = 0.72, in directory: URL
+    ) throws -> URL {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        guard let source = CGImageSourceCreateWithURL(sourceURL as CFURL, nil) else {
+            throw ShelfConverterError.unreadableSource
+        }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: max(64, maxDimension),
+        ]
+        guard let thumb = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
+            throw ShelfConverterError.conversionFailed
+        }
+        let baseName = sourceURL.deletingPathExtension().lastPathComponent + "-small"
+        let outputURL = uniqueURL(baseName: baseName, ext: "jpg", in: directory)
+        guard
+            let dest = CGImageDestinationCreateWithURL(
+                outputURL as CFURL, UTType.jpeg.identifier as CFString, 1, nil)
+        else { throw ShelfConverterError.conversionFailed }
+        let clampedQuality = min(max(quality, 0.2), 0.95)
+        let props: [CFString: Any] = [kCGImageDestinationLossyCompressionQuality: clampedQuality]
+        CGImageDestinationAddImage(dest, thumb, props as CFDictionary)
+        guard CGImageDestinationFinalize(dest) else { throw ShelfConverterError.conversionFailed }
+        return outputURL
+    }
+
+    /// Re-encodes a video file into a lightweight 720p MP4 using `AVAssetExportSession`.
+    public static func compressVideo(at sourceURL: URL, in directory: URL) async throws -> URL {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let asset = AVURLAsset(url: sourceURL)
+        guard let session = AVAssetExportSession(asset: asset, presetName: AVAssetExportPreset1280x720) else {
+            throw ShelfConverterError.conversionFailed
+        }
+        let baseName = sourceURL.deletingPathExtension().lastPathComponent + "-720p"
+        let outputURL = uniqueURL(baseName: baseName, ext: "mp4", in: directory)
+        session.shouldOptimizeForNetworkUse = true
+        try await session.export(to: outputURL, as: .mp4)
+        return outputURL
+    }
+
+    /// Extracts the audio track from a video/media file into an `.m4a` file using `AVAssetExportSession`.
+    public static func extractAudio(at sourceURL: URL, in directory: URL) async throws -> URL {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let asset = AVURLAsset(url: sourceURL)
+        guard let session = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetAppleM4A) else {
+            throw ShelfConverterError.conversionFailed
+        }
+        let baseName = sourceURL.deletingPathExtension().lastPathComponent + "-audio"
+        let outputURL = uniqueURL(baseName: baseName, ext: "m4a", in: directory)
+        try await session.export(to: outputURL, as: .m4a)
+        return outputURL
     }
 
     /// Stages an image from the pasteboard (e.g. a ⌘⌃⇧4 screenshot) into `directory` as a draggable PNG file.

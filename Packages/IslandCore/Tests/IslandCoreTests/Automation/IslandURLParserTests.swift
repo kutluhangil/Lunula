@@ -95,4 +95,18 @@ import Testing
         #expect(parse("lunula://media/update?artist=OnlyArtist") == .failure(.missingParameter("title")))
         #expect(parse("lunula://media/clear") == .success(.clearBrowserMedia))
     }
+
+    @Test func parsesBadgeAndSparklineOnCustomActivity() {
+        let valid = parse(
+            "lunula://activity/show?id=pulse&title=Mac%20mini&badge=12%25&spark=0.1,0.4,0.8,1.5,-0.2")
+        guard case .success(.showActivity(let req)) = valid else {
+            Issue.record("Expected showActivity with badge and sparkline")
+            return
+        }
+        #expect(req.badge == "12%")
+        #expect(req.sparkline == [0.1, 0.4, 0.8, 1.0, 0.0])
+
+        let badSpark = parse("lunula://activity/show?id=pulse&title=Server&spark=abc,def")
+        #expect(badSpark == .failure(.invalidParameter("spark")))
+    }
 }

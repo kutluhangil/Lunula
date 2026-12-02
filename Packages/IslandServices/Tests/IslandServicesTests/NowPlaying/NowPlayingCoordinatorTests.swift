@@ -74,6 +74,23 @@ import Testing
         #expect(music.commands == [.next])
     }
 
+    @Test func selectSourceSwitchesBetweenMusicAndBrowserSnapshots() async {
+        let music = FakeSource(.music, playing: true)
+        let c = make([music])
+        c.start()
+        await settle()
+        c.updateBrowserMedia(BrowserMediaUpdate(title: "Lo-Fi Radio", artist: "YouTube", isPlaying: true))
+        #expect(c.availableSources.contains(.music))
+        #expect(c.availableSources.contains(.browser))
+        #expect(c.snapshot?.source == .browser)
+
+        c.selectSource(.music)
+        #expect(c.snapshot?.source == .music)
+
+        c.selectSource(.browser)
+        #expect(c.snapshot?.source == .browser)
+    }
+
     @Test func notificationPayloadIsOnlyATrigger() async {
         let music = FakeSource(.music, playing: true)
         let c = make([music])

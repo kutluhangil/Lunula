@@ -49,7 +49,11 @@
 	<string>Lunula uses your approximate location to show local weather.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Lunula uses your approximate location to show local weather.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Lunula uses the microphone only while you actively run on-device voice dictation.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
 	<string>Lunula lets you view, add, and complete Apple Reminders from the island.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Lunula converts your speech to text on-device only when you start the Dictation tool.</string>
 </dict>
 </plist>

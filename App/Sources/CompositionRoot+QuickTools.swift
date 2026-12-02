@@ -81,7 +81,10 @@ extension CompositionRoot {
                         MountedDriveItem(name: $0.name, url: $0.url)
                     },
                     downloadRateText: SystemStatsService.formatRate(s.downloadBytesPerSec),
-                    uploadRateText: SystemStatsService.formatRate(s.uploadBytesPerSec))
+                    uploadRateText: SystemStatsService.formatRate(s.uploadBytesPerSec),
+                    diskFreeGB: s.diskFreeGB,
+                    diskTotalGB: s.diskTotalGB,
+                    diskUsedPercent: s.diskUsedPercent)
             },
             ejectDrive: { [unowned self] url in
                 externalDrives.eject(url, safeDisconnectMessage: String(localized: "alert.safeToDisconnect"))
@@ -127,6 +130,7 @@ extension CompositionRoot {
             pendingApprovals: { [unowned self] in aiUsageStore.pendingApprovals },
             resolveApproval: { [unowned self] id, approved in
                 aiUsageStore.resolveApproval(id: id, approved: approved)
+                agentBridge.resolve(id: id, approved: approved)
                 feedback.play(.alignment)
                 DistributedNotificationCenter.default().postNotificationName(
                     NSNotification.Name("com.kutluhangul.lunula.agentDecision"),
@@ -193,9 +197,76 @@ extension CompositionRoot {
                 startScreenCapture(asGIF: asGIF, selectRegion: selectRegion)
             },
             latestClipboardText: { [unowned self] in
-                NSPasteboard.general.string(forType: .string) ?? clipboardStore.entries.first?.text
+                pasteboardMonitor.checkNow()
+                return clipboardStore.entries.first(where: { $0.kind == .text })?.text
             },
-            cancelQuickAI: { [unowned self] in quickAI.cancelGeneration() })
+            cancelQuickAI: { [unowned self] in quickAI.cancelGeneration() },
+            filteredClipboardEntries: { [unowned self] query in
+                pasteboardMonitor.checkNow()
+                return clipboardStore.filteredEntries(query: query)
+            },
+            clipboardImage: { [unowned self] fileName in
+                pasteboardMonitor.loadImage(fileName: fileName)
+            },
+            copyClipboardImage: { [unowned self] fileName in
+                if pasteboardMonitor.copyImageToPasteboard(fileName: fileName) {
+                    feedback.play(.alignment)
+                }
+            },
+            ocrClipboardImage: { [unowned self] fileName in
+                guard let text = try? await pasteboardMonitor.extractTextFromImage(fileName: fileName) else {
+                    return nil
+                }
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(text, forType: .string)
+                feedback.play(.alignment)
+                return text
+            },
+            excludedClipboardCount: { [unowned self] in
+                settings.settings.excludedClipboardBundleIDs.count
+            },
+            generateQRCode: { text in
+                QRCodeGenerator.makeImage(from: text, dimension: 160)
+            },
+            isDictating: { [unowned self] in dictation.isListening },
+            isDictationDenied: { [unowned self] in dictation.state == .permissionDenied },
+            dictationTranscript: { [unowned self] in dictation.transcript },
+            dictationAudioLevel: { [unowned self] in dictation.audioLevel },
+            dictationLocale: { [unowned self] in dictation.localeIdentifier },
+            setDictationLocale: { [unowned self] id in dictation.localeIdentifier = id },
+            startDictation: { [unowned self] in
+                dictation.onListeningChanged = { [weak self] active in
+                    guard let self else { return }
+                    if active {
+                        if case .success(let req) = CustomActivityRequest.make(
+                            id: "lunula-dictation",
+                            title: String(localized: "tools.dictate.liveTitle"),
+                            subtitle: dictation.localeIdentifier,
+                            symbol: "waveform.circle.fill",
+                            accentHex: "FF453A",
+                            progress: nil,
+                            duration: 1800)
+                        {
+                            custom.show(req)
+                        }
+                    } else {
+                        custom.end(id: "lunula-dictation")
+                    }
+                }
+                Task { @MainActor [weak self] in
+                    await self?.dictation.startListening()
+                    self?.permissionSignal.revision &+= 1
+                }
+            },
+            stopDictation: { [unowned self] in dictation.stopListening() },
+            clearDictation: { [unowned self] in dictation.clearTranscript() },
+            activeCallApp: { [unowned self] in activeCallAppName },
+            systemOutputVolume: { [unowned self] in audioDevices.systemOutputVolume },
+            setSystemOutputVolume: { [unowned self] vol in audioDevices.setSystemOutputVolume(vol) },
+            applyWorkspaceProfile: { [unowned self] profile in
+                settings.update { profile.apply(to: &$0) }
+                feedback.play(.alignment)
+            })
     }
 
     func syncAudioSpectrum() {
@@ -296,6 +367,7 @@ extension CompositionRoot {
                 if let appName = CallActivityDetector.activeCallApp(
                     privacy: deviceUsage.privacy, runningBundleIDs: running)
                 {
+                    activeCallAppName = appName
                     if case .success(let req) = CustomActivityRequest.make(
                         id: "active-call",
                         title: appName,
@@ -308,6 +380,7 @@ extension CompositionRoot {
                         custom.show(req)
                     }
                 } else {
+                    activeCallAppName = nil
                     custom.end(id: "active-call")
                 }
                 observePrivacyCallActivity()

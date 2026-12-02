@@ -9,6 +9,9 @@ struct ClipboardAndSnippetsPopover: View {
     @State private var showingSnippets = false
     @State private var newSnippetTitle = ""
     @State private var newSnippetBody = ""
+    @State private var ocrBusyID: UUID?
+    @State private var ocrStatusText: String?
+    @State private var qrText: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -35,6 +38,18 @@ struct ClipboardAndSnippetsPopover: View {
 
                 Spacer()
                 if !showingSnippets {
+                    let excludedCount = quickTools.excludedClipboardCount()
+                    if excludedCount > 0 {
+                        HStack(spacing: 3) {
+                            Image(systemName: "lock.shield.fill")
+                                .font(.system(size: 10))
+                            Text("\(excludedCount)")
+                                .font(TypeToken.caption.font)
+                                .monospacedDigit()
+                        }
+                        .foregroundStyle(Palette.signalGreen)
+                        .help(String(localized: "tools.clipboard.privacyShield", bundle: .module))
+                    }
                     Button(action: quickTools.clearUnpinnedClipboard) {
                         Image(systemName: "trash")
                             .font(.system(size: 11))
@@ -51,19 +66,52 @@ struct ClipboardAndSnippetsPopover: View {
             }
         }
         .padding(10)
-        .frame(width: 280)
+        .frame(width: 296)
         .islandPopoverChrome(quickTools.surfaceMaterial())
     }
 
     private var clipboardView: some View {
-        let all = quickTools.clipboardEntries()
-        let filtered =
-            searchQuery.isEmpty
-            ? all
-            : all.filter { $0.text.localizedCaseInsensitiveContains(searchQuery) }
+        let filtered: [ClipboardEntry] = {
+            let indexed = quickTools.filteredClipboardEntries(searchQuery)
+            if !indexed.isEmpty || searchQuery.isEmpty { return indexed }
+            let all = quickTools.clipboardEntries()
+            return all.filter { $0.text.localizedCaseInsensitiveContains(searchQuery) }
+        }()
         return VStack(alignment: .leading, spacing: 6) {
             TextField(String(localized: "tools.clipboard.search", bundle: .module), text: $searchQuery)
                 .textFieldStyle(.roundedBorder)
+            if let ocrStatusText {
+                Text(ocrStatusText)
+                    .font(TypeToken.caption.font)
+                    .foregroundStyle(Palette.signalGreen)
+                    .lineLimit(1)
+            }
+            if let qrText, let qrImage = quickTools.generateQRCode(qrText) {
+                VStack(spacing: 6) {
+                    Image(nsImage: qrImage)
+                        .interpolation(.none)
+                        .resizable()
+                        .frame(width: 140, height: 140)
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    Text(qrText)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Button {
+                        self.qrText = nil
+                    } label: {
+                        Text("tools.clipboard.qrClose", bundle: .module)
+                            .font(TypeToken.caption.font)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 3)
+                            .background(Palette.inkPressed, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 4)
+            }
             if filtered.isEmpty {
                 Text("tools.clipboard.empty", bundle: .module)
                     .font(TypeToken.caption.font)
@@ -72,42 +120,111 @@ struct ClipboardAndSnippetsPopover: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 6) {
                         ForEach(filtered) { entry in
-                            HStack(spacing: 6) {
-                                smartBadge(for: entry.smartKind)
-                                Text(entry.text)
-                                    .font(TypeToken.caption.font)
-                                    .lineLimit(2)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                Button {
-                                    NSPasteboard.general.clearContents()
-                                    NSPasteboard.general.setString(entry.text, forType: .string)
-                                } label: {
-                                    Image(systemName: "doc.on.doc")
-                                        .font(.system(size: 11))
-                                }
-                                .buttonStyle(.plain)
-                                Button {
-                                    quickTools.toggleClipboardPin(entry.id)
-                                } label: {
-                                    Image(systemName: entry.isPinned ? "pin.fill" : "pin")
-                                        .font(.system(size: 11))
-                                        .foregroundStyle(entry.isPinned ? Palette.signalOrange : .secondary)
-                                }
-                                .buttonStyle(.plain)
-                                Button {
-                                    quickTools.removeClipboardEntry(entry.id)
-                                } label: {
-                                    Image(systemName: "xmark.circle.fill")
-                                        .font(.system(size: 11))
-                                        .foregroundStyle(.secondary)
-                                }
-                                .buttonStyle(.plain)
-                            }
+                            clipboardRow(for: entry)
                         }
                     }
                 }
-                .frame(maxHeight: 160)
+                .frame(maxHeight: 176)
             }
+        }
+    }
+
+    @ViewBuilder private func clipboardRow(for entry: ClipboardEntry) -> some View {
+        HStack(spacing: 6) {
+            switch entry.kind {
+            case .text:
+                smartBadge(for: entry.smartKind)
+                Text(entry.text)
+                    .font(TypeToken.caption.font)
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button {
+                    qrText = qrText == entry.text ? nil : entry.text
+                } label: {
+                    Image(systemName: "qrcode")
+                        .font(.system(size: 11))
+                        .foregroundStyle(qrText == entry.text ? Palette.signalGreen : .secondary)
+                }
+                .buttonStyle(.plain)
+                .help(String(localized: "tools.clipboard.qrHelp", bundle: .module))
+                Button {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(entry.text, forType: .string)
+                } label: {
+                    Image(systemName: "doc.on.doc")
+                        .font(.system(size: 11))
+                }
+                .buttonStyle(.plain)
+            case .image(let fileName, let width, let height):
+                if let thumb = quickTools.clipboardImage(fileName) {
+                    Image(nsImage: thumb)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                        .frame(width: 40, height: 28)
+                        .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                } else {
+                    Image(systemName: "photo")
+                        .font(.system(size: 13))
+                        .frame(width: 40, height: 28)
+                }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("tools.clipboard.imageLabel", bundle: .module)
+                        .font(TypeToken.caption.font)
+                        .lineLimit(1)
+                    Text("\(width)×\(height)")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                Button {
+                    guard ocrBusyID == nil else { return }
+                    ocrBusyID = entry.id
+                    ocrStatusText = nil
+                    Task { @MainActor in
+                        let extracted = await quickTools.ocrClipboardImage(fileName)
+                        ocrBusyID = nil
+                        ocrStatusText =
+                            extracted != nil
+                            ? String(localized: "tools.clipboard.ocrCopied", bundle: .module)
+                            : String(localized: "tools.clipboard.ocrEmpty", bundle: .module)
+                    }
+                } label: {
+                    if ocrBusyID == entry.id {
+                        ProgressView().controlSize(.mini)
+                    } else {
+                        Image(systemName: "text.viewfinder")
+                            .font(.system(size: 11))
+                    }
+                }
+                .buttonStyle(.plain)
+                .help(String(localized: "tools.clipboard.ocrHelp", bundle: .module))
+
+                Button {
+                    quickTools.copyClipboardImage(fileName)
+                } label: {
+                    Image(systemName: "doc.on.doc")
+                        .font(.system(size: 11))
+                }
+                .buttonStyle(.plain)
+            }
+            Button {
+                quickTools.toggleClipboardPin(entry.id)
+            } label: {
+                Image(systemName: entry.isPinned ? "pin.fill" : "pin")
+                    .font(.system(size: 11))
+                    .foregroundStyle(entry.isPinned ? Palette.signalOrange : .secondary)
+            }
+            .buttonStyle(.plain)
+            Button {
+                quickTools.removeClipboardEntry(entry.id)
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
         }
     }
 
@@ -418,6 +535,46 @@ struct SystemStatsPopover: View {
                 Text(verbatim: "↓ \(stats.downloadRateText) · ↑ \(stats.uploadRateText)")
                     .font(TypeToken.caption.font.monospacedDigit())
                     .foregroundStyle(Palette.textPrimary)
+            }
+
+            if stats.diskTotalGB > 0 {
+                HStack(spacing: 6) {
+                    Image(systemName: "internaldrive")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(Palette.textSecondary)
+                    Text("tools.stats.disk", bundle: .module)
+                        .font(TypeToken.caption.font)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text(
+                        String(
+                            format: "%.0f / %.0f GB (%d%%)",
+                            stats.diskFreeGB, stats.diskTotalGB, stats.diskUsedPercent)
+                    )
+                    .font(TypeToken.caption.font.monospacedDigit())
+                    .foregroundStyle(Palette.textPrimary)
+                }
+            }
+
+            if let sysVol = quickTools.systemOutputVolume() {
+                Divider()
+                HStack(spacing: 6) {
+                    Image(systemName: sysVol <= 0.01 ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(Palette.textSecondary)
+                    Slider(
+                        value: Binding(
+                            get: { Double(sysVol) },
+                            set: { quickTools.setSystemOutputVolume(Float($0)) }
+                        ),
+                        in: 0...1
+                    )
+                    .controlSize(.mini)
+                    Text("\(Int((sysVol * 100).rounded()))%")
+                        .font(TypeToken.caption.font.monospacedDigit())
+                        .foregroundStyle(Palette.textSecondary)
+                        .frame(width: 32, alignment: .trailing)
+                }
             }
 
             if !stats.wirelessBatteries.isEmpty {
@@ -1149,80 +1306,127 @@ struct ToolsGridPageView: View {
         let clipCount = quickTools.clipboardEntries().count
         let stats = quickTools.systemStats()
 
-        LazyVGrid(columns: columns, spacing: 6) {
-            gridButton(
-                symbol: keepAwake ? "cup.and.saucer.fill" : "cup.and.saucer",
-                titleKey: "tools.keepAwake",
-                tint: keepAwake ? Palette.signalOrange : Palette.textPrimary,
-                activeDot: keepAwake ? Palette.signalOrange : nil,
-                action: quickTools.toggleKeepAwake
-            )
-            gridButton(
-                symbol: micMuted ? "mic.slash.fill" : "mic.fill",
-                titleKey: "tools.grid.micMute",
-                tint: micMuted ? Palette.signalRed : Palette.textPrimary,
-                activeDot: micMuted ? Palette.signalRed : nil,
-                action: quickTools.toggleMicMute
-            )
-            gridButton(
-                symbol: "eyedropper",
-                titleKey: "tools.grid.eyedropper",
-                action: quickTools.pickColor
-            )
-            gridButton(
-                symbol: "sparkles",
-                titleKey: "tools.ai",
-                tint: Palette.amberGold
-            ) {
-                openPopover(.ai)
+        VStack(spacing: 6) {
+            HStack(spacing: 4) {
+                ForEach(WorkspaceProfile.allCases) { profile in
+                    Button {
+                        quickTools.applyWorkspaceProfile(profile)
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: profile.symbolName)
+                                .font(.system(size: 11, weight: .medium))
+                            Text(Self.profileTitleKey(profile), bundle: .module)
+                                .font(.system(size: 11, weight: .medium))
+                                .lineLimit(1)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .frame(maxWidth: .infinity)
+                        .background(Palette.inkPressed.opacity(0.75), in: Capsule())
+                        .foregroundStyle(Palette.textPrimary)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
-            gridButton(
-                symbol: "web.camera",
-                titleKey: "tools.mirror"
-            ) {
-                openPopover(.mirror)
+
+            LazyVGrid(columns: columns, spacing: 6) {
+                gridButton(
+                    symbol: keepAwake ? "cup.and.saucer.fill" : "cup.and.saucer",
+                    titleKey: "tools.keepAwake",
+                    tint: keepAwake ? Palette.signalOrange : Palette.textPrimary,
+                    activeDot: keepAwake ? Palette.signalOrange : nil,
+                    action: quickTools.toggleKeepAwake
+                )
+                gridButton(
+                    symbol: micMuted ? "mic.slash.fill" : "mic.fill",
+                    titleKey: "tools.grid.micMute",
+                    tint: micMuted ? Palette.signalRed : Palette.textPrimary,
+                    activeDot: micMuted ? Palette.signalRed : nil,
+                    action: quickTools.toggleMicMute
+                )
+                gridButton(
+                    symbol: "eyedropper",
+                    titleKey: "tools.grid.eyedropper",
+                    action: quickTools.pickColor
+                )
+                gridButton(
+                    symbol: "sparkles",
+                    titleKey: "tools.ai",
+                    tint: Palette.amberGold
+                ) {
+                    openPopover(.ai)
+                }
+                gridButton(
+                    symbol: "web.camera",
+                    titleKey: "tools.mirror"
+                ) {
+                    openPopover(.mirror)
+                }
+                recorderGridCell(isRecording: isRecording)
+                gridButton(
+                    symbol: "note.text",
+                    titleKey: "tools.quickNotes",
+                    badge: notesCount > 0 ? "\(notesCount)" : nil
+                ) {
+                    openPopover(.notes)
+                }
+                gridButton(
+                    symbol: "doc.on.clipboard",
+                    titleKey: "tools.clipboard",
+                    badge: clipCount > 0 ? "\(clipCount)" : nil
+                ) {
+                    openPopover(.clipboard)
+                }
+                gridButton(
+                    symbol: "text.aligncenter",
+                    titleKey: "tools.teleprompter"
+                ) {
+                    openPopover(.teleprompter)
+                }
+                gridButton(
+                    symbol: "cpu",
+                    titleKey: "tools.grid.stats",
+                    badge: "\(stats.cpuPercent)%"
+                ) {
+                    openPopover(.stats)
+                }
+                gridButton(
+                    symbol: "square.grid.2x2",
+                    titleKey: "tools.grid.hub"
+                ) {
+                    openPopover(.hub)
+                }
+                gridButton(
+                    symbol: quickTools.isDictating() ? "waveform.circle.fill" : "mic.badge.plus",
+                    titleKey: "tools.dictate",
+                    tint: quickTools.isDictating() ? Palette.signalRed : Palette.textPrimary,
+                    activeDot: quickTools.isDictating() ? Palette.signalRed : nil
+                ) {
+                    openPopover(.dictate)
+                }
+                gridButton(
+                    symbol: "translate",
+                    titleKey: "tools.translate"
+                ) {
+                    openPopover(.translate)
+                }
+                gridButton(
+                    symbol: "keyboard",
+                    titleKey: "tools.grid.keyboardLock",
+                    action: quickTools.startKeyboardCleaningLock
+                )
             }
-            recorderGridCell(isRecording: isRecording)
-            gridButton(
-                symbol: "note.text",
-                titleKey: "tools.quickNotes",
-                badge: notesCount > 0 ? "\(notesCount)" : nil
-            ) {
-                openPopover(.notes)
-            }
-            gridButton(
-                symbol: "doc.on.clipboard",
-                titleKey: "tools.clipboard",
-                badge: clipCount > 0 ? "\(clipCount)" : nil
-            ) {
-                openPopover(.clipboard)
-            }
-            gridButton(
-                symbol: "text.aligncenter",
-                titleKey: "tools.teleprompter"
-            ) {
-                openPopover(.teleprompter)
-            }
-            gridButton(
-                symbol: "cpu",
-                titleKey: "tools.grid.stats",
-                badge: "\(stats.cpuPercent)%"
-            ) {
-                openPopover(.stats)
-            }
-            gridButton(
-                symbol: "square.grid.2x2",
-                titleKey: "tools.grid.hub"
-            ) {
-                openPopover(.hub)
-            }
-            gridButton(
-                symbol: "keyboard",
-                titleKey: "tools.grid.keyboardLock",
-                action: quickTools.startKeyboardCleaningLock
-            )
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+    }
+
+    private static func profileTitleKey(_ profile: WorkspaceProfile) -> LocalizedStringKey {
+        switch profile {
+        case .balanced: "tools.profile.balanced"
+        case .coding: "tools.profile.coding"
+        case .presenting: "tools.profile.presenting"
+        case .focus: "tools.profile.focus"
+        }
     }
 
     private func gridButton(

@@ -25,7 +25,8 @@ import SwiftUI
         testAIConnection: @escaping @MainActor (QuickAIConfig) async -> (ok: Bool, message: String) = { _ in
             (false, "")
         },
-        resetDefaults: (@MainActor () -> Void)? = nil
+        resetDefaults: (@MainActor () -> Void)? = nil,
+        agentBridgePort: @escaping @MainActor () -> UInt16? = { nil }
     ) {
         self.settingsStore = settings
         self.tabs = SettingsTab.allTabs(
@@ -59,7 +60,8 @@ import SwiftUI
             ollamaModels: ollamaModels,
             refreshOllamaModels: refreshOllamaModels,
             testAIConnection: testAIConnection,
-            resetDefaults: resetDefaults
+            resetDefaults: resetDefaults,
+            agentBridgePort: agentBridgePort
         )
         let hosting = NSHostingController(rootView: rootView)
 

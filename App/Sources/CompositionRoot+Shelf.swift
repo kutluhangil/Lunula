@@ -47,6 +47,21 @@ extension CompositionRoot {
             },
             stageClipboardImage: { [unowned self] in
                 stageClipboardImageToShelf()
+            },
+            removeBackground: { [unowned self] id in
+                removeShelfItemBackground(id: id)
+            },
+            compressImage: { [unowned self] id in
+                compressShelfImage(id: id)
+            },
+            mergePDFs: { [unowned self] ids in
+                mergeShelfPDFs(ids: ids)
+            },
+            compressVideo: { [unowned self] id in
+                compressShelfVideo(id: id)
+            },
+            extractAudio: { [unowned self] id in
+                extractShelfAudio(id: id)
             })
     }
 
@@ -167,6 +182,95 @@ extension CompositionRoot {
                                 subtitle: String(text.prefix(42)),
                                 symbol: "text.viewfinder"),
                             tint: .neutral, duration: 2.2, priority: .normal)))
+            }
+        }
+    }
+
+    private func removeShelfItemBackground(id: UUID) {
+        guard let item = shelf.items.first(where: { $0.id == id }),
+            case .available(let url) = shelf.status(of: item)
+        else { return }
+        let outDir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("ShelfConverted")
+        let scoped = url.startAccessingSecurityScopedResource()
+        Task.detached(priority: .userInitiated) { [weak self] in
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            guard let output = try? ShelfConverter.removeBackground(at: url, in: outDir) else { return }
+            await MainActor.run {
+                try? self?.shelf.add([output])
+                self?.feedback.play(.levelChange)
+            }
+        }
+    }
+
+    private func compressShelfImage(id: UUID) {
+        guard let item = shelf.items.first(where: { $0.id == id }),
+            case .available(let url) = shelf.status(of: item)
+        else { return }
+        let outDir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("ShelfConverted")
+        let scoped = url.startAccessingSecurityScopedResource()
+        Task.detached(priority: .userInitiated) { [weak self] in
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            guard let output = try? ShelfConverter.compressImage(at: url, in: outDir) else { return }
+            await MainActor.run {
+                try? self?.shelf.add([output])
+                self?.feedback.play(.levelChange)
+            }
+        }
+    }
+
+    private func mergeShelfPDFs(ids: [UUID]) {
+        let urls = ids.compactMap { id -> URL? in
+            guard let item = shelf.items.first(where: { $0.id == id }),
+                case .available(let url) = shelf.status(of: item)
+            else { return nil }
+            return url
+        }
+        guard urls.count >= 2 else { return }
+        let outDir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("ShelfConverted")
+        let scoped = urls.filter { $0.startAccessingSecurityScopedResource() }
+        Task.detached(priority: .userInitiated) { [weak self] in
+            defer { for url in scoped { url.stopAccessingSecurityScopedResource() } }
+            guard let output = try? ShelfConverter.mergePDFs(urls: urls, in: outDir) else { return }
+            await MainActor.run {
+                try? self?.shelf.add([output])
+                self?.feedback.play(.levelChange)
+            }
+        }
+    }
+
+    private func compressShelfVideo(id: UUID) {
+        guard let item = shelf.items.first(where: { $0.id == id }),
+            case .available(let url) = shelf.status(of: item)
+        else { return }
+        let outDir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("ShelfConverted")
+        let scoped = url.startAccessingSecurityScopedResource()
+        Task.detached(priority: .userInitiated) { [weak self] in
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            guard let output = try? await ShelfConverter.compressVideo(at: url, in: outDir) else { return }
+            await MainActor.run {
+                try? self?.shelf.add([output])
+                self?.feedback.play(.levelChange)
+            }
+        }
+    }
+
+    private func extractShelfAudio(id: UUID) {
+        guard let item = shelf.items.first(where: { $0.id == id }),
+            case .available(let url) = shelf.status(of: item)
+        else { return }
+        let outDir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("ShelfConverted")
+        let scoped = url.startAccessingSecurityScopedResource()
+        Task.detached(priority: .userInitiated) { [weak self] in
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            guard let output = try? await ShelfConverter.extractAudio(at: url, in: outDir) else { return }
+            await MainActor.run {
+                try? self?.shelf.add([output])
+                self?.feedback.play(.levelChange)
             }
         }
     }

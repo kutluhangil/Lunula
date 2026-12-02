@@ -4,6 +4,8 @@ public enum CustomActivityLimits {
     public static let maxIDLength = 64
     public static let maxTitleLength = 80
     public static let maxSubtitleLength = 120
+    public static let maxBadgeLength = 16
+    public static let maxSparklinePoints = 24
     public static let maxLifetime: TimeInterval = 28_800
     public static let maxConcurrent = 3
     public static let timerMinutes: ClosedRange<Double> = 1...600
@@ -17,10 +19,12 @@ public struct CustomActivityRequest: Equatable, Sendable {
     public var accent: RGBAColor?
     public var progress: Double?
     public var duration: TimeInterval?
+    public var badge: String?
+    public var sparkline: [Double]?
 
     public init(
         id: String, title: String, subtitle: String?, symbol: String?, accent: RGBAColor?, progress: Double?,
-        duration: TimeInterval?
+        duration: TimeInterval?, badge: String? = nil, sparkline: [Double]? = nil
     ) {
         self.id = id
         self.title = title
@@ -29,6 +33,8 @@ public struct CustomActivityRequest: Equatable, Sendable {
         self.accent = accent
         self.progress = progress
         self.duration = duration
+        self.badge = badge
+        self.sparkline = sparkline
     }
 }
 
@@ -79,7 +85,7 @@ extension CustomActivityRequest {
     /// Single validation point shared by the URL parser and App Intents.
     public static func make(
         id: String?, title: String?, subtitle: String?, symbol: String?, accentHex: String?, progress: Double?,
-        duration: Double?
+        duration: Double?, badge: String? = nil, sparkline: [Double]? = nil
     ) -> Result<CustomActivityRequest, IslandURLError> {
         if let failure = validateID(id) { return .failure(failure) }
         guard let id else { return .failure(.missingParameter("id")) }
@@ -100,8 +106,16 @@ extension CustomActivityRequest {
                 return .failure(.invalidParameter("duration"))
             }
         }
+        var cleanSpark: [Double]?
+        if let sparkline {
+            guard sparkline.count >= 2, sparkline.allSatisfy(\.isFinite) else {
+                return .failure(.invalidParameter("spark"))
+            }
+            cleanSpark = sparkline.prefix(CustomActivityLimits.maxSparklinePoints).map { min(max($0, 0), 1) }
+        }
         let cleanSubtitle = subtitle?.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanSymbol = symbol?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanBadge = badge?.trimmingCharacters(in: .whitespacesAndNewlines)
         return .success(
             CustomActivityRequest(
                 id: id,
@@ -110,7 +124,11 @@ extension CustomActivityRequest {
                     $0.isEmpty ? nil : truncated($0, to: CustomActivityLimits.maxSubtitleLength)
                 },
                 symbol: cleanSymbol.flatMap { $0.isEmpty ? nil : $0 },
-                accent: accent, progress: clampedProgress, duration: duration))
+                accent: accent, progress: clampedProgress, duration: duration,
+                badge: cleanBadge.flatMap {
+                    $0.isEmpty ? nil : truncated($0, to: CustomActivityLimits.maxBadgeLength)
+                },
+                sparkline: cleanSpark))
     }
 
     /// Returns the error for a missing or malformed id, nil when valid.

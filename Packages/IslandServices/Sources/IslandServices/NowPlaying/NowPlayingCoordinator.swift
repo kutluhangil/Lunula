@@ -31,6 +31,24 @@ import Observation
     public private(set) var permissions: [MediaSourceID: AutomationPermission] = [:]
     public private(set) var pendingConsent: MediaSourceID?
 
+    /// Ordered list of media sources currently reporting a live or paused track.
+    public var availableSources: [MediaSourceID] {
+        [MediaSourceID.music, .spotify, .browser].filter { latest[$0] != nil }
+    }
+
+    /// Explicitly switches the active media controller to another running source.
+    public func selectSource(_ id: MediaSourceID) {
+        guard let target = latest[id], activeID != id else { return }
+        activeID = id
+        snapshot = target
+        accent = nil
+        artwork = nil
+        if let key = target.artworkKey, let source = activeSource, source.id == id {
+            loadAccent(for: key) { await source.artwork(for: target.trackID) }
+        }
+        onActivitiesChange?()
+    }
+
     public init(
         sources: [NowPlayingSource], center: NotificationCenter = DistributedNotificationCenter.default(),
         time: IslandTime, accents: ArtworkAccentProviding, permissions: AutomationPermissionChecking

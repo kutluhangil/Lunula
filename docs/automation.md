@@ -15,13 +15,26 @@ Lunula'ya terminalden, betiklerden, Kestirmeler'den ve AI ajan kancalarından **
 
 | Komut | Parametreler |
 |---|---|
-| `lunula://activity/show` | `id` (zorunlu), `title` (zorunlu), `subtitle`, `symbol` (SF Symbol adı; geçersizse `sparkle`), `accent` (hex, ör. `7C5CFF`), `progress` (0–1), `duration` (saniye) |
+| `lunula://activity/show` | `id` (zorunlu), `title` (zorunlu), `subtitle`, `symbol` (SF Symbol adı; geçersizse `sparkle`), `accent` (hex, ör. `7C5CFF`), `progress` (0–1), `duration` (saniye), `badge` (≤16 karakter metrik rozeti, ör. `12%`), `spark` (virgülle ayrılmış 2–24 adet 0–1 değeri, mini kıvılcım grafik) |
 | `lunula://activity/end` | `id` |
 | `lunula://timer/start` | `minutes` (1–600) |
 | `lunula://island/toggle` | — |
 | `lunula://ai/usage` | `provider` (zorunlu), `tokens` (zorunlu, tam sayı), `cost` (USD), `limit` (0–100 yüzde) |
 | `lunula://agent/approval` | `id` (zorunlu), `agent` (zorunlu), `command` (zorunlu) — kritik ada uyarısı ve İzin ver / Reddet düğmeleri açar |
 | `lunula://agent/resolve` | `id` (zorunlu) — terminalde yanıtlanan onayı adadan temizler |
+
+### Etkileşimli Loopback Köprüsü (`127.0.0.1`)
+
+Özel Etkinlikler açıkken Lunula yalnızca `127.0.0.1` üzerinde rastgele bir port ve oturumluk 256-bit Bearer belirteci başlatır ve bunu `0600` izinleriyle `~/Library/Containers/com.kutluhangul.lunula/Data/Library/Application Support/Lunula/agent-bridge.json` dosyasına yazar.
+
+- `POST /v1/approval`: Claude Code / Codex `PermissionRequest` kancaları için uzun beklemeli onay (`{"decision":"allow"|"deny"|"timeout"}`).
+- `POST /v1/activity`: `badge` ve `sparkline` dahil canlı etkinlik güncellemesi (LaunchServices açmadan).
+- `POST /v1/usage`: AI token/maliyet güncellemesi.
+
+```bash
+# Sunucu/CI canlı sparkline ve rozet kartı
+open -g "lunula://activity/show?id=pulse&title=macmini-server&subtitle=Docker%206/6%20healthy&symbol=server.rack&accent=32D74B&badge=14%25&spark=0.12,0.18,0.15,0.22,0.14&duration=120"
+```
 
 Aynı `id` ile tekrar `show` göndermek etkinliği günceller (ör. ilerlemeyi artırır).
 

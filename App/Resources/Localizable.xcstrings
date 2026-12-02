@@ -1055,6 +1055,23 @@
         }
       }
     },
+    "record.region.instruction": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag to select area · Esc to cancel"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alan seçmek için sürükle · İptal için Esc"
+          }
+        }
+      }
+    },
     "settings.about.badge.idle": {
       "extractionState": "manual",
       "localizations": {
@@ -2041,6 +2058,23 @@
         }
       }
     },
+    "settings.customActivities.bridgeActive %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interactive agent bridge active on 127.0.0.1:%lld"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etkileşimli ajan köprüsü 127.0.0.1:%lld üzerinde etkin"
+          }
+        }
+      }
+    },
     "settings.customActivities.copied": {
       "extractionState": "manual",
       "localizations": {
@@ -2517,6 +2551,125 @@
         }
       }
     },
+    "settings.general.backup.export": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dışa Aktar"
+          }
+        }
+      }
+    },
+    "settings.general.backup.exported": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings exported to JSON"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar JSON olarak dışa aktarıldı"
+          }
+        }
+      }
+    },
+    "settings.general.backup.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read or write settings file"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayar dosyası okunamadı veya yazılamadı"
+          }
+        }
+      }
+    },
+    "settings.general.backup.import": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçe Aktar"
+          }
+        }
+      }
+    },
+    "settings.general.backup.imported": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings restored from JSON"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar JSON dosyasından yüklendi"
+          }
+        }
+      }
+    },
+    "settings.general.backup.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exports preferences only; Keychain API keys are never included."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnız tercihleri dışa aktarır; Keychain API anahtarları dahil edilmez."
+          }
+        }
+      }
+    },
+    "settings.general.backup.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings JSON Backup"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayar Yedeği (JSON)"
+          }
+        }
+      }
+    },
     "settings.general.criticalAlertsInFullscreen": {
       "extractionState": "manual",
       "localizations": {
@@ -2738,6 +2891,23 @@
         }
       }
     },
+    "settings.general.profiles.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch tool presets, island style, and sound behavior in one click."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Araç dizilimini, ada stilini ve ses davranışını tek tıkla değiştir."
+          }
+        }
+      }
+    },
     "settings.general.reset.subtitle": {
       "extractionState": "manual",
       "localizations": {
@@ -2887,6 +3057,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hareketler"
+          }
+        }
+      }
+    },
+    "settings.general.section.profiles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profiles and Backup"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profiller ve Yedekleme"
           }
         }
       }
@@ -3193,6 +3380,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ekran Kaydı"
+          }
+        }
+      }
+    },
+    "settings.permission.speechRecognition": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speech Recognition"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konuşma Tanıma"
           }
         }
       }
@@ -3567,6 +3771,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gece Yankısı"
+          }
+        }
+      }
+    },
+    "settings.profile.balanced": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balanced"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dengeli"
+          }
+        }
+      }
+    },
+    "settings.profile.coding": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coding"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kodlama"
+          }
+        }
+      }
+    },
+    "settings.profile.focus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odak"
+          }
+        }
+      }
+    },
+    "settings.profile.presenting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Presenting"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunum"
           }
         }
       }
@@ -4234,6 +4506,74 @@
         }
       }
     },
+    "settings.tools.clipboardPrivacy.add": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exclude"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hariç Tut"
+          }
+        }
+      }
+    },
+    "settings.tools.clipboardPrivacy.placeholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "com.example.passwordmanager"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "com.ornek.parolayoneticisi"
+          }
+        }
+      }
+    },
+    "settings.tools.clipboardPrivacy.reset": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Defaults"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varsayılan"
+          }
+        }
+      }
+    },
+    "settings.tools.clipboardPrivacy.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Concealed copies and apps listed below are never stored in clipboard history."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gizli kopyalamalar ve aşağıdaki uygulamalar pano geçmişine hiç kaydedilmez."
+          }
+        }
+      }
+    },
     "settings.tools.copied": {
       "extractionState": "manual",
       "localizations": {
@@ -4315,6 +4655,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pano ve şablonlar"
+          }
+        }
+      }
+    },
+    "settings.tools.item.dictate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dictate"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dikte"
           }
         }
       }
@@ -4506,6 +4863,23 @@
         }
       }
     },
+    "settings.tools.item.translate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translate"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çeviri"
+          }
+        }
+      }
+    },
     "settings.tools.jump.charge.path": {
       "extractionState": "manual",
       "localizations": {
@@ -4587,6 +4961,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mini AI (Ollama ve BYOK)"
+          }
+        }
+      }
+    },
+    "settings.tools.section.clipboardPrivacy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clipboard Privacy"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pano Gizliliği"
           }
         }
       }
@@ -4897,23 +5288,6 @@
         }
       }
     },
-    "record.region.instruction": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Drag to select area · Esc to cancel"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alan seçmek için sürükle · İptal için Esc"
-          }
-        }
-      }
-    },
     "shelf.basket.title": {
       "extractionState": "manual",
       "localizations": {
@@ -4944,6 +5318,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adayı göster veya gizle"
+          }
+        }
+      }
+    },
+    "tools.dictate.liveTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dictating"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dikte Açık"
           }
         }
       }

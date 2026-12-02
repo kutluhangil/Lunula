@@ -16,6 +16,7 @@ public struct ActivitiesSettingsView: View {
     let extraPermission: @MainActor (ExtraPermissionKind) -> PermissionState
     let requestExtraPermission: @MainActor (ExtraPermissionKind) -> Void
     let searchWeatherCity: @MainActor (String) async -> [GeoPlace]
+    let agentBridgePort: @MainActor () -> UInt16?
 
     @State private var locationMode: LocationMode = .automatic
     @State private var cityQuery = ""
@@ -30,7 +31,8 @@ public struct ActivitiesSettingsView: View {
         request: @escaping @MainActor (IslandFeature) -> Void,
         searchWeatherCity: @escaping @MainActor (String) async -> [GeoPlace] = { _ in [] },
         extraPermission: @escaping @MainActor (ExtraPermissionKind) -> PermissionState = { _ in .notRequested },
-        requestExtraPermission: @escaping @MainActor (ExtraPermissionKind) -> Void = { _ in }
+        requestExtraPermission: @escaping @MainActor (ExtraPermissionKind) -> Void = { _ in },
+        agentBridgePort: @escaping @MainActor () -> UInt16? = { nil }
     ) {
         self.settings = settings
         self.permission = permission
@@ -38,6 +40,7 @@ public struct ActivitiesSettingsView: View {
         self.searchWeatherCity = searchWeatherCity
         self.extraPermission = extraPermission
         self.requestExtraPermission = requestExtraPermission
+        self.agentBridgePort = agentBridgePort
         if case .city(let name, _, _) = settings.settings.weatherLocation {
             _locationMode = State(initialValue: .manual)
             _cityQuery = State(initialValue: name)
@@ -400,6 +403,15 @@ public struct ActivitiesSettingsView: View {
                             onRequest: { requestExtraPermission(.screenCapture) },
                             onOpenSettings: { NSWorkspace.shared.open(PermissionRow.extraSettingsURL(.screenCapture)) }
                         )
+
+                        PermissionRow(
+                            name: String(localized: "settings.permission.speechRecognition"),
+                            state: extraPermission(.speechRecognition),
+                            onRequest: { requestExtraPermission(.speechRecognition) },
+                            onOpenSettings: {
+                                NSWorkspace.shared.open(PermissionRow.extraSettingsURL(.speechRecognition))
+                            }
+                        )
                     }
                     .padding(.leading, 52)
                     .padding(.trailing, 12)
@@ -417,6 +429,17 @@ public struct ActivitiesSettingsView: View {
                     permissionName: nil
                 ) {
                     VStack(alignment: .leading, spacing: 8) {
+                        if let port = agentBridgePort() {
+                            HStack(spacing: 6) {
+                                Circle()
+                                    .fill(Palette.signalGreen)
+                                    .frame(width: 6, height: 6)
+                                Text("settings.customActivities.bridgeActive \(Int(port))")
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundColor(Palette.signalGreen)
+                            }
+                        }
+
                         Text("settings.customActivities.hooksHint")
                             .font(.system(size: 11, weight: .medium))
                             .foregroundColor(Palette.textSecondary)

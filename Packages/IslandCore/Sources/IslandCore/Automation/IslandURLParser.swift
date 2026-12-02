@@ -16,11 +16,20 @@ public enum IslandURLParser {
 
         switch path {
         case "activity/show":
+            var parsedSpark: [Double]?
+            if let rawSpark = query["spark"] {
+                let parts = rawSpark.split(separator: ",").map { Double($0.trimmingCharacters(in: .whitespaces)) }
+                if parts.contains(where: { $0 == nil }) || parts.count < 2 {
+                    return .failure(.invalidParameter("spark"))
+                }
+                parsedSpark = parts.compactMap { $0 }
+            }
             // Non-numeric numbers become NaN so make() reports them in its own validation order.
             return CustomActivityRequest.make(
                 id: query["id"], title: query["title"], subtitle: query["subtitle"], symbol: query["symbol"],
                 accentHex: query["accent"], progress: query["progress"].map { Double($0) ?? .nan },
-                duration: query["duration"].map { Double($0) ?? .nan }
+                duration: query["duration"].map { Double($0) ?? .nan },
+                badge: query["badge"], sparkline: parsedSpark
             ).map(IslandURLCommand.showActivity)
         case "activity/end":
             if let failure = CustomActivityRequest.validateID(query["id"]) { return .failure(failure) }

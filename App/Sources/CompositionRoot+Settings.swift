@@ -51,6 +51,7 @@ extension CompositionRoot {
         if let on = turned(.customActivities) {
             on ? competing.start() : competing.stop()
             on ? externalDrives.start() : externalDrives.stop()
+            on ? startAgentBridgeIfEnabled() : stopAgentBridge()
         }
         let capsWas = old.enabledFeatures.contains(.customActivities) || old.doubleTapOptionToToggle
         let capsNow = new.enabledFeatures.contains(.customActivities) || new.doubleTapOptionToToggle
@@ -159,6 +160,13 @@ extension CompositionRoot {
             #else
                 return .unavailable
             #endif
+        case .speechRecognition:
+            switch DictationService.authorizationStatus {
+            case .authorized: return .granted
+            case .notDetermined: return .notRequested
+            case .denied, .restricted: return .denied
+            @unknown default: return .unavailable
+            }
         }
     }
 
@@ -187,6 +195,11 @@ extension CompositionRoot {
                     permissionSignal.revision &+= 1
                 }
             #endif
+        case .speechRecognition:
+            Task {
+                _ = await DictationService.requestSpeechAuthorizationOnly()
+                permissionSignal.revision &+= 1
+            }
         }
     }
 
@@ -254,6 +267,9 @@ extension CompositionRoot {
                         defaults.hasCompletedOnboarding = true
                         $0 = defaults
                     }
+                },
+                agentBridgePort: { [unowned self] in
+                    agentBridge.boundPort
                 }
             )
         }

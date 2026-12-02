@@ -12,6 +12,7 @@ public enum ExtraPermissionKind: String, CaseIterable, Sendable {
     case audioTap
     case screenCapture
     case spotify
+    case speechRecognition
 }
 
 /// One privacy permission badge: status dot, status label and direct action button.
@@ -110,6 +111,7 @@ public struct PermissionRow: View {
         case .audioTap: settingsURL("Privacy_AudioCapture")
         case .screenCapture: settingsURL("Privacy_ScreenCapture")
         case .spotify: settingsURL("Privacy_Automation")
+        case .speechRecognition: settingsURL("Privacy_SpeechRecognition")
         }
     }
 }

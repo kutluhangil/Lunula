@@ -67,11 +67,15 @@ public struct SystemStatsItem: Equatable, Sendable {
     public var mountedDrives: [MountedDriveItem]
     public var downloadRateText: String
     public var uploadRateText: String
+    public var diskFreeGB: Double
+    public var diskTotalGB: Double
+    public var diskUsedPercent: Int
 
     public init(
         cpuPercent: Int = 0, memoryPercent: Int = 0, memoryUsedGB: Double = 0, memoryTotalGB: Double = 0,
         wirelessBatteries: [WirelessBatteryItem] = [], mountedDrives: [MountedDriveItem] = [],
-        downloadRateText: String = "0 KB/s", uploadRateText: String = "0 KB/s"
+        downloadRateText: String = "0 KB/s", uploadRateText: String = "0 KB/s",
+        diskFreeGB: Double = 0, diskTotalGB: Double = 0, diskUsedPercent: Int = 0
     ) {
         self.cpuPercent = cpuPercent
         self.memoryPercent = memoryPercent
@@ -81,6 +85,9 @@ public struct SystemStatsItem: Equatable, Sendable {
         self.mountedDrives = mountedDrives
         self.downloadRateText = downloadRateText
         self.uploadRateText = uploadRateText
+        self.diskFreeGB = diskFreeGB
+        self.diskTotalGB = diskTotalGB
+        self.diskUsedPercent = diskUsedPercent
     }
 }
 
@@ -172,6 +179,25 @@ public struct QuickToolsActions {
     public var startScreenRecordingCrop: @MainActor (Bool, Bool) -> Void = { _, _ in }
     public var latestClipboardText: @MainActor () -> String? = { nil }
     public var cancelQuickAI: @MainActor () -> Void = {}
+    public var filteredClipboardEntries: @MainActor (String) -> [ClipboardEntry] = { _ in [] }
+    public var clipboardImage: @MainActor (String) -> NSImage? = { _ in nil }
+    public var copyClipboardImage: @MainActor (String) -> Void = { _ in }
+    public var ocrClipboardImage: @MainActor (String) async -> String? = { _ in nil }
+    public var excludedClipboardCount: @MainActor () -> Int = { 0 }
+    public var generateQRCode: @MainActor (String) -> NSImage? = { _ in nil }
+    public var isDictating: @MainActor () -> Bool = { false }
+    public var isDictationDenied: @MainActor () -> Bool = { false }
+    public var dictationTranscript: @MainActor () -> String = { "" }
+    public var dictationAudioLevel: @MainActor () -> Float = { 0 }
+    public var dictationLocale: @MainActor () -> String = { "tr-TR" }
+    public var setDictationLocale: @MainActor (String) -> Void = { _ in }
+    public var startDictation: @MainActor () -> Void = {}
+    public var stopDictation: @MainActor () -> Void = {}
+    public var clearDictation: @MainActor () -> Void = {}
+    public var activeCallApp: @MainActor () -> String? = { nil }
+    public var systemOutputVolume: @MainActor () -> Float? = { nil }
+    public var setSystemOutputVolume: @MainActor (Float) -> Void = { _ in }
+    public var applyWorkspaceProfile: @MainActor (WorkspaceProfile) -> Void = { _ in }
 
     public init(
         isKeepAwakeActive: @escaping @MainActor () -> Bool = { false },
@@ -259,7 +285,26 @@ public struct QuickToolsActions {
         recordingStartedAt: @escaping @MainActor () -> Date? = { nil },
         startScreenRecordingCrop: @escaping @MainActor (Bool, Bool) -> Void = { _, _ in },
         latestClipboardText: @escaping @MainActor () -> String? = { nil },
-        cancelQuickAI: @escaping @MainActor () -> Void = {}
+        cancelQuickAI: @escaping @MainActor () -> Void = {},
+        filteredClipboardEntries: @escaping @MainActor (String) -> [ClipboardEntry] = { _ in [] },
+        clipboardImage: @escaping @MainActor (String) -> NSImage? = { _ in nil },
+        copyClipboardImage: @escaping @MainActor (String) -> Void = { _ in },
+        ocrClipboardImage: @escaping @MainActor (String) async -> String? = { _ in nil },
+        excludedClipboardCount: @escaping @MainActor () -> Int = { 0 },
+        generateQRCode: @escaping @MainActor (String) -> NSImage? = { _ in nil },
+        isDictating: @escaping @MainActor () -> Bool = { false },
+        isDictationDenied: @escaping @MainActor () -> Bool = { false },
+        dictationTranscript: @escaping @MainActor () -> String = { "" },
+        dictationAudioLevel: @escaping @MainActor () -> Float = { 0 },
+        dictationLocale: @escaping @MainActor () -> String = { "tr-TR" },
+        setDictationLocale: @escaping @MainActor (String) -> Void = { _ in },
+        startDictation: @escaping @MainActor () -> Void = {},
+        stopDictation: @escaping @MainActor () -> Void = {},
+        clearDictation: @escaping @MainActor () -> Void = {},
+        activeCallApp: @escaping @MainActor () -> String? = { nil },
+        systemOutputVolume: @escaping @MainActor () -> Float? = { nil },
+        setSystemOutputVolume: @escaping @MainActor (Float) -> Void = { _ in },
+        applyWorkspaceProfile: @escaping @MainActor (WorkspaceProfile) -> Void = { _ in }
     ) {
         self.isKeepAwakeActive = isKeepAwakeActive
         self.toggleKeepAwake = toggleKeepAwake
@@ -347,6 +392,25 @@ public struct QuickToolsActions {
         self.startScreenRecordingCrop = startScreenRecordingCrop
         self.latestClipboardText = latestClipboardText
         self.cancelQuickAI = cancelQuickAI
+        self.filteredClipboardEntries = filteredClipboardEntries
+        self.clipboardImage = clipboardImage
+        self.copyClipboardImage = copyClipboardImage
+        self.ocrClipboardImage = ocrClipboardImage
+        self.excludedClipboardCount = excludedClipboardCount
+        self.generateQRCode = generateQRCode
+        self.isDictating = isDictating
+        self.isDictationDenied = isDictationDenied
+        self.dictationTranscript = dictationTranscript
+        self.dictationAudioLevel = dictationAudioLevel
+        self.dictationLocale = dictationLocale
+        self.setDictationLocale = setDictationLocale
+        self.startDictation = startDictation
+        self.stopDictation = stopDictation
+        self.clearDictation = clearDictation
+        self.activeCallApp = activeCallApp
+        self.systemOutputVolume = systemOutputVolume
+        self.setSystemOutputVolume = setSystemOutputVolume
+        self.applyWorkspaceProfile = applyWorkspaceProfile
     }
 }
 

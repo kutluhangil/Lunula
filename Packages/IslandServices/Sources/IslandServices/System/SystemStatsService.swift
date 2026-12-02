@@ -24,12 +24,18 @@ public struct SystemStatsSnapshot: Equatable, Sendable {
     public var wirelessBatteries: [WirelessDeviceBattery]
     public var downloadBytesPerSec: Double
     public var uploadBytesPerSec: Double
+    public var diskFreeGB: Double
+    public var diskTotalGB: Double
+    public var diskUsedPercent: Int
 
     public init(
         cpuPercent: Int, memoryPercent: Int, memoryUsedGB: Double, memoryTotalGB: Double,
         wirelessBatteries: [WirelessDeviceBattery],
         downloadBytesPerSec: Double = 0,
-        uploadBytesPerSec: Double = 0
+        uploadBytesPerSec: Double = 0,
+        diskFreeGB: Double = 0,
+        diskTotalGB: Double = 0,
+        diskUsedPercent: Int = 0
     ) {
         self.cpuPercent = cpuPercent
         self.memoryPercent = memoryPercent
@@ -38,6 +44,9 @@ public struct SystemStatsSnapshot: Equatable, Sendable {
         self.wirelessBatteries = wirelessBatteries
         self.downloadBytesPerSec = downloadBytesPerSec
         self.uploadBytesPerSec = uploadBytesPerSec
+        self.diskFreeGB = diskFreeGB
+        self.diskTotalGB = diskTotalGB
+        self.diskUsedPercent = diskUsedPercent
     }
 }
 
@@ -57,6 +66,7 @@ public struct SystemStatsSnapshot: Equatable, Sendable {
         let mem = Self.readMemory()
         let devices = Self.readWirelessBatteries()
         let net = readNetworkRates()
+        let disk = Self.readDiskCapacity()
         let next = SystemStatsSnapshot(
             cpuPercent: cpu,
             memoryPercent: mem.percent,
@@ -64,9 +74,28 @@ public struct SystemStatsSnapshot: Equatable, Sendable {
             memoryTotalGB: mem.totalGB,
             wirelessBatteries: devices,
             downloadBytesPerSec: net.download,
-            uploadBytesPerSec: net.upload)
+            uploadBytesPerSec: net.upload,
+            diskFreeGB: disk.freeGB,
+            diskTotalGB: disk.totalGB,
+            diskUsedPercent: disk.usedPercent)
         snapshot = next
         return next
+    }
+
+    nonisolated public static func readDiskCapacity() -> (freeGB: Double, totalGB: Double, usedPercent: Int) {
+        let root = URL(fileURLWithPath: "/")
+        guard
+            let values = try? root.resourceValues(forKeys: [
+                .volumeAvailableCapacityForImportantUsageKey, .volumeTotalCapacityKey,
+            ]),
+            let totalBytes = values.volumeTotalCapacity, totalBytes > 0
+        else { return (0, 0, 0) }
+        let freeBytes = max(Int64(0), values.volumeAvailableCapacityForImportantUsage ?? 0)
+        let gb = 1_000_000_000.0
+        let totalGB = Double(totalBytes) / gb
+        let freeGB = Double(freeBytes) / gb
+        let usedFraction = max(0, min(1, 1.0 - (Double(freeBytes) / Double(totalBytes))))
+        return (freeGB, totalGB, Int((usedFraction * 100).rounded()))
     }
 
     private func readNetworkRates() -> (download: Double, upload: Double) {

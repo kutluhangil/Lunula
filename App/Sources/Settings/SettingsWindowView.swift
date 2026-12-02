@@ -22,6 +22,7 @@ public struct SettingsWindowView: View {
     let refreshOllamaModels: @MainActor (String) async -> [String]
     let testAIConnection: @MainActor (QuickAIConfig) async -> (ok: Bool, message: String)
     let resetDefaults: (@MainActor () -> Void)?
+    let agentBridgePort: @MainActor () -> UInt16?
 
     @State private var selectedTab: SettingsTabID = .general
     @State private var previewFocusOverride: SettingsPreviewFocus?
@@ -44,6 +45,7 @@ public struct SettingsWindowView: View {
             (false, "")
         },
         resetDefaults: (@MainActor () -> Void)? = nil,
+        agentBridgePort: @escaping @MainActor () -> UInt16? = { nil },
         initialTab: SettingsTabID = .general
     ) {
         self.settings = settings
@@ -60,6 +62,7 @@ public struct SettingsWindowView: View {
         self.refreshOllamaModels = refreshOllamaModels
         self.testAIConnection = testAIConnection
         self.resetDefaults = resetDefaults
+        self.agentBridgePort = agentBridgePort
         self._selectedTab = State(initialValue: initialTab)
     }
 
@@ -241,7 +244,8 @@ public struct SettingsWindowView: View {
                             request: request,
                             searchWeatherCity: searchWeatherCity,
                             extraPermission: extraPermission,
-                            requestExtraPermission: requestExtraPermission
+                            requestExtraPermission: requestExtraPermission,
+                            agentBridgePort: agentBridgePort
                         )
                     case .tools:
                         ToolsSettingsView(

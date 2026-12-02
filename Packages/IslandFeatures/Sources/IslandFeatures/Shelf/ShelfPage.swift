@@ -95,6 +95,36 @@ struct ShelfPage: View {
             Text("shelf.ocrCopy", bundle: .module)
         }
         Button {
+            actions.removeBackground(item.id)
+        } label: {
+            Text("shelf.removeBackground", bundle: .module)
+        }
+        Button {
+            actions.compressImage(item.id)
+        } label: {
+            Text("shelf.compressImage", bundle: .module)
+        }
+        if ids.count >= 2 {
+            Button {
+                actions.mergePDFs(ids)
+            } label: {
+                Text("shelf.mergePDF", bundle: .module)
+            }
+        }
+        let lowerName = item.name.lowercased()
+        if lowerName.hasSuffix(".mp4") || lowerName.hasSuffix(".mov") || lowerName.hasSuffix(".m4v") {
+            Button {
+                actions.compressVideo(item.id)
+            } label: {
+                Text("shelf.compressVideo", bundle: .module)
+            }
+            Button {
+                actions.extractAudio(item.id)
+            } label: {
+                Text("shelf.extractAudio", bundle: .module)
+            }
+        }
+        Button {
             actions.stageClipboardImage()
         } label: {
             Text("shelf.stageClipboard", bundle: .module)

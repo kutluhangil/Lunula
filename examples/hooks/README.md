@@ -1,6 +1,14 @@
 # Lunula AI Agent Hooks (Claude Code & Codex)
 
-Drive the Lunula notch island directly from **Claude Code**, **OpenAI Codex**, or any shell script using the built-in `lunula://` URL scheme — zero background servers, zero private APIs, zero focus stealing (`open -g`).
+Drive the Lunula notch island directly from **Claude Code**, **OpenAI Codex**, or any shell script — zero private APIs, sandbox-safe, and interactive.
+
+When **Custom Activities** is enabled in Lunula, Lunula starts a loopback-only (`127.0.0.1`) HTTP bridge with a per-session random Bearer token written (`0600`) to:
+
+```
+~/Library/Containers/com.kutluhangul.lunula/Data/Library/Application Support/Lunula/agent-bridge.json
+```
+
+When Claude Code triggers `PermissionRequest`, `claude-code-lunula.sh` calls `POST /v1/approval` and waits for your **Allow / Deny** click right inside the notch, then returns Claude Code's `hookSpecificOutput` JSON so your agent continues without switching windows. If Lunula is not running, the script falls back gracefully to `open -g lunula://`.
 
 Make the hook scripts executable once:
 
@@ -9,8 +17,6 @@ chmod +x examples/hooks/claude-code-lunula.sh examples/hooks/codex-lunula.sh
 ```
 
 ## Claude Code (`~/.claude/settings.json`)
-
-Replace `/PATH/TO/Lunula` with your local clone path (or copy the snippet directly from **Lunula Settings → Activities → Custom Activities**):
 
 ```json
 {
@@ -23,7 +29,7 @@ Replace `/PATH/TO/Lunula` with your local clone path (or copy the snippet direct
         ]
       }
     ],
-    "Notification": [
+    "PermissionRequest": [
       {
         "matcher": "*",
         "hooks": [
@@ -47,20 +53,4 @@ Replace `/PATH/TO/Lunula` with your local clone path (or copy the snippet direct
 
 ```toml
 notify = ["/PATH/TO/Lunula/examples/hooks/codex-lunula.sh"]
-```
-
-## Raw `lunula://` Examples
-
-```bash
-# Show a live activity for 60 seconds
-open -g "lunula://activity/show?id=build&title=Xcode%20Build&subtitle=Compiling%20Lunula&symbol=hammer.fill&accent=32D74B&duration=60"
-
-# End a live activity
-open -g "lunula://activity/end?id=build"
-
-# Report AI token/window usage to the System & AI popover
-open -g "lunula://ai/usage?provider=Claude&tokens=48200&cost=0.42&limit=35"
-
-# Raise a critical approval alert with Allow / Deny buttons
-open -g "lunula://agent/approval?id=req-1&agent=Claude%20Code&command=git%20push%20origin%20main"
 ```

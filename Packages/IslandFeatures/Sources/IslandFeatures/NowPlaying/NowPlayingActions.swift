@@ -17,6 +17,8 @@ public struct NowPlayingActions {
     public var haptic: @MainActor (HapticKind) -> Void = { _ in }
     /// "Allow" on the permission card: the only path to the system Automation prompt.
     public var requestConsent: @MainActor (MediaSourceID) -> Void = { _ in }
+    public var availableSources: @MainActor () -> [MediaSourceID] = { [] }
+    public var selectSource: @MainActor (MediaSourceID) -> Void = { _ in }
 
     public init(
         playPause: @escaping @MainActor () -> Void, next: @escaping @MainActor () -> Void,
@@ -26,7 +28,9 @@ public struct NowPlayingActions {
         toggleFavorite: @escaping @MainActor () -> Void = {},
         setVolume: @escaping @MainActor (Int) -> Void = { _ in },
         artwork: @escaping @MainActor (String) -> NSImage?, haptic: @escaping @MainActor (HapticKind) -> Void,
-        requestConsent: @escaping @MainActor (MediaSourceID) -> Void
+        requestConsent: @escaping @MainActor (MediaSourceID) -> Void,
+        availableSources: @escaping @MainActor () -> [MediaSourceID] = { [] },
+        selectSource: @escaping @MainActor (MediaSourceID) -> Void = { _ in }
     ) {
         self.requestConsent = requestConsent
         self.playPause = playPause
@@ -39,6 +43,8 @@ public struct NowPlayingActions {
         self.setVolume = setVolume
         self.artwork = artwork
         self.haptic = haptic
+        self.availableSources = availableSources
+        self.selectSource = selectSource
     }
 
     init() {}

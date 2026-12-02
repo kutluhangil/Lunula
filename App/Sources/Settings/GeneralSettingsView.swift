@@ -1,8 +1,10 @@
+import AppKit
 import IslandCore
 import IslandDesign
 import IslandServices
 import KeyboardShortcuts
 import SwiftUI
+import UniformTypeIdentifiers
 
 public struct GeneralSettingsView: View {
     let settings: SettingsStore
@@ -13,6 +15,7 @@ public struct GeneralSettingsView: View {
     @State private var loginError = false
     @State private var confirmingReset = false
     @State private var didReset = false
+    @State private var backupStatus: (ok: Bool, text: String)?
 
     public init(
         settings: SettingsStore,
@@ -305,6 +308,86 @@ public struct GeneralSettingsView: View {
                 )
             }
 
+            // MARK: - Profiles & Backup
+            VStack(alignment: .leading, spacing: 8) {
+                Text("settings.general.section.profiles")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(Palette.textPrimary)
+                    .padding(.horizontal, 4)
+
+                VStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("settings.general.profiles.subtitle")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundColor(Palette.textSecondary)
+
+                        HStack(spacing: 8) {
+                            ForEach(WorkspaceProfile.allCases) { profile in
+                                Button {
+                                    settings.update { profile.apply(to: &$0) }
+                                } label: {
+                                    HStack(spacing: 5) {
+                                        Image(systemName: profile.symbolName)
+                                            .font(.system(size: 11, weight: .medium))
+                                        Text(profileTitleKey(profile))
+                                            .font(.system(size: 12, weight: .medium))
+                                            .lineLimit(1)
+                                    }
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: 30)
+                                    .background(Palette.obsidian)
+                                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                            .stroke(Palette.hairline, lineWidth: 0.5)
+                                    )
+                                    .foregroundColor(Palette.textPrimary)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    .padding(12)
+
+                    Divider().background(Palette.hairline)
+
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("settings.general.backup.title")
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundColor(Palette.textPrimary)
+                            if let backupStatus {
+                                Text(backupStatus.text)
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundColor(backupStatus.ok ? Palette.signalGreen : Palette.signalRed)
+                            } else {
+                                Text("settings.general.backup.subtitle")
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundColor(Palette.textSecondary)
+                            }
+                        }
+                        Spacer()
+                        Button(action: exportSettingsJSON) {
+                            Text("settings.general.backup.export")
+                        }
+                        .buttonStyle(.lunulaSecondary)
+
+                        Button(action: importSettingsJSON) {
+                            Text("settings.general.backup.import")
+                        }
+                        .buttonStyle(.lunulaSecondary)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                }
+                .background(Palette.inkRaised)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(Palette.hairline, lineWidth: 0.5)
+                )
+            }
+
             // MARK: - Reset
             VStack(alignment: .leading, spacing: 8) {
                 Text("settings.general.section.reset")
@@ -536,6 +619,46 @@ public struct GeneralSettingsView: View {
                             .stroke(Color.white.opacity(0.38), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
                     )
             }
+        }
+    }
+
+    private func profileTitleKey(_ profile: WorkspaceProfile) -> LocalizedStringKey {
+        switch profile {
+        case .balanced: "settings.profile.balanced"
+        case .coding: "settings.profile.coding"
+        case .presenting: "settings.profile.presenting"
+        case .focus: "settings.profile.focus"
+        }
+    }
+
+    private func exportSettingsJSON() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.json]
+        panel.nameFieldStringValue = "lunula-settings.json"
+        panel.canCreateDirectories = true
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let data = try SettingsBackup.encode(settings: settings.settings)
+            try data.write(to: url, options: .atomic)
+            backupStatus = (true, String(localized: "settings.general.backup.exported"))
+        } catch {
+            backupStatus = (false, String(localized: "settings.general.backup.failed"))
+        }
+    }
+
+    private func importSettingsJSON() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.json]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let data = try Data(contentsOf: url)
+            let restored = try SettingsBackup.decode(data)
+            settings.update { $0 = restored }
+            backupStatus = (true, String(localized: "settings.general.backup.imported"))
+        } catch {
+            backupStatus = (false, String(localized: "settings.general.backup.failed"))
         }
     }
 

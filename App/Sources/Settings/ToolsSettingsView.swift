@@ -22,6 +22,7 @@ struct ToolsSettingsView: View {
     @State private var isRefreshingModels = false
     @State private var isTestingAI = false
     @State private var testStatus: (ok: Bool, message: String)?
+    @State private var excludedAppDraft = ""
 
     init(
         settings: SettingsStore,
@@ -83,6 +84,10 @@ struct ToolsSettingsView: View {
             key: "mirror", titleKey: "settings.tools.item.mirror", symbol: "web.camera", hasShortcutBadge: false),
         "record": ToolItem(
             key: "record", titleKey: "settings.tools.item.record", symbol: "record.circle", hasShortcutBadge: false),
+        "dictate": ToolItem(
+            key: "dictate", titleKey: "settings.tools.item.dictate", symbol: "waveform.circle", hasShortcutBadge: false),
+        "translate": ToolItem(
+            key: "translate", titleKey: "settings.tools.item.translate", symbol: "translate", hasShortcutBadge: false),
     ]
 
     private var orderedTools: [ToolItem] {
@@ -190,6 +195,9 @@ struct ToolsSettingsView: View {
 
             // MARK: - Section 2: Mini AI (Ollama & BYOK)
             miniAISection
+
+            // MARK: - Section 2b: Clipboard Privacy
+            clipboardPrivacySection
 
             // MARK: - Section 3: Links to other tabs
             VStack(alignment: .leading, spacing: 8) {
@@ -568,6 +576,105 @@ struct ToolsSettingsView: View {
                     .stroke(Palette.hairlineContrast, lineWidth: 0.5)
             )
         }
+    }
+
+    private var clipboardPrivacySection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("settings.tools.section.clipboardPrivacy")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Palette.textPrimary)
+                .padding(.horizontal, 4)
+
+            VStack(alignment: .leading, spacing: 10) {
+                Text("settings.tools.clipboardPrivacy.subtitle")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Palette.textSecondary)
+
+                HStack(spacing: 8) {
+                    TextField(
+                        String(localized: "settings.tools.clipboardPrivacy.placeholder"),
+                        text: $excludedAppDraft
+                    )
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 12, design: .monospaced))
+                    .foregroundStyle(Palette.textPrimary)
+                    .padding(.horizontal, 10)
+                    .frame(height: 28)
+                    .background(Palette.obsidian)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .stroke(Palette.hairline, lineWidth: 0.5)
+                    )
+                    .onSubmit(addExcludedBundleID)
+
+                    Button(action: addExcludedBundleID) {
+                        Text("settings.tools.clipboardPrivacy.add")
+                    }
+                    .buttonStyle(.lunulaSecondary)
+                    .disabled(excludedAppDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+
+                    Button {
+                        settings.update {
+                            $0.excludedClipboardBundleIDs = ClipboardPrivacyFilter.defaultExcludedBundleIDs.sorted()
+                        }
+                    } label: {
+                        Text("settings.tools.clipboardPrivacy.reset")
+                    }
+                    .buttonStyle(.lunulaSecondary)
+                }
+
+                let excluded = settings.settings.excludedClipboardBundleIDs
+                if !excluded.isEmpty {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 6)], alignment: .leading, spacing: 6)
+                    {
+                        ForEach(excluded, id: \.self) { bundleID in
+                            HStack(spacing: 6) {
+                                Text(bundleID)
+                                    .font(.system(size: 11, design: .monospaced))
+                                    .foregroundStyle(Palette.textPrimary)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                                Spacer(minLength: 0)
+                                Button {
+                                    settings.update { s in
+                                        s.excludedClipboardBundleIDs.removeAll { $0 == bundleID }
+                                    }
+                                } label: {
+                                    Image(systemName: "xmark")
+                                        .font(.system(size: 10, weight: .semibold))
+                                        .foregroundStyle(Palette.textSecondary)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            .padding(.horizontal, 8)
+                            .frame(height: 24)
+                            .background(Palette.inkPressed)
+                            .clipShape(Capsule())
+                        }
+                    }
+                }
+            }
+            .padding(12)
+            .background(Palette.inkRaised)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .stroke(Palette.hairlineContrast, lineWidth: 0.5)
+            )
+        }
+    }
+
+    private func addExcludedBundleID() {
+        let trimmed = excludedAppDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        settings.update { s in
+            if !s.excludedClipboardBundleIDs.contains(where: { $0.caseInsensitiveCompare(trimmed) == .orderedSame }) {
+                s.excludedClipboardBundleIDs.append(trimmed)
+                s.excludedClipboardBundleIDs.sort()
+            }
+        }
+        excludedAppDraft = ""
     }
 
     private func performRefreshOllamaModels() {
