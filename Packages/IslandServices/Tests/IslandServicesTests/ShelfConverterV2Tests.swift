@@ -65,4 +65,35 @@ import Testing
         #expect(qr != nil)
         #expect(Int((qr?.size.width ?? 0).rounded()) == 160)
     }
+
+    @Test func extractArchiveEnforcesSizeAndEntryLimitsAndCleansUp() throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let f1 = dir.appendingPathComponent("one.txt")
+        let f2 = dir.appendingPathComponent("two.txt")
+        try Data(repeating: 0x41, count: 4096).write(to: f1)
+        try Data(repeating: 0x42, count: 4096).write(to: f2)
+
+        let zip = try ShelfConverter.createArchive(from: [f1, f2], in: dir)
+        let outDir = dir.appendingPathComponent("out")
+
+        // Exceeding total uncompressed byte limit must throw archiveLimitExceeded and leave outDir clean.
+        #expect(throws: ShelfConverterError.archiveLimitExceeded) {
+            _ = try ShelfConverter.extractArchive(at: zip, in: outDir, maxTotalBytes: 2048)
+        }
+        let leftoverAfterBytes = (try? FileManager.default.contentsOfDirectory(atPath: outDir.path())) ?? []
+        #expect(leftoverAfterBytes.isEmpty)
+
+        // Exceeding entry count limit must also throw archiveLimitExceeded.
+        #expect(throws: ShelfConverterError.archiveLimitExceeded) {
+            _ = try ShelfConverter.extractArchive(at: zip, in: outDir, maxEntries: 1)
+        }
+        let leftoverAfterEntries = (try? FileManager.default.contentsOfDirectory(atPath: outDir.path())) ?? []
+        #expect(leftoverAfterEntries.isEmpty)
+
+        // Within limits succeeds cleanly.
+        let extracted = try ShelfConverter.extractArchive(at: zip, in: outDir)
+        #expect(FileManager.default.fileExists(atPath: extracted.path()))
+    }
 }

@@ -77,4 +77,28 @@ import Testing
         #expect(decoded.decision == .timeout)
         #expect(!FileManager.default.fileExists(atPath: descURL.path()))
     }
+
+    @Test func descriptorPermissionsAre0600AndCrossOriginRequestGets403() async throws {
+        let descURL = makeTempDescriptorURL()
+        defer { try? FileManager.default.removeItem(at: descURL.deletingLastPathComponent()) }
+
+        let service = AgentBridgeService(descriptorURL: descURL)
+        let descriptor = try await service.start()
+        defer { service.stop() }
+
+        let fileAttrs = try FileManager.default.attributesOfItem(atPath: descURL.path())
+        let fileMode = (fileAttrs[.posixPermissions] as? NSNumber)?.intValue
+        #expect(fileMode == 0o600)
+
+        let dirAttrs = try FileManager.default.attributesOfItem(atPath: descURL.deletingLastPathComponent().path())
+        let dirMode = (dirAttrs[.posixPermissions] as? NSNumber)?.intValue
+        #expect(dirMode == 0o700)
+
+        var req = URLRequest(url: URL(string: "http://127.0.0.1:\(descriptor.port)/v1/health")!)
+        req.httpMethod = "GET"
+        req.setValue("Bearer \(descriptor.token)", forHTTPHeaderField: "Authorization")
+        req.setValue("https://evil.example", forHTTPHeaderField: "Origin")
+        let (_, resp) = try await URLSession.shared.data(for: req)
+        #expect((resp as? HTTPURLResponse)?.statusCode == 403)
+    }
 }

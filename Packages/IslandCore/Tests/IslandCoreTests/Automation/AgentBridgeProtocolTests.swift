@@ -38,4 +38,28 @@ import Testing
         let decoded = try JSONDecoder().decode(AgentBridgeDecisionResponse.self, from: data)
         #expect(decoded.decision == .allow)
     }
+
+    @Test func rejectsCrossOriginAndNonLoopbackHostHeaders() {
+        let validLoopback = AgentBridgeHTTPRequest(
+            method: "POST", path: "/v1/approval", headers: ["host": "127.0.0.1:54321"], body: Data())
+        #expect(AgentBridgeHTTPParser.isLoopbackHostAndNoOrigin(validLoopback))
+
+        let validLocalhost = AgentBridgeHTTPRequest(
+            method: "GET", path: "/v1/health", headers: ["host": "localhost:8080"], body: Data())
+        #expect(AgentBridgeHTTPParser.isLoopbackHostAndNoOrigin(validLocalhost))
+
+        let validIPv6 = AgentBridgeHTTPRequest(
+            method: "GET", path: "/v1/health", headers: ["host": "[::1]:8080"], body: Data())
+        #expect(AgentBridgeHTTPParser.isLoopbackHostAndNoOrigin(validIPv6))
+
+        let withOrigin = AgentBridgeHTTPRequest(
+            method: "POST", path: "/v1/approval",
+            headers: ["host": "127.0.0.1:54321", "origin": "https://evil.example"], body: Data())
+        #expect(!AgentBridgeHTTPParser.isLoopbackHostAndNoOrigin(withOrigin))
+
+        let evilHost = AgentBridgeHTTPRequest(
+            method: "POST", path: "/v1/approval",
+            headers: ["host": "rebind.evil.example:54321"], body: Data())
+        #expect(!AgentBridgeHTTPParser.isLoopbackHostAndNoOrigin(evilHost))
+    }
 }

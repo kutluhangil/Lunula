@@ -88,13 +88,19 @@ import UniformTypeIdentifiers
         }
 
         if let image = NSImage(pasteboard: pb),
-            let saved = saveImageSnapshot(image)
+            let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
         {
-            store.recordImage(
-                fileName: saved.fileName,
-                width: saved.width,
-                height: saved.height,
-                summaryText: "Image \(saved.width)×\(saved.height)")
+            let storageDir = imageStorageDirectory
+            Task.detached(priority: .utility) { [weak self] in
+                guard let saved = Self.saveImageSnapshot(cgImage, to: storageDir) else { return }
+                await MainActor.run { [weak self] in
+                    self?.store.recordImage(
+                        fileName: saved.fileName,
+                        width: saved.width,
+                        height: saved.height,
+                        summaryText: "Image \(saved.width)×\(saved.height)")
+                }
+            }
         }
     }
 
@@ -130,10 +136,9 @@ import UniformTypeIdentifiers
         }.value
     }
 
-    private func saveImageSnapshot(_ image: NSImage) -> (fileName: String, width: Int, height: Int)? {
-        guard let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
-            return nil
-        }
+    private nonisolated static func saveImageSnapshot(
+        _ cgImage: CGImage, to storageDir: URL
+    ) -> (fileName: String, width: Int, height: Int)? {
         let maxEdge = 1024
         let srcW = cgImage.width
         let srcH = cgImage.height
@@ -164,9 +169,9 @@ import UniformTypeIdentifiers
         }
 
         do {
-            try FileManager.default.createDirectory(at: imageStorageDirectory, withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(at: storageDir, withIntermediateDirectories: true)
             let fileName = "clip-\(UUID().uuidString.prefix(8)).png"
-            let url = imageURL(forFileName: fileName)
+            let url = storageDir.appendingPathComponent(fileName)
             guard
                 let dest = CGImageDestinationCreateWithURL(
                     url as CFURL, UTType.png.identifier as CFString, 1, nil)

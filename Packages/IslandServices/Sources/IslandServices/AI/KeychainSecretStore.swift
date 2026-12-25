@@ -44,7 +44,8 @@ public struct KeychainSecretStore: SecretStoring {
             kSecUseDataProtectionKeychain: false,
         ]
         let updateAttributes: [CFString: Any] = [
-            kSecValueData: data
+            kSecValueData: data,
+            kSecAttrAccessible: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
         ]
         let updateStatus = SecItemUpdate(baseQuery as CFDictionary, updateAttributes as CFDictionary)
         if updateStatus == errSecSuccess {
@@ -53,6 +54,7 @@ public struct KeychainSecretStore: SecretStoring {
         if updateStatus == errSecItemNotFound {
             var addQuery = baseQuery
             addQuery[kSecValueData] = data
+            addQuery[kSecAttrAccessible] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
             return SecItemAdd(addQuery as CFDictionary, nil) == errSecSuccess
         }
         return false

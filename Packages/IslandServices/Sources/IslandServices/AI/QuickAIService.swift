@@ -250,9 +250,11 @@ public enum QuickAIStatusKind: Equatable, Sendable {
             }
             guard (200..<300).contains(http.statusCode) else {
                 var errorData = Data()
+                let maxErrorBytes = 65_536
                 for try await byte in bytes {
                     try Task.checkCancellation()
                     errorData.append(byte)
+                    if errorData.count >= maxErrorBytes { break }
                 }
                 if let serverMsg = Self.parseServerError(data: errorData) {
                     lastError = serverMsg
@@ -413,11 +415,28 @@ public enum QuickAIStatusKind: Equatable, Sendable {
         return rawBase.isEmpty ? "http://127.0.0.1:11434" : rawBase
     }
 
-    private static func buildOllamaTagsRequest(endpoint: String) throws -> URLRequest {
+    /// Allows plaintext HTTP only for loopback hosts (`127.0.0.1`, `localhost`, `::1`); remote hosts must use HTTPS.
+    public static func validateOllamaBaseURL(_ endpoint: String) throws -> URL {
         let base = normalizedOllamaBase(endpoint)
-        guard let url = URL(string: "\(base)/api/tags") else {
+        guard let url = URL(string: base),
+            let scheme = url.scheme?.lowercased(),
+            let host = url.host?.lowercased(),
+            !host.isEmpty
+        else {
             throw URLError(.badURL)
         }
+        if scheme == "https" {
+            return url
+        }
+        if scheme == "http", host == "127.0.0.1" || host == "localhost" || host == "::1" || host == "[::1]" {
+            return url
+        }
+        throw QuickAIStreamError(message: "Remote Ollama endpoints must use HTTPS.")
+    }
+
+    private static func buildOllamaTagsRequest(endpoint: String) throws -> URLRequest {
+        let baseURL = try validateOllamaBaseURL(endpoint)
+        let url = baseURL.appendingPathComponent("api/tags")
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
         request.timeoutInterval = 6
@@ -450,10 +469,8 @@ public enum QuickAIStatusKind: Equatable, Sendable {
 
         switch config.provider {
         case .ollama:
-            let base = normalizedOllamaBase(config.ollamaEndpoint)
-            guard let url = URL(string: "\(base)/api/generate") else {
-                throw URLError(.badURL)
-            }
+            let baseURL = try validateOllamaBaseURL(config.ollamaEndpoint)
+            let url = baseURL.appendingPathComponent("api/generate")
             var request = URLRequest(url: url)
             request.httpMethod = "POST"
             request.timeoutInterval = 30

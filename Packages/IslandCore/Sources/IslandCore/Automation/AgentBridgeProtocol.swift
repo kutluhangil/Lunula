@@ -114,6 +114,31 @@ public enum AgentBridgeHTTPParser {
         return AgentBridgeHTTPRequest(method: method, path: path, headers: headers, body: Data(body))
     }
 
+    /// Rejects cross-origin browser requests and non-loopback Host headers (DNS rebinding defense-in-depth).
+    public static func isLoopbackHostAndNoOrigin(_ request: AgentBridgeHTTPRequest) -> Bool {
+        if let origin = request.headers["origin"], !origin.trimmingCharacters(in: .whitespaces).isEmpty {
+            return false
+        }
+        guard let rawHost = request.headers["host"]?.trimmingCharacters(in: .whitespaces).lowercased(),
+            !rawHost.isEmpty
+        else {
+            return true
+        }
+        let hostWithoutPort: String
+        if rawHost.hasPrefix("[") {
+            if let closing = rawHost.firstIndex(of: "]") {
+                hostWithoutPort = String(rawHost[rawHost.index(after: rawHost.startIndex)..<closing])
+            } else {
+                return false
+            }
+        } else if let colon = rawHost.firstIndex(of: ":") {
+            hostWithoutPort = String(rawHost[..<colon])
+        } else {
+            hostWithoutPort = rawHost
+        }
+        return hostWithoutPort == "127.0.0.1" || hostWithoutPort == "localhost" || hostWithoutPort == "::1"
+    }
+
     public static func isAuthorized(_ request: AgentBridgeHTTPRequest, expectedToken: String) -> Bool {
         guard !expectedToken.isEmpty, let auth = request.headers["authorization"] else { return false }
         let prefix = "Bearer "

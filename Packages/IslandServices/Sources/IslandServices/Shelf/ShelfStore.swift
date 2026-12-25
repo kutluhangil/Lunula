@@ -6,6 +6,7 @@ import Observation
 /// prefers. Persisted in `<directory>/items.json`; copies live in `<directory>/Files/<uuid>/<name>`.
 @MainActor @Observable public final class ShelfStore {
     @ObservationIgnored private let directory: URL
+    @ObservationIgnored private let auxiliaryDirectories: [URL]
     @ObservationIgnored private let bookmarks: BookmarkCoding
     @ObservationIgnored private let time: IslandTime
     @ObservationIgnored private let settings: SettingsStore
@@ -13,8 +14,15 @@ import Observation
 
     public private(set) var items: [ShelfItem] = []
 
-    public init(directory: URL, bookmarks: BookmarkCoding, time: IslandTime, settings: SettingsStore) {
+    public init(
+        directory: URL,
+        bookmarks: BookmarkCoding,
+        time: IslandTime,
+        settings: SettingsStore,
+        auxiliaryDirectories: [URL] = []
+    ) {
         self.directory = directory
+        self.auxiliaryDirectories = auxiliaryDirectories
         self.bookmarks = bookmarks
         self.time = time
         self.settings = settings
@@ -86,16 +94,47 @@ import Observation
         return try withScope(url, body)
     }
 
-    /// Drops items older than the retention setting (nil = keep forever); runs at launch and once a day.
+    /// Drops items older than the retention setting (nil = keep forever) and sweeps orphaned lab artifacts.
     public func cleanUp() {
         defer { scheduleDailyCleanup() }
-        guard let days = settings.settings.shelfRetentionDays else { return }
-        let cutoff = time.now.addingTimeInterval(-Double(days) * 86_400)
-        let (old, kept) = (items.filter { $0.addedAt < cutoff }, items.filter { $0.addedAt >= cutoff })
-        guard !old.isEmpty else { return }
-        old.forEach(deleteFiles)
-        items = kept
-        persist()
+        if let days = settings.settings.shelfRetentionDays {
+            let cutoff = time.now.addingTimeInterval(-Double(days) * 86_400)
+            let (old, kept) = (items.filter { $0.addedAt < cutoff }, items.filter { $0.addedAt >= cutoff })
+            if !old.isEmpty {
+                old.forEach(deleteFiles)
+                items = kept
+                persist()
+            }
+        }
+        sweepOrphanedAuxiliaryFiles()
+    }
+
+    /// Removes files/folders inside `auxiliaryDirectories` that are no longer referenced by any active shelf item.
+    public func sweepOrphanedAuxiliaryFiles() {
+        guard !auxiliaryDirectories.isEmpty else { return }
+        let referencedPaths = Set(
+            items.compactMap { item -> String? in
+                if let sourcePath = item.sourcePath {
+                    return Self.canonicalPath(URL(fileURLWithPath: sourcePath))
+                }
+                return resolvedPath(item).map { Self.canonicalPath(URL(fileURLWithPath: $0)) }
+            })
+        let dirs = auxiliaryDirectories
+        Task.detached(priority: .utility) {
+            let fm = FileManager.default
+            for dir in dirs {
+                guard
+                    let children = try? fm.contentsOfDirectory(
+                        at: dir, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
+                else { continue }
+                for child in children {
+                    let path = Self.canonicalPath(child)
+                    if !referencedPaths.contains(path) {
+                        try? fm.removeItem(at: child)
+                    }
+                }
+            }
+        }
     }
 
     // MARK: - Private
@@ -129,8 +168,30 @@ import Observation
     }
 
     private func deleteFiles(of item: ShelfItem) {
-        guard case .copy(let relative) = item.storage else { return }
-        try? FileManager.default.removeItem(at: filesDirectory.appending(path: relative).deletingLastPathComponent())
+        if case .copy(let relative) = item.storage {
+            try? FileManager.default.removeItem(
+                at: filesDirectory.appending(path: relative).deletingLastPathComponent())
+            return
+        }
+        guard !auxiliaryDirectories.isEmpty, let sourcePath = item.sourcePath else { return }
+        let targetPath = Self.canonicalPath(URL(fileURLWithPath: sourcePath))
+        let stillReferenced = items.contains {
+            $0.id != item.id
+                && $0.sourcePath.map { Self.canonicalPath(URL(fileURLWithPath: $0)) } == targetPath
+        }
+        guard !stillReferenced else { return }
+        let isInAuxiliary = auxiliaryDirectories.contains { dir in
+            let prefix = Self.canonicalPath(dir) + "/"
+            return targetPath.hasPrefix(prefix)
+        }
+        if isInAuxiliary {
+            try? FileManager.default.removeItem(atPath: targetPath)
+        }
+    }
+
+    private nonisolated static func canonicalPath(_ url: URL) -> String {
+        let raw = url.resolvingSymlinksInPath().standardizedFileURL.path()
+        return raw.count > 1 && raw.hasSuffix("/") ? String(raw.dropLast()) : raw
     }
 
     private func persist() {

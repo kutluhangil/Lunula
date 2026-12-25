@@ -16,6 +16,7 @@ import Observation
     @ObservationIgnored private let permissionChecker: AutomationPermissionChecking
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     @ObservationIgnored private var latest: [MediaSourceID: NowPlayingSnapshot] = [:]
+    @ObservationIgnored private var browserArtworkURL: URL?
     @ObservationIgnored private var activeID: MediaSourceID?
     @ObservationIgnored private var pausedSince: Date?
     @ObservationIgnored private var consentAlerted: Set<MediaSourceID> = []
@@ -43,8 +44,12 @@ import Observation
         snapshot = target
         accent = nil
         artwork = nil
-        if let key = target.artworkKey, let source = activeSource, source.id == id {
-            loadAccent(for: key) { await source.artwork(for: target.trackID) }
+        if let key = target.artworkKey {
+            if let source = activeSource, source.id == id {
+                loadAccent(for: key) { await source.artwork(for: target.trackID) }
+            } else if id == .browser, let artworkURL = browserArtworkURL {
+                loadAccent(for: key) { await Self.fetchArtwork(from: artworkURL) }
+            }
         }
         onActivitiesChange?()
     }
@@ -117,11 +122,13 @@ import Observation
     /// Updates or clears browser-sourced media (YouTube, YouTube Music, SoundCloud, etc.) pushed via `lunula://media/*`.
     public func updateBrowserMedia(_ update: BrowserMediaUpdate?) {
         guard let update else {
+            browserArtworkURL = nil
             applySnapshot(nil, for: .browser, artworkFetcher: nil)
             return
         }
         let trackID = "browser:\(update.title)|\(update.artist)"
         let artworkURL = update.artworkURL
+        browserArtworkURL = artworkURL
         let snap = NowPlayingSnapshot(
             source: .browser, trackID: trackID, title: update.title, artist: update.artist, album: update.album,
             artworkKey: artworkURL.map { "browser:\($0.absoluteString)" }, duration: update.duration,
@@ -135,11 +142,24 @@ import Observation
         applySnapshot(snap, for: .browser, artworkFetcher: fetcher)
     }
 
+    private nonisolated static let artworkSession: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = 5
+        config.timeoutIntervalForResource = 8
+        config.httpCookieAcceptPolicy = .never
+        config.httpShouldSetCookies = false
+        return URLSession(configuration: config, delegate: HTTPSOnlyRedirectDelegate.shared, delegateQueue: nil)
+    }()
+
     private nonisolated static func fetchArtwork(from url: URL) async -> Data? {
+        guard url.scheme?.lowercased() == "https", let host = url.host, !host.isEmpty else { return nil }
         var request = URLRequest(url: url)
         request.timeoutInterval = 5
-        guard let (data, response) = try? await URLSession.shared.data(for: request),
-            (response as? HTTPURLResponse)?.statusCode == 200,
+        guard let (data, response) = try? await artworkSession.data(for: request),
+            let http = response as? HTTPURLResponse,
+            http.statusCode == 200,
+            http.url?.scheme?.lowercased() == "https",
+            http.mimeType?.lowercased().hasPrefix("image/") ?? false,
             data.count <= 2 * 1024 * 1024
         else { return nil }
         return data
@@ -240,5 +260,19 @@ import Observation
             accent = color
             onActivitiesChange?()
         }
+    }
+}
+
+private final class HTTPSOnlyRedirectDelegate: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    static let shared = HTTPSOnlyRedirectDelegate()
+
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest
+    ) async -> URLRequest? {
+        guard request.url?.scheme?.lowercased() == "https" else { return nil }
+        return request
     }
 }

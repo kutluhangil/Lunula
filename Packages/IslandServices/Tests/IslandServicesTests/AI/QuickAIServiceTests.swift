@@ -348,6 +348,31 @@ import Testing
         #expect(service.messages.count == 1)
         #expect(service.messages[0].role == "user")
     }
+
+    @Test @MainActor func remotePlaintextOllamaEndpointIsRejectedWithoutNetworkCall() async {
+        let secrets = InMemorySecretStore()
+        let counter = CallCounter()
+        let (session, sessionID) = StubURLProtocol.makeSession { _ in
+            counter.increment()
+            return (200, Data(#"{"response":"should not send"}"#.utf8))
+        }
+        defer { StubURLProtocol.unregister(sessionID) }
+
+        #expect(throws: Error.self) {
+            _ = try QuickAIService.validateOllamaBaseURL("http://remote-host.example:11434")
+        }
+        #expect((try? QuickAIService.validateOllamaBaseURL("http://127.0.0.1:11434")) != nil)
+        #expect((try? QuickAIService.validateOllamaBaseURL("http://localhost:11434")) != nil)
+        #expect((try? QuickAIService.validateOllamaBaseURL("https://ollama.example.com")) != nil)
+
+        let service = QuickAIService(session: session, secrets: secrets)
+        var config = QuickAIConfig(provider: .ollama)
+        config.ollamaEndpoint = "http://remote-host.example:11434"
+        await service.ask("Secret clipboard snippet", config: config)
+
+        #expect(counter.count == 0)
+        #expect(service.lastError != nil)
+    }
 }
 
 private final class CapturedMessagesBox: @unchecked Sendable {

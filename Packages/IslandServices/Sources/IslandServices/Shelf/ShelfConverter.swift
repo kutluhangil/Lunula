@@ -26,10 +26,11 @@ public enum ShelfImageFormat: String, CaseIterable, Sendable {
     public var fileExtension: String { rawValue }
 }
 
-public enum ShelfConverterError: Error {
+public enum ShelfConverterError: Error, Equatable, Sendable {
     case unreadableSource
     case conversionFailed
     case emptyText
+    case archiveLimitExceeded
 }
 
 /// Offline image conversion (`ImageIO`/`PDFKit`), native ZIP archiving (`NSFileCoordinator`), and Vision OCR.
@@ -257,17 +258,45 @@ public enum ShelfConverter {
         return outputURL
     }
 
+    public enum ArchiveLimits {
+        public static let maxArchiveBytes = 100 * 1024 * 1024
+        public static let maxEntryCount = 500
+        public static let maxSingleFileBytes = 128 * 1024 * 1024
+        public static let maxTotalUncompressedBytes = 256 * 1024 * 1024
+    }
+
     /// Extracts a `.zip` archive in-process using local file headers and Darwin `Compression` (`COMPRESSION_ZLIB`).
-    public static func extractArchive(at zipURL: URL, in directory: URL) throws -> URL {
+    /// Enforces archive, entry-count, per-file, and total uncompressed byte budgets to defend against ZIP bombs.
+    public static func extractArchive(
+        at zipURL: URL,
+        in directory: URL,
+        maxArchiveBytes: Int = ArchiveLimits.maxArchiveBytes,
+        maxEntries: Int = ArchiveLimits.maxEntryCount,
+        maxTotalBytes: Int = ArchiveLimits.maxTotalUncompressedBytes
+    ) throws -> URL {
+        if let fileSize = (try? zipURL.resourceValues(forKeys: [.fileSizeKey]))?.fileSize,
+            fileSize > maxArchiveBytes
+        {
+            throw ShelfConverterError.archiveLimitExceeded
+        }
         let data = try Data(contentsOf: zipURL)
+        guard data.count <= maxArchiveBytes else { throw ShelfConverterError.archiveLimitExceeded }
         guard data.count >= 30 else { throw ShelfConverterError.unreadableSource }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let baseName = zipURL.deletingPathExtension().lastPathComponent
         let destRoot = uniqueFolderURL(baseName: baseName, in: directory)
         try FileManager.default.createDirectory(at: destRoot, withIntermediateDirectories: true)
 
+        var succeeded = false
+        defer {
+            if !succeeded {
+                try? FileManager.default.removeItem(at: destRoot)
+            }
+        }
+
         var offset = 0
         var extractedCount = 0
+        var totalExtractedBytes = 0
         while offset + 30 <= data.count {
             let sig = readUInt32LE(data, at: offset)
             guard sig == 0x0403_4B50 else { break }
@@ -304,15 +333,31 @@ public enum ShelfConverter {
                 if rawName.hasSuffix("/") {
                     try FileManager.default.createDirectory(at: targetURL, withIntermediateDirectories: true)
                 } else {
+                    guard extractedCount < maxEntries else {
+                        throw ShelfConverterError.archiveLimitExceeded
+                    }
+                    let remainingBudget = maxTotalBytes - totalExtractedBytes
+                    let singleLimit = min(ArchiveLimits.maxSingleFileBytes, remainingBudget)
+                    guard singleLimit >= 0, uncompSize <= singleLimit else {
+                        throw ShelfConverterError.archiveLimitExceeded
+                    }
                     try FileManager.default.createDirectory(
                         at: targetURL.deletingLastPathComponent(), withIntermediateDirectories: true)
                     let payload = data.subdata(in: dataStart..<(dataStart + compSize))
                     if method == 0 {
+                        guard payload.count <= singleLimit else {
+                            throw ShelfConverterError.archiveLimitExceeded
+                        }
                         try payload.write(to: targetURL, options: .atomic)
+                        totalExtractedBytes += payload.count
                         extractedCount += 1
                     } else if method == 8 {
-                        let decoded = try inflateRawDeflate(payload, expectedSize: max(uncompSize, compSize * 4, 4096))
+                        let decoded = try inflateRawDeflate(
+                            payload,
+                            expectedSize: max(uncompSize, compSize * 4, 4096),
+                            maxOutputBytes: singleLimit)
                         try decoded.write(to: targetURL, options: .atomic)
+                        totalExtractedBytes += decoded.count
                         extractedCount += 1
                     }
                 }
@@ -331,13 +376,16 @@ public enum ShelfConverter {
             }
         }
         guard extractedCount > 0 else { throw ShelfConverterError.conversionFailed }
+        succeeded = true
         return destRoot
     }
 
-    private static func inflateRawDeflate(_ payload: Data, expectedSize: Int) throws -> Data {
+    private static func inflateRawDeflate(_ payload: Data, expectedSize: Int, maxOutputBytes: Int) throws -> Data {
         if payload.isEmpty { return Data() }
-        var capacity = max(expectedSize, 4096)
-        for _ in 0..<6 {
+        guard maxOutputBytes > 0 else { throw ShelfConverterError.archiveLimitExceeded }
+        let hardCap = maxOutputBytes + 1
+        var capacity = min(max(expectedSize, 4096), hardCap)
+        for _ in 0..<8 {
             var destination = Data(count: capacity)
             let decodedBytes = payload.withUnsafeBytes { srcPtr -> Int in
                 guard let srcBase = srcPtr.baseAddress?.assumingMemoryBound(to: UInt8.self) else { return 0 }
@@ -348,12 +396,18 @@ public enum ShelfConverter {
                 }
             }
             if decodedBytes > 0 && decodedBytes < capacity {
+                if decodedBytes > maxOutputBytes {
+                    throw ShelfConverterError.archiveLimitExceeded
+                }
                 destination.count = decodedBytes
                 return destination
             }
-            capacity *= 2
+            if capacity >= hardCap {
+                throw ShelfConverterError.archiveLimitExceeded
+            }
+            capacity = min(capacity * 2, hardCap)
         }
-        throw ShelfConverterError.conversionFailed
+        throw ShelfConverterError.archiveLimitExceeded
     }
 
     private static func findCentralDirectorySizes(in data: Data, fileName: String)

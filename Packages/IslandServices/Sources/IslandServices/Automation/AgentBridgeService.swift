@@ -47,13 +47,41 @@ public enum AgentBridgeError: Error, Sendable {
         }
     }
 
+    private final class ReadTimer: @unchecked Sendable {
+        private let lock = OSAllocatedUnfairLock<Task<Void, Never>?>(initialState: nil)
+
+        func schedule(after seconds: Double, action: @escaping @Sendable () -> Void) {
+            let task = Task.detached {
+                try? await Task.sleep(for: .seconds(seconds))
+                guard !Task.isCancelled else { return }
+                action()
+            }
+            lock.withLock { $0 = task }
+        }
+
+        func cancel() {
+            let task = lock.withLock { current -> Task<Void, Never>? in
+                let saved = current
+                current = nil
+                return saved
+            }
+            task?.cancel()
+        }
+    }
+
+    private nonisolated static let maxConcurrentConnections = 16
+    private nonisolated static let readTimeoutSeconds: Double = 10
+
     @ObservationIgnored public let descriptorURL: URL
     @ObservationIgnored private let queue = DispatchQueue(label: "com.kutluhangul.lunula.agent-bridge")
+    @ObservationIgnored private let activeConnections = OSAllocatedUnfairLock<Int>(initialState: 0)
     @ObservationIgnored private var listener: NWListener?
     @ObservationIgnored private var sessionToken = ""
     @ObservationIgnored private var waiters: [String: SingleShotDecision] = [:]
+    @ObservationIgnored private var rateLimiter = RateLimiter(limit: 30, window: 10)
 
     @ObservationIgnored public var onApprovalRequested: (@MainActor (AgentApprovalRequest) -> Void)?
+    @ObservationIgnored public var onApprovalCancelled: (@MainActor (String) -> Void)?
     @ObservationIgnored public var onActivityCommand: (@MainActor (CustomActivityRequest) -> Void)?
     @ObservationIgnored public var onUsageUpdate: (@MainActor (String, Int, Double, Int) -> Void)?
 
@@ -141,63 +169,140 @@ public enum AgentBridgeError: Error, Sendable {
     }
 
     private nonisolated func acceptConnection(_ connection: NWConnection) {
+        let accepted = activeConnections.withLock { count -> Bool in
+            guard count < Self.maxConcurrentConnections else { return false }
+            count += 1
+            return true
+        }
+        guard accepted else {
+            connection.cancel()
+            return
+        }
+
+        let released = OSAllocatedUnfairLock<Bool>(initialState: false)
+        let releaseSlot: @Sendable () -> Void = { [activeConnections] in
+            let shouldDecrement = released.withLock { done -> Bool in
+                guard !done else { return false }
+                done = true
+                return true
+            }
+            if shouldDecrement {
+                activeConnections.withLock { $0 = max(0, $0 - 1) }
+            }
+        }
+
+        let readTimeout = ReadTimer()
+        connection.stateUpdateHandler = { state in
+            switch state {
+            case .cancelled, .failed:
+                readTimeout.cancel()
+                releaseSlot()
+            default:
+                break
+            }
+        }
         connection.start(queue: queue)
-        receiveLoop(connection: connection, buffer: Data())
+        readTimeout.schedule(after: Self.readTimeoutSeconds) { [weak connection] in
+            connection?.cancel()
+            releaseSlot()
+        }
+        receiveLoop(connection: connection, buffer: Data(), readTimeout: readTimeout, releaseSlot: releaseSlot)
     }
 
-    private nonisolated func receiveLoop(connection: NWConnection, buffer: Data) {
+    private nonisolated func receiveLoop(
+        connection: NWConnection,
+        buffer: Data,
+        readTimeout: ReadTimer,
+        releaseSlot: @escaping @Sendable () -> Void
+    ) {
         connection.receive(minimumIncompleteLength: 1, maximumLength: 65_536) {
             [weak self] data, _, isComplete, error in
             guard let self else {
+                readTimeout.cancel()
                 connection.cancel()
+                releaseSlot()
                 return
             }
             var accumulated = buffer
             if let data { accumulated.append(data) }
 
             if accumulated.count > 262_144 {
+                readTimeout.cancel()
                 self.sendAndClose(
                     connection: connection,
                     status: 413,
                     reason: "Payload Too Large",
-                    body: Data(#"{"error":"payload_too_large"}"#.utf8))
+                    body: Data(#"{"error":"payload_too_large"}"#.utf8),
+                    releaseSlot: releaseSlot)
                 return
             }
 
             if let request = AgentBridgeHTTPParser.parseRequest(accumulated) {
+                readTimeout.cancel()
                 Task { @MainActor [weak self] in
-                    await self?.handle(request: request, on: connection)
+                    await self?.handle(request: request, on: connection, releaseSlot: releaseSlot)
                 }
                 return
             }
 
             if isComplete || error != nil {
+                readTimeout.cancel()
                 connection.cancel()
+                releaseSlot()
                 return
             }
-            self.receiveLoop(connection: connection, buffer: accumulated)
+            self.receiveLoop(
+                connection: connection, buffer: accumulated, readTimeout: readTimeout, releaseSlot: releaseSlot)
         }
     }
 
-    private func handle(request: AgentBridgeHTTPRequest, on connection: NWConnection) async {
+    private func handle(
+        request: AgentBridgeHTTPRequest,
+        on connection: NWConnection,
+        releaseSlot: @escaping @Sendable () -> Void
+    ) async {
+        guard AgentBridgeHTTPParser.isLoopbackHostAndNoOrigin(request) else {
+            sendAndClose(
+                connection: connection,
+                status: 403,
+                reason: "Forbidden",
+                body: Data(#"{"error":"forbidden_origin_or_host"}"#.utf8),
+                releaseSlot: releaseSlot)
+            return
+        }
+
         guard AgentBridgeHTTPParser.isAuthorized(request, expectedToken: sessionToken) else {
             sendAndClose(
                 connection: connection,
                 status: 401,
                 reason: "Unauthorized",
-                body: Data(#"{"error":"unauthorized"}"#.utf8))
+                body: Data(#"{"error":"unauthorized"}"#.utf8),
+                releaseSlot: releaseSlot)
+            return
+        }
+
+        if request.path != "/v1/health", !rateLimiter.allow(at: Date()) {
+            sendAndClose(
+                connection: connection,
+                status: 429,
+                reason: "Too Many Requests",
+                body: Data(#"{"error":"rate_limited"}"#.utf8),
+                releaseSlot: releaseSlot)
             return
         }
 
         switch (request.method, request.path) {
         case ("GET", "/v1/health"):
-            sendAndClose(connection: connection, status: 200, reason: "OK", body: Data(#"{"ok":true}"#.utf8))
+            sendAndClose(
+                connection: connection, status: 200, reason: "OK", body: Data(#"{"ok":true}"#.utf8),
+                releaseSlot: releaseSlot)
 
         case ("POST", "/v1/approval"):
             guard let payload = try? JSONDecoder().decode(AgentApprovalPayload.self, from: request.body) else {
                 sendAndClose(
                     connection: connection, status: 400, reason: "Bad Request",
-                    body: Data(#"{"error":"invalid_payload"}"#.utf8))
+                    body: Data(#"{"error":"invalid_payload"}"#.utf8),
+                    releaseSlot: releaseSlot)
                 return
             }
             let summary =
@@ -212,12 +317,41 @@ public enum AgentBridgeError: Error, Sendable {
             waiters[payload.id]?.resolve(.timeout)
             waiters[payload.id] = waiter
 
+            let approvalID = payload.id
+            connection.stateUpdateHandler = { [weak self] state in
+                switch state {
+                case .cancelled, .failed:
+                    releaseSlot()
+                    Task { @MainActor [weak self] in
+                        guard let self else { return }
+                        if let active = self.waiters.removeValue(forKey: approvalID) {
+                            active.resolve(.timeout)
+                            self.onApprovalCancelled?(approvalID)
+                        }
+                    }
+                default:
+                    break
+                }
+            }
+            // Start a passive read so EOF / client Ctrl+C surfaces promptly via receive completion.
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 1) { [weak self] _, _, isComplete, error in
+                guard isComplete || error != nil else { return }
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    if let active = self.waiters.removeValue(forKey: approvalID) {
+                        active.resolve(.timeout)
+                        self.onApprovalCancelled?(approvalID)
+                    }
+                }
+            }
+
             let timeoutSeconds = payload.effectiveTimeoutSeconds
             let timeoutTask = Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .seconds(timeoutSeconds))
                 guard !Task.isCancelled else { return }
-                if let active = self?.waiters.removeValue(forKey: payload.id) {
+                if let active = self?.waiters.removeValue(forKey: approvalID) {
                     active.resolve(.timeout)
+                    self?.onApprovalCancelled?(approvalID)
                 }
             }
 
@@ -230,7 +364,8 @@ public enum AgentBridgeError: Error, Sendable {
             let responseBody =
                 (try? JSONEncoder().encode(AgentBridgeDecisionResponse(decision: decision)))
                 ?? Data(#"{"decision":"timeout"}"#.utf8)
-            sendAndClose(connection: connection, status: 200, reason: "OK", body: responseBody)
+            sendAndClose(
+                connection: connection, status: 200, reason: "OK", body: responseBody, releaseSlot: releaseSlot)
 
         case ("POST", "/v1/activity"):
             guard let payload = try? JSONDecoder().decode(AgentActivityPayload.self, from: request.body),
@@ -241,44 +376,73 @@ public enum AgentBridgeError: Error, Sendable {
             else {
                 sendAndClose(
                     connection: connection, status: 400, reason: "Bad Request",
-                    body: Data(#"{"error":"invalid_activity"}"#.utf8))
+                    body: Data(#"{"error":"invalid_activity"}"#.utf8),
+                    releaseSlot: releaseSlot)
                 return
             }
             onActivityCommand?(activity)
-            sendAndClose(connection: connection, status: 200, reason: "OK", body: Data(#"{"ok":true}"#.utf8))
+            sendAndClose(
+                connection: connection, status: 200, reason: "OK", body: Data(#"{"ok":true}"#.utf8),
+                releaseSlot: releaseSlot)
 
         case ("POST", "/v1/usage"):
             guard let payload = try? JSONDecoder().decode(AgentUsagePayload.self, from: request.body) else {
                 sendAndClose(
                     connection: connection, status: 400, reason: "Bad Request",
-                    body: Data(#"{"error":"invalid_usage"}"#.utf8))
+                    body: Data(#"{"error":"invalid_usage"}"#.utf8),
+                    releaseSlot: releaseSlot)
                 return
             }
             onUsageUpdate?(payload.provider, payload.tokensUsed, payload.costUSD, payload.windowLimitPercent)
-            sendAndClose(connection: connection, status: 200, reason: "OK", body: Data(#"{"ok":true}"#.utf8))
+            sendAndClose(
+                connection: connection, status: 200, reason: "OK", body: Data(#"{"ok":true}"#.utf8),
+                releaseSlot: releaseSlot)
 
         default:
             sendAndClose(
                 connection: connection, status: 404, reason: "Not Found",
-                body: Data(#"{"error":"not_found"}"#.utf8))
+                body: Data(#"{"error":"not_found"}"#.utf8),
+                releaseSlot: releaseSlot)
         }
     }
 
-    private nonisolated func sendAndClose(connection: NWConnection, status: Int, reason: String, body: Data) {
+    private nonisolated func sendAndClose(
+        connection: NWConnection,
+        status: Int,
+        reason: String,
+        body: Data,
+        releaseSlot: @escaping @Sendable () -> Void
+    ) {
         let raw = AgentBridgeHTTPParser.httpResponse(status: status, reason: reason, jsonBody: body)
         connection.send(
             content: raw,
             completion: .contentProcessed { _ in
                 connection.cancel()
+                releaseSlot()
             })
     }
 
     private func writeDescriptor(_ descriptor: AgentBridgeDescriptor) {
         let dir = descriptorURL.deletingLastPathComponent()
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(
+            at: dir,
+            withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o700])
+        try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path())
         guard let data = try? JSONEncoder().encode(descriptor) else { return }
-        try? data.write(to: descriptorURL, options: .atomic)
-        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: descriptorURL.path())
+        let tempURL = dir.appendingPathComponent(".agent-bridge-\(UUID().uuidString).tmp")
+        guard
+            FileManager.default.createFile(
+                atPath: tempURL.path(),
+                contents: data,
+                attributes: [.posixPermissions: 0o600])
+        else { return }
+        do {
+            _ = try FileManager.default.replaceItemAt(descriptorURL, withItemAt: tempURL)
+            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: descriptorURL.path())
+        } catch {
+            try? FileManager.default.removeItem(at: tempURL)
+        }
     }
 
     private static func generateToken() -> String {

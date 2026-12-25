@@ -6,20 +6,48 @@ import IslandCore
 import Observation
 import os
 
+/// Immutable cached DFT setup and Hann window reused across ticks (eliminates per-frame `vDSP_DFT` allocations).
+private final class CachedDFTPlan: @unchecked Sendable {
+    let length: Int
+    let setup: OpaquePointer
+    let hannWindow: [Float]
+    let zeroImag: [Float]
+
+    init?(length: Int) {
+        guard let setup = vDSP_DFT_zop_CreateSetup(nil, vDSP_Length(length), .FORWARD) else {
+            return nil
+        }
+        self.length = length
+        self.setup = setup
+        var window = [Float](repeating: 0, count: length)
+        vDSP_hann_window(&window, vDSP_Length(length), Int32(vDSP_HANN_NORM))
+        self.hannWindow = window
+        self.zeroImag = [Float](repeating: 0, count: length)
+    }
+
+    deinit {
+        vDSP_DFT_DestroySetup(setup)
+    }
+}
+
 public enum AudioSpectrumMath {
     public static let bandCount = 8
+    private static let plan512 = CachedDFTPlan(length: 512)
+    private static let plan256 = CachedDFTPlan(length: 256)
 
     /// Windowed `vDSP` DFT magnitude spectrum bucketed logarithmically into 8 normalized `0...1` bands.
     public static func computeBands(samples: [Float]) -> [Double] {
-        let fftLength: Int
+        let plan: CachedDFTPlan?
         if samples.count >= 512 {
-            fftLength = 512
+            plan = plan512
         } else if samples.count >= 256 {
-            fftLength = 256
+            plan = plan256
         } else {
             return Array(repeating: 0, count: bandCount)
         }
+        guard let plan else { return Array(repeating: 0, count: bandCount) }
 
+        let fftLength = plan.length
         let slice = Array(samples.suffix(fftLength))
         var peakSample: Float = 0
         vDSP_maxmgv(slice, 1, &peakSample, vDSP_Length(fftLength))
@@ -27,21 +55,12 @@ public enum AudioSpectrumMath {
             return Array(repeating: 0, count: bandCount)
         }
 
-        guard let dftSetup = vDSP_DFT_zop_CreateSetup(nil, vDSP_Length(fftLength), .FORWARD) else {
-            return Array(repeating: 0, count: bandCount)
-        }
-        defer { vDSP_DFT_DestroySetup(dftSetup) }
-
-        var window = [Float](repeating: 0, count: fftLength)
-        vDSP_hann_window(&window, vDSP_Length(fftLength), Int32(vDSP_HANN_NORM))
-
         var windowed = [Float](repeating: 0, count: fftLength)
-        vDSP_vmul(slice, 1, window, 1, &windowed, 1, vDSP_Length(fftLength))
+        vDSP_vmul(slice, 1, plan.hannWindow, 1, &windowed, 1, vDSP_Length(fftLength))
 
-        let zeroImag = [Float](repeating: 0, count: fftLength)
         var outReal = [Float](repeating: 0, count: fftLength)
         var outImag = [Float](repeating: 0, count: fftLength)
-        vDSP_DFT_Execute(dftSetup, windowed, zeroImag, &outReal, &outImag)
+        vDSP_DFT_Execute(plan.setup, windowed, plan.zeroImag, &outReal, &outImag)
 
         let halfCount = fftLength / 2
         var magnitudes = [Float](repeating: 0, count: halfCount)

@@ -92,4 +92,36 @@ import Testing
         for _ in 0..<65 { try s.add([tempFile()]) }
         #expect(s.items.count == 64)
     }
+
+    @Test func cleanUpSweepsOrphanedAuxiliaryFilesAndRemoveDeletesAuxiliaryArtifact() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let shelfDir = root.appending(path: "Shelf")
+        let auxDir = root.appending(path: "ShelfConverted")
+        try FileManager.default.createDirectory(at: auxDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let settings = SettingsStore(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        settings.update { $0.shelfCopiesFiles = false }
+        let store = ShelfStore(
+            directory: shelfDir,
+            bookmarks: PlainBookmarkCoding(),
+            time: time,
+            settings: settings,
+            auxiliaryDirectories: [auxDir])
+
+        let keptFile = auxDir.appending(path: "kept.png")
+        let orphanFile = auxDir.appending(path: "orphan.png")
+        try Data("kept".utf8).write(to: keptFile)
+        try Data("orphan".utf8).write(to: orphanFile)
+
+        try store.add([keptFile])
+        store.cleanUp()
+
+        await waitUntil { !FileManager.default.fileExists(atPath: orphanFile.path()) }
+        #expect(!FileManager.default.fileExists(atPath: orphanFile.path()))
+        #expect(FileManager.default.fileExists(atPath: keptFile.path()))
+
+        store.remove(store.items[0].id)
+        #expect(!FileManager.default.fileExists(atPath: keptFile.path()))
+    }
 }

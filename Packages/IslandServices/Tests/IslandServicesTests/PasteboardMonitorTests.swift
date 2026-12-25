@@ -59,7 +59,7 @@ import Testing
         #expect(store.entries[0].text == "hello lunula")
     }
 
-    @Test func recordsImageEntryToDiskCopiesBackAndCleansUpOnRemove() throws {
+    @Test func recordsImageEntryToDiskCopiesBackAndCleansUpOnRemove() async throws {
         let store = makeStore()
         let dir = try makeTempDir()
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -82,6 +82,7 @@ import Testing
         pb.writeObjects([image])
 
         monitor.checkNow(pasteboard: pb, frontmostBundleID: "com.apple.Preview")
+        await waitUntil { !store.entries.isEmpty }
         #expect(store.entries.count == 1)
         guard case .image(let fileName, let width, let height) = store.entries[0].kind else {
             Issue.record("Expected image clipboard entry")

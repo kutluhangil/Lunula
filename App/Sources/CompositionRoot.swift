@@ -33,10 +33,20 @@ final class CompositionRoot {
     }()
     var artworkImage: (key: String, image: NSImage)?
     lazy var calendar = CalendarService(reader: EventKitReader(), time: time)
-    lazy var shelf = ShelfStore(
-        directory: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Shelf"),
-        bookmarks: SecurityScopedBookmarkCoding(), time: time, settings: settings)
+    lazy var shelf: ShelfStore = {
+        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return ShelfStore(
+            directory: appSupport.appendingPathComponent("Shelf"),
+            bookmarks: SecurityScopedBookmarkCoding(),
+            time: time,
+            settings: settings,
+            auxiliaryDirectories: [
+                appSupport.appendingPathComponent("ShelfConverted"),
+                appSupport.appendingPathComponent("ShelfExpanded"),
+                appSupport.appendingPathComponent("ShelfArchives"),
+                appSupport.appendingPathComponent("ShelfScreenshots"),
+            ])
+    }()
     lazy var fileDrags = FileDragMonitor(
         screens: { [unowned self] in islands.values.map(\.screen) },
         send: { [unowned self] id, event in islands[id]?.store.send(event) })
@@ -261,6 +271,9 @@ final class CompositionRoot {
             guard let self else { return }
             aiUsageStore.requestApproval(id: req.id, agentName: req.agentName, commandSummary: req.commandSummary)
             handleIncomingAgentApproval(req)
+        }
+        agentBridge.onApprovalCancelled = { [weak self] id in
+            self?.aiUsageStore.resolveApproval(id: id, approved: nil)
         }
         agentBridge.onActivityCommand = { [weak self] request in
             self?.custom.show(request)
