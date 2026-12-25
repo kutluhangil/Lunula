@@ -239,6 +239,23 @@
         }
       }
     },
+    "alert.otp.ready": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verification code on clipboard"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğrulama kodu panoda"
+          }
+        }
+      }
+    },
     "alert.recording.savedToShelf": {
       "extractionState": "manual",
       "localizations": {
@@ -1255,6 +1272,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hava durumu verileri"
+          }
+        }
+      }
+    },
+    "settings.about.diagnosticsTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnostics"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tanılama"
+          }
+        }
+      }
+    },
+    "settings.about.diagnosticsSubtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy version, display geometry, and permission states (no secrets or personal data)."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sürüm, ekran geometrisi ve izin durumlarını kopyala (sır veya kişisel veri içermez)."
+          }
+        }
+      }
+    },
+    "settings.about.diagnosticsCopy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Report"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raporu Kopyala"
+          }
+        }
+      }
+    },
+    "settings.about.diagnosticsCopied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopyalandı"
           }
         }
       }

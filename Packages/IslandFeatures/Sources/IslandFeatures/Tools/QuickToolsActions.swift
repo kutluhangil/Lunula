@@ -19,11 +19,13 @@ public struct WirelessBatteryItem: Identifiable, Equatable, Sendable {
     public var id: String
     public var name: String
     public var level: Int
+    public var detailText: String?
 
-    public init(id: String, name: String, level: Int) {
+    public init(id: String, name: String, level: Int, detailText: String? = nil) {
         self.id = id
         self.name = name
         self.level = level
+        self.detailText = detailText
     }
 }
 

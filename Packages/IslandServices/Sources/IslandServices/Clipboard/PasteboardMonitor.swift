@@ -12,6 +12,7 @@ import UniformTypeIdentifiers
     @ObservationIgnored private let store: ClipboardHistoryStore
     @ObservationIgnored public let imageStorageDirectory: URL
     @ObservationIgnored public var excludedBundleIDsProvider: @MainActor () -> Set<String>
+    @ObservationIgnored public var onOTPDetected: (@MainActor (String) -> Void)?
     @ObservationIgnored private var lastChangeCount: Int
     @ObservationIgnored private var workspaceObserver: NSObjectProtocol?
     @ObservationIgnored private var activeObserver: NSObjectProtocol?
@@ -84,6 +85,9 @@ import UniformTypeIdentifiers
             !copied.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         {
             store.record(copied)
+            if let otp = ClipboardOTPDetector.extractCode(from: copied) {
+                onOTPDetected?(otp)
+            }
             return
         }
 

@@ -130,101 +130,145 @@ struct ClipboardAndSnippetsPopover: View {
     }
 
     @ViewBuilder private func clipboardRow(for entry: ClipboardEntry) -> some View {
-        HStack(spacing: 6) {
-            switch entry.kind {
-            case .text:
-                smartBadge(for: entry.smartKind)
-                Text(entry.text)
-                    .font(TypeToken.caption.font)
-                    .lineLimit(2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Button {
-                    qrText = qrText == entry.text ? nil : entry.text
-                } label: {
-                    Image(systemName: "qrcode")
-                        .font(.system(size: 11))
-                        .foregroundStyle(qrText == entry.text ? Palette.signalGreen : .secondary)
-                }
-                .buttonStyle(.plain)
-                .help(String(localized: "tools.clipboard.qrHelp", bundle: .module))
-                Button {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(entry.text, forType: .string)
-                } label: {
-                    Image(systemName: "doc.on.doc")
-                        .font(.system(size: 11))
-                }
-                .buttonStyle(.plain)
-            case .image(let fileName, let width, let height):
-                if let thumb = quickTools.clipboardImage(fileName) {
-                    Image(nsImage: thumb)
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                        .frame(width: 40, height: 28)
-                        .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
-                } else {
-                    Image(systemName: "photo")
-                        .font(.system(size: 13))
-                        .frame(width: 40, height: 28)
-                }
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("tools.clipboard.imageLabel", bundle: .module)
-                        .font(TypeToken.caption.font)
-                        .lineLimit(1)
-                    Text("\(width)×\(height)")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+        let otpCode = entry.kind == .text ? ClipboardOTPDetector.extractCode(from: entry.text) : nil
+        let transforms = entry.kind == .text ? ClipboardSmartTransform.availableTransforms(for: entry.text) : []
 
-                Button {
-                    guard ocrBusyID == nil else { return }
-                    ocrBusyID = entry.id
-                    ocrStatusText = nil
-                    Task { @MainActor in
-                        let extracted = await quickTools.ocrClipboardImage(fileName)
-                        ocrBusyID = nil
-                        ocrStatusText =
-                            extracted != nil
-                            ? String(localized: "tools.clipboard.ocrCopied", bundle: .module)
-                            : String(localized: "tools.clipboard.ocrEmpty", bundle: .module)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                switch entry.kind {
+                case .text:
+                    smartBadge(for: entry.smartKind)
+                    Text(entry.text)
+                        .font(TypeToken.caption.font)
+                        .lineLimit(2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button {
+                        qrText = qrText == entry.text ? nil : entry.text
+                    } label: {
+                        Image(systemName: "qrcode")
+                            .font(.system(size: 11))
+                            .foregroundStyle(qrText == entry.text ? Palette.signalGreen : .secondary)
                     }
-                } label: {
-                    if ocrBusyID == entry.id {
-                        ProgressView().controlSize(.mini)
-                    } else {
-                        Image(systemName: "text.viewfinder")
+                    .buttonStyle(.plain)
+                    .help(String(localized: "tools.clipboard.qrHelp", bundle: .module))
+                    Button {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(entry.text, forType: .string)
+                    } label: {
+                        Image(systemName: "doc.on.doc")
                             .font(.system(size: 11))
                     }
-                }
-                .buttonStyle(.plain)
-                .help(String(localized: "tools.clipboard.ocrHelp", bundle: .module))
+                    .buttonStyle(.plain)
+                case .image(let fileName, let width, let height):
+                    if let thumb = quickTools.clipboardImage(fileName) {
+                        Image(nsImage: thumb)
+                            .resizable()
+                            .aspectRatio(contentMode: .fill)
+                            .frame(width: 40, height: 28)
+                            .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                    } else {
+                        Image(systemName: "photo")
+                            .font(.system(size: 13))
+                            .frame(width: 40, height: 28)
+                    }
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("tools.clipboard.imageLabel", bundle: .module)
+                            .font(TypeToken.caption.font)
+                            .lineLimit(1)
+                        Text("\(width)×\(height)")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
+                    Button {
+                        guard ocrBusyID == nil else { return }
+                        ocrBusyID = entry.id
+                        ocrStatusText = nil
+                        Task { @MainActor in
+                            let extracted = await quickTools.ocrClipboardImage(fileName)
+                            ocrBusyID = nil
+                            ocrStatusText =
+                                extracted != nil
+                                ? String(localized: "tools.clipboard.ocrCopied", bundle: .module)
+                                : String(localized: "tools.clipboard.ocrEmpty", bundle: .module)
+                        }
+                    } label: {
+                        if ocrBusyID == entry.id {
+                            ProgressView().controlSize(.mini)
+                        } else {
+                            Image(systemName: "text.viewfinder")
+                                .font(.system(size: 11))
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .help(String(localized: "tools.clipboard.ocrHelp", bundle: .module))
+
+                    Button {
+                        quickTools.copyClipboardImage(fileName)
+                    } label: {
+                        Image(systemName: "doc.on.doc")
+                            .font(.system(size: 11))
+                    }
+                    .buttonStyle(.plain)
+                }
                 Button {
-                    quickTools.copyClipboardImage(fileName)
+                    quickTools.toggleClipboardPin(entry.id)
                 } label: {
-                    Image(systemName: "doc.on.doc")
+                    Image(systemName: entry.isPinned ? "pin.fill" : "pin")
                         .font(.system(size: 11))
+                        .foregroundStyle(entry.isPinned ? Palette.signalOrange : .secondary)
+                }
+                .buttonStyle(.plain)
+                Button {
+                    quickTools.removeClipboardEntry(entry.id)
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
             }
-            Button {
-                quickTools.toggleClipboardPin(entry.id)
-            } label: {
-                Image(systemName: entry.isPinned ? "pin.fill" : "pin")
-                    .font(.system(size: 11))
-                    .foregroundStyle(entry.isPinned ? Palette.signalOrange : .secondary)
+
+            if otpCode != nil || !transforms.isEmpty {
+                HStack(spacing: 4) {
+                    if let otpCode {
+                        Button {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(otpCode, forType: .string)
+                            ocrStatusText = String(localized: "tools.clipboard.otpCopied", bundle: .module)
+                        } label: {
+                            HStack(spacing: 3) {
+                                Image(systemName: "checkmark.shield.fill")
+                                    .font(.system(size: 10, weight: .semibold))
+                                Text(verbatim: "2FA \(ClipboardOTPDetector.formatted(otpCode))")
+                                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                            }
+                            .foregroundStyle(Palette.signalGreen)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Palette.signalGreen.opacity(0.16), in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    ForEach(transforms) { item in
+                        Button {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(item.output, forType: .string)
+                            ocrStatusText = String(localized: "tools.clipboard.transformedCopied", bundle: .module)
+                        } label: {
+                            Text(verbatim: item.badge)
+                                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                                .foregroundStyle(Palette.textPrimary)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Palette.inkPressed, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
             }
-            .buttonStyle(.plain)
-            Button {
-                quickTools.removeClipboardEntry(entry.id)
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-            }
-            .buttonStyle(.plain)
         }
     }
 
@@ -585,13 +629,13 @@ struct SystemStatsPopover: View {
                     .foregroundStyle(.secondary)
                 ForEach(stats.wirelessBatteries) { dev in
                     HStack {
-                        Image(systemName: "wave.3.right")
+                        Image(systemName: dev.detailText != nil ? "airpodspro" : "wave.3.right")
                             .font(.system(size: 11))
                         Text(dev.name)
                             .font(TypeToken.caption.font)
                             .lineLimit(1)
                         Spacer()
-                        Text("\(dev.level)%")
+                        Text(dev.detailText ?? "\(dev.level)%")
                             .font(TypeToken.caption.font)
                             .monospacedDigit()
                     }

@@ -127,4 +127,21 @@ import Testing
         c.updateBrowserMedia(nil)
         #expect(c.snapshot == nil && c.activities.isEmpty)
     }
+
+    @Test func browserPlaybackCommandsForwardToCallbackAndUpdateOptimisticState() async {
+        let c = make([], permissions: FakePermissions([.music: .notRunning]))
+        var forwarded: [PlaybackCommand] = []
+        c.onBrowserCommand = { forwarded.append($0) }
+
+        c.updateBrowserMedia(
+            BrowserMediaUpdate(
+                title: "Synthwave Mix", artist: "YouTube", album: nil, isPlaying: true, duration: 300, position: 10))
+        await c.perform(.playPause)
+        #expect(forwarded == [.playPause])
+        #expect(c.snapshot?.isPlaying == false)
+
+        await c.perform(.seek(75))
+        #expect(forwarded == [.playPause, .seek(75)])
+        #expect(c.snapshot?.position == 75)
+    }
 }

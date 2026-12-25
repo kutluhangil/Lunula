@@ -71,10 +71,18 @@ public struct AudioOutputDevice: Identifiable, Equatable, Sendable {
         let added = AudioDeviceAlertRules.newlyConnected(previous: knownDevices, current: current)
         knownDevices = current
         guard !added.isEmpty else { return }
-        let batteries = Dictionary(
-            uniqueKeysWithValues: SystemStatsService.readWirelessBatteries().map { ($0.name, $0.level) })
+        let wireless = SystemStatsService.readWirelessBatteries()
+        let batteries = Dictionary(uniqueKeysWithValues: wireless.map { ($0.name, $0.level) })
         for var device in added {
             device.batteryLevel = AudioDeviceAlertRules.matchBattery(deviceName: device.name, batteries: batteries)
+            let needle = device.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            if let matched = wireless.first(where: {
+                let candidate = $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                return !candidate.isEmpty
+                    && (candidate == needle || needle.contains(candidate) || candidate.contains(needle))
+            }) {
+                device.batteryDetail = matched.splitSummary
+            }
             onAlert?(AudioDeviceAlertRules.alert(for: device, connectedSubtitle: connectedSubtitle))
         }
     }

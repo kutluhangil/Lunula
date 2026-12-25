@@ -1,8 +1,17 @@
 {
   "manifest_version": 3,
   "name": "Lunula Browser Media Bridge",
-  "version": "0.1.0",
-  "description": "Sends currently playing YouTube, YouTube Music, SoundCloud, Twitch, and Spotify Web metadata to the Lunula macOS notch island.",
+  "version": "0.2.0",
+  "description": "Bidirectional bridge between YouTube, YouTube Music, SoundCloud, Twitch, Spotify Web and the Lunula macOS notch island.",
+  "permissions": ["storage"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Lunula Media Bridge",
+    "default_popup": "popup.html"
+  },
   "content_scripts": [
     {
       "matches": [

@@ -215,6 +215,19 @@ final class CompositionRoot {
         {
             capsLock.start()
         }
+        pasteboardMonitor.onOTPDetected = { [weak self] code in
+            guard let self, settings.settings.enabledFeatures.contains(.customActivities) else { return }
+            feedback.play(.alignment)
+            broadcast(
+                .alertRaised(
+                    TransientAlert(
+                        id: UUID(), kind: .custom,
+                        detail: .text(
+                            title: "2FA · \(ClipboardOTPDetector.formatted(code))",
+                            subtitle: String(localized: "alert.otp.ready"),
+                            symbol: "checkmark.shield.fill"),
+                        tint: .green, duration: 5.0, priority: .normal)))
+        }
         pasteboardMonitor.start()
         startAgentBridgeIfEnabled()
         observePrivacyCallActivity()
@@ -281,6 +294,23 @@ final class CompositionRoot {
         agentBridge.onUsageUpdate = { [weak self] provider, tokens, cost, limit in
             self?.aiUsageStore.update(
                 provider: provider, tokensUsed: tokens, costUSD: cost, windowLimitPercent: limit)
+        }
+        agentBridge.onBrowserMediaUpdate = { [weak self] update in
+            self?.nowPlaying.updateBrowserMedia(update)
+        }
+        nowPlaying.onBrowserCommand = { [weak self] command in
+            guard let self else { return }
+            let payload: BrowserMediaCommandPayload? =
+                switch command {
+                case .playPause: BrowserMediaCommandPayload(action: "playPause")
+                case .next: BrowserMediaCommandPayload(action: "next")
+                case .previous: BrowserMediaCommandPayload(action: "previous")
+                case .seek(let seconds): BrowserMediaCommandPayload(action: "seek", seconds: seconds)
+                default: nil
+                }
+            if let payload {
+                agentBridge.enqueueBrowserMediaCommand(payload)
+            }
         }
         Task { [weak self] in
             guard let self else { return }

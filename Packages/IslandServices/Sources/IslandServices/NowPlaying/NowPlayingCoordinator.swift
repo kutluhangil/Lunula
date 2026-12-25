@@ -24,6 +24,7 @@ import Observation
     @ObservationIgnored private var isExpanded = false
     @ObservationIgnored public var onActivitiesChange: (@MainActor () -> Void)?
     @ObservationIgnored public var onAlert: (@MainActor (TransientAlert) -> Void)?
+    @ObservationIgnored public var onBrowserCommand: (@MainActor (PlaybackCommand) -> Void)?
 
     public private(set) var snapshot: NowPlayingSnapshot?
     public private(set) var accent: RGBAColor?
@@ -97,6 +98,31 @@ import Observation
     }
 
     public func perform(_ command: PlaybackCommand) async {
+        if activeID == .browser {
+            onBrowserCommand?(command)
+            if var current = latest[.browser] {
+                switch command {
+                case .playPause:
+                    let currentPos = current.position(at: time.now)
+                    current.position = currentPos
+                    current.positionTimestamp = time.now
+                    current.isPlaying.toggle()
+                    latest[.browser] = current
+                    snapshot = current
+                    pausedSince = current.isPlaying ? nil : time.now
+                    onActivitiesChange?()
+                case .seek(let seconds):
+                    current.position = max(0, seconds)
+                    current.positionTimestamp = time.now
+                    latest[.browser] = current
+                    snapshot = current
+                    onActivitiesChange?()
+                default:
+                    break
+                }
+            }
+            return
+        }
         guard let source = activeSource else { return }
         await source.perform(command)
         await refresh(source, triggeredByPlayer: false)

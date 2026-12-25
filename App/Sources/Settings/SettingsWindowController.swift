@@ -26,7 +26,8 @@ import SwiftUI
             (false, "")
         },
         resetDefaults: (@MainActor () -> Void)? = nil,
-        agentBridgePort: @escaping @MainActor () -> UInt16? = { nil }
+        agentBridgePort: @escaping @MainActor () -> UInt16? = { nil },
+        buildDiagnosticsReport: @escaping @MainActor () -> String = { "{}" }
     ) {
         self.settingsStore = settings
         self.tabs = SettingsTab.allTabs(
@@ -61,7 +62,8 @@ import SwiftUI
             refreshOllamaModels: refreshOllamaModels,
             testAIConnection: testAIConnection,
             resetDefaults: resetDefaults,
-            agentBridgePort: agentBridgePort
+            agentBridgePort: agentBridgePort,
+            buildDiagnosticsReport: buildDiagnosticsReport
         )
         let hosting = NSHostingController(rootView: rootView)
 

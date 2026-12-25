@@ -1,8 +1,11 @@
+import AppKit
 import IslandDesign
 import SwiftUI
 
-/// Tab 5: About view with glowing Lunula crescent emblem, version, system metrics badges, and licenses.
+/// Tab 5: About view with glowing Lunula crescent emblem, version, system metrics badges, diagnostics, and licenses.
 struct AboutSettingsView: View {
+    var buildDiagnosticsReport: @MainActor () -> String = { "{}" }
+    @State private var copiedDiagnostics = false
     static var attributions: [(name: String, license: String)] {
         [
             ("KeyboardShortcuts", "MIT · Sindre Sorhus"),
@@ -82,6 +85,41 @@ struct AboutSettingsView: View {
                     .padding(.horizontal, 12)
                     .frame(height: 44)
                 }
+                .background(Palette.inkRaised)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(Palette.hairlineContrast, lineWidth: 0.5)
+                )
+            }
+
+            // MARK: - Diagnostics Section
+            VStack(alignment: .leading, spacing: 8) {
+                Text("settings.about.diagnosticsTitle")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Palette.textPrimary)
+                    .padding(.horizontal, 4)
+
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("settings.about.diagnosticsSubtitle")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(Palette.textSecondary)
+                            .lineLimit(2)
+                    }
+                    Spacer()
+                    Button {
+                        let report = buildDiagnosticsReport()
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(report, forType: .string)
+                        copiedDiagnostics = true
+                    } label: {
+                        Text(copiedDiagnostics ? "settings.about.diagnosticsCopied" : "settings.about.diagnosticsCopy")
+                    }
+                    .buttonStyle(.lunulaSecondary)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
                 .background(Palette.inkRaised)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(

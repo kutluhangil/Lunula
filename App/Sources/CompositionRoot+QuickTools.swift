@@ -75,7 +75,7 @@ extension CompositionRoot {
                     memoryUsedGB: s.memoryUsedGB,
                     memoryTotalGB: s.memoryTotalGB,
                     wirelessBatteries: s.wirelessBatteries.map {
-                        WirelessBatteryItem(id: $0.id, name: $0.name, level: $0.level)
+                        WirelessBatteryItem(id: $0.id, name: $0.name, level: $0.level, detailText: $0.splitSummary)
                     },
                     mountedDrives: externalDrives.drives.map {
                         MountedDriveItem(name: $0.name, url: $0.url)

@@ -2,17 +2,35 @@ import Darwin
 import Foundation
 import IOKit
 import IOKit.ps
+import IslandCore
 import Observation
 
 public struct WirelessDeviceBattery: Identifiable, Equatable, Sendable {
     public var id: String
     public var name: String
     public var level: Int
+    public var leftLevel: Int?
+    public var rightLevel: Int?
+    public var caseLevel: Int?
 
-    public init(id: String, name: String, level: Int) {
+    public init(
+        id: String,
+        name: String,
+        level: Int,
+        leftLevel: Int? = nil,
+        rightLevel: Int? = nil,
+        caseLevel: Int? = nil
+    ) {
         self.id = id
         self.name = name
         self.level = level
+        self.leftLevel = leftLevel
+        self.rightLevel = rightLevel
+        self.caseLevel = caseLevel
+    }
+
+    public var splitSummary: String? {
+        AudioDeviceAlertRules.formatSplitBattery(left: leftLevel, right: rightLevel, caseLevel: caseLevel)
     }
 }
 
@@ -223,9 +241,25 @@ public struct SystemStatsSnapshot: Equatable, Sendable {
                 let percent =
                     IORegistryEntryCreateCFProperty(service, "BatteryPercent" as CFString, kCFAllocatorDefault, 0)?
                     .takeRetainedValue() as? Int
-                if let product, let percent, !found.contains(where: { $0.name == product }) {
+                let left =
+                    IORegistryEntryCreateCFProperty(service, "BatteryPercentLeft" as CFString, kCFAllocatorDefault, 0)?
+                    .takeRetainedValue() as? Int
+                let right =
+                    IORegistryEntryCreateCFProperty(service, "BatteryPercentRight" as CFString, kCFAllocatorDefault, 0)?
+                    .takeRetainedValue() as? Int
+                let casePct =
+                    IORegistryEntryCreateCFProperty(service, "BatteryPercentCase" as CFString, kCFAllocatorDefault, 0)?
+                    .takeRetainedValue() as? Int
+                let resolvedLevel = percent ?? [left, right].compactMap { $0 }.min() ?? casePct
+                if let product, let resolvedLevel, !found.contains(where: { $0.name == product }) {
                     found.append(
-                        WirelessDeviceBattery(id: product, name: product, level: min(max(percent, 0), 100)))
+                        WirelessDeviceBattery(
+                            id: product,
+                            name: product,
+                            level: min(max(resolvedLevel, 0), 100),
+                            leftLevel: left.map { min(max($0, 0), 100) },
+                            rightLevel: right.map { min(max($0, 0), 100) },
+                            caseLevel: casePct.map { min(max($0, 0), 100) }))
                 }
             }
         }

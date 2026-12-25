@@ -270,9 +270,43 @@ extension CompositionRoot {
                 },
                 agentBridgePort: { [unowned self] in
                     agentBridge.boundPort
+                },
+                buildDiagnosticsReport: { [unowned self] in
+                    buildDiagnosticsJSON()
                 }
             )
         }
         settingsWindow?.show()
+    }
+
+    func buildDiagnosticsJSON() -> String {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
+        let os = ProcessInfo.processInfo.operatingSystemVersionString
+        let hasNotch = screens.contains { NotchGeometry.metrics(for: $0).hasHardwareNotch }
+        var perms: [String: String] = [:]
+        for feature in [IslandFeature.nowPlaying, .calendar, .weather] {
+            if let state = permissionState(feature) {
+                perms[feature.rawValue] = String(describing: state)
+            }
+        }
+        for extra in [
+            ExtraPermissionKind.reminders, .camera, .audioTap, .screenCapture, .spotify, .speechRecognition,
+        ] {
+            perms[String(describing: extra)] = String(describing: extraPermissionState(extra))
+        }
+        let report = DiagnosticsReport(
+            appVersion: version,
+            buildNumber: build,
+            macOSVersion: os,
+            displayCount: screens.count,
+            hasHardwareNotch: hasNotch,
+            visualStyle: settings.settings.visualStyle.rawValue,
+            surfaceMaterial: settings.settings.surfaceMaterial.rawValue,
+            displayMode: settings.settings.displayMode.rawValue,
+            enabledFeatures: settings.settings.enabledFeatures.map(\.rawValue),
+            permissions: perms
+        )
+        return report.formattedJSON()
     }
 }

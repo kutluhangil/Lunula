@@ -78,12 +78,14 @@ public enum AgentBridgeError: Error, Sendable {
     @ObservationIgnored private var listener: NWListener?
     @ObservationIgnored private var sessionToken = ""
     @ObservationIgnored private var waiters: [String: SingleShotDecision] = [:]
+    @ObservationIgnored private var pendingMediaCommands: [(command: BrowserMediaCommandPayload, enqueuedAt: Date)] = []
     @ObservationIgnored private var rateLimiter = RateLimiter(limit: 30, window: 10)
 
     @ObservationIgnored public var onApprovalRequested: (@MainActor (AgentApprovalRequest) -> Void)?
     @ObservationIgnored public var onApprovalCancelled: (@MainActor (String) -> Void)?
     @ObservationIgnored public var onActivityCommand: (@MainActor (CustomActivityRequest) -> Void)?
     @ObservationIgnored public var onUsageUpdate: (@MainActor (String, Int, Double, Int) -> Void)?
+    @ObservationIgnored public var onBrowserMediaUpdate: (@MainActor (BrowserMediaUpdate?) -> Void)?
 
     public private(set) var isRunning = false
     public private(set) var boundPort: UInt16?
@@ -166,6 +168,23 @@ public enum AgentBridgeError: Error, Sendable {
     public func resolve(id: String, approved: Bool) {
         guard let waiter = waiters.removeValue(forKey: id) else { return }
         waiter.resolve(approved ? .allow : .deny)
+    }
+
+    /// Queues a playback control command (`playPause`, `next`, `previous`, `seek`) for the browser media extension.
+    public func enqueueBrowserMediaCommand(_ command: BrowserMediaCommandPayload) {
+        let now = Date()
+        pendingMediaCommands.removeAll { now.timeIntervalSince($0.enqueuedAt) > 15 }
+        pendingMediaCommands.append((command, now))
+        if pendingMediaCommands.count > 8 {
+            pendingMediaCommands.removeFirst(pendingMediaCommands.count - 8)
+        }
+    }
+
+    private func popBrowserMediaCommand() -> BrowserMediaCommandPayload? {
+        let now = Date()
+        pendingMediaCommands.removeAll { now.timeIntervalSince($0.enqueuedAt) > 15 }
+        guard !pendingMediaCommands.isEmpty else { return nil }
+        return pendingMediaCommands.removeFirst().command
     }
 
     private nonisolated func acceptConnection(_ connection: NWConnection) {
@@ -397,6 +416,55 @@ public enum AgentBridgeError: Error, Sendable {
             sendAndClose(
                 connection: connection, status: 200, reason: "OK", body: Data(#"{"ok":true}"#.utf8),
                 releaseSlot: releaseSlot)
+
+        case ("POST", "/v1/media/update"):
+            guard let payload = try? JSONDecoder().decode(BrowserMediaUpdatePayload.self, from: request.body) else {
+                sendAndClose(
+                    connection: connection, status: 400, reason: "Bad Request",
+                    body: Data(#"{"error":"invalid_media"}"#.utf8),
+                    releaseSlot: releaseSlot)
+                return
+            }
+            let title = payload.title.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !title.isEmpty else {
+                sendAndClose(
+                    connection: connection, status: 400, reason: "Bad Request",
+                    body: Data(#"{"error":"empty_title"}"#.utf8),
+                    releaseSlot: releaseSlot)
+                return
+            }
+            let artworkURL: URL? = payload.artworkURL.flatMap { raw in
+                guard let url = URL(string: raw), url.scheme?.lowercased() == "https",
+                    let host = url.host, !host.isEmpty
+                else { return nil }
+                return url
+            }
+            let update = BrowserMediaUpdate(
+                title: String(title.prefix(120)),
+                artist: String((payload.artist ?? "").trimmingCharacters(in: .whitespacesAndNewlines).prefix(80)),
+                album: payload.album.map { String($0.prefix(80)) },
+                isPlaying: payload.isPlaying,
+                duration: payload.duration.flatMap { $0 > 0 && $0.isFinite ? $0 : nil },
+                position: payload.position.flatMap { $0 >= 0 && $0.isFinite ? $0 : nil } ?? 0,
+                artworkURL: artworkURL)
+            onBrowserMediaUpdate?(update)
+            sendAndClose(
+                connection: connection, status: 200, reason: "OK", body: Data(#"{"ok":true}"#.utf8),
+                releaseSlot: releaseSlot)
+
+        case ("POST", "/v1/media/clear"):
+            onBrowserMediaUpdate?(nil)
+            sendAndClose(
+                connection: connection, status: 200, reason: "OK", body: Data(#"{"ok":true}"#.utf8),
+                releaseSlot: releaseSlot)
+
+        case ("GET", "/v1/media/command"):
+            let nextCommand = popBrowserMediaCommand()
+            let responseBody =
+                (try? JSONEncoder().encode(BrowserMediaCommandResponse(command: nextCommand)))
+                ?? Data(#"{"command":null}"#.utf8)
+            sendAndClose(
+                connection: connection, status: 200, reason: "OK", body: responseBody, releaseSlot: releaseSlot)
 
         default:
             sendAndClose(

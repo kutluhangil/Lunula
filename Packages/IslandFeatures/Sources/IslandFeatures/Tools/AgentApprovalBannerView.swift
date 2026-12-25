@@ -38,22 +38,32 @@ struct AgentApprovalBannerView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             Button(action: onDeny) {
-                Text("tools.agent.deny", bundle: .module)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Palette.signalRed)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(Palette.signalRed.opacity(0.18), in: Capsule())
+                HStack(spacing: 4) {
+                    Text("tools.agent.deny", bundle: .module)
+                        .font(.system(size: 11, weight: .semibold))
+                    Text(verbatim: "⌘⌫")
+                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        .opacity(0.75)
+                }
+                .foregroundStyle(Palette.signalRed)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(Palette.signalRed.opacity(0.18), in: Capsule())
             }
             .buttonStyle(.plain)
 
             Button(action: onApprove) {
-                Text("tools.agent.approve", bundle: .module)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Color.black)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 4)
-                    .background(Palette.signalGreen, in: Capsule())
+                HStack(spacing: 4) {
+                    Text("tools.agent.approve", bundle: .module)
+                        .font(.system(size: 11, weight: .semibold))
+                    Text(verbatim: "⌘↩")
+                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        .opacity(0.75)
+                }
+                .foregroundStyle(Color.black)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 4)
+                .background(Palette.signalGreen, in: Capsule())
             }
             .buttonStyle(.plain)
         }

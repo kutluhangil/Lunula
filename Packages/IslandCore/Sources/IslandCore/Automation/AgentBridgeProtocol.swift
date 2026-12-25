@@ -54,6 +54,47 @@ public struct AgentUsagePayload: Codable, Equatable, Sendable {
     public var windowLimitPercent: Int
 }
 
+public struct BrowserMediaCommandPayload: Codable, Equatable, Sendable {
+    public var action: String
+    public var seconds: Double?
+
+    public init(action: String, seconds: Double? = nil) {
+        self.action = action
+        self.seconds = seconds
+    }
+}
+
+public struct BrowserMediaCommandResponse: Codable, Equatable, Sendable {
+    public var command: BrowserMediaCommandPayload?
+
+    public init(command: BrowserMediaCommandPayload?) {
+        self.command = command
+    }
+}
+
+public struct BrowserMediaUpdatePayload: Codable, Equatable, Sendable {
+    public var title: String
+    public var artist: String?
+    public var album: String?
+    public var isPlaying: Bool
+    public var duration: Double?
+    public var position: Double?
+    public var artworkURL: String?
+
+    public init(
+        title: String, artist: String? = nil, album: String? = nil, isPlaying: Bool,
+        duration: Double? = nil, position: Double? = nil, artworkURL: String? = nil
+    ) {
+        self.title = title
+        self.artist = artist
+        self.album = album
+        self.isPlaying = isPlaying
+        self.duration = duration
+        self.position = position
+        self.artworkURL = artworkURL
+    }
+}
+
 public struct AgentBridgeDescriptor: Codable, Equatable, Sendable {
     public var port: UInt16
     public var token: String
@@ -114,10 +155,17 @@ public enum AgentBridgeHTTPParser {
         return AgentBridgeHTTPRequest(method: method, path: path, headers: headers, body: Data(body))
     }
 
-    /// Rejects cross-origin browser requests and non-loopback Host headers (DNS rebinding defense-in-depth).
+    /// Rejects web cross-origin requests and non-loopback Host headers (DNS rebinding & CSRF defense-in-depth).
+    /// Allows missing Origin (CLI hooks) and installed browser extension origins (`chrome-extension://`,
+    /// `safari-web-extension://`), which still require the per-session 256-bit Bearer token.
     public static func isLoopbackHostAndNoOrigin(_ request: AgentBridgeHTTPRequest) -> Bool {
-        if let origin = request.headers["origin"], !origin.trimmingCharacters(in: .whitespaces).isEmpty {
-            return false
+        if let rawOrigin = request.headers["origin"]?.trimmingCharacters(in: .whitespaces), !rawOrigin.isEmpty {
+            let lower = rawOrigin.lowercased()
+            let isExtensionOrigin =
+                lower.hasPrefix("chrome-extension://") || lower.hasPrefix("safari-web-extension://")
+            if !isExtensionOrigin {
+                return false
+            }
         }
         guard let rawHost = request.headers["host"]?.trimmingCharacters(in: .whitespaces).lowercased(),
             !rawHost.isEmpty

@@ -1973,6 +1973,40 @@
         }
       }
     },
+    "tools.clipboard.otpCopied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2FA code copied"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2FA kodu kopyalandı"
+          }
+        }
+      }
+    },
+    "tools.clipboard.transformedCopied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transformed result copied"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dönüştürülen sonuç kopyalandı"
+          }
+        }
+      }
+    },
     "tools.clipboard.privacyShield": {
       "extractionState": "manual",
       "localizations": {

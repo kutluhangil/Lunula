@@ -23,6 +23,7 @@ public struct SettingsWindowView: View {
     let testAIConnection: @MainActor (QuickAIConfig) async -> (ok: Bool, message: String)
     let resetDefaults: (@MainActor () -> Void)?
     let agentBridgePort: @MainActor () -> UInt16?
+    let buildDiagnosticsReport: @MainActor () -> String
 
     @State private var selectedTab: SettingsTabID = .general
     @State private var previewFocusOverride: SettingsPreviewFocus?
@@ -46,6 +47,7 @@ public struct SettingsWindowView: View {
         },
         resetDefaults: (@MainActor () -> Void)? = nil,
         agentBridgePort: @escaping @MainActor () -> UInt16? = { nil },
+        buildDiagnosticsReport: @escaping @MainActor () -> String = { "{}" },
         initialTab: SettingsTabID = .general
     ) {
         self.settings = settings
@@ -63,6 +65,7 @@ public struct SettingsWindowView: View {
         self.testAIConnection = testAIConnection
         self.resetDefaults = resetDefaults
         self.agentBridgePort = agentBridgePort
+        self.buildDiagnosticsReport = buildDiagnosticsReport
         self._selectedTab = State(initialValue: initialTab)
     }
 
@@ -264,7 +267,7 @@ public struct SettingsWindowView: View {
                             testAIConnection: testAIConnection
                         )
                     case .about:
-                        AboutSettingsView()
+                        AboutSettingsView(buildDiagnosticsReport: buildDiagnosticsReport)
                     }
                 }
                 .padding(.horizontal, 16)

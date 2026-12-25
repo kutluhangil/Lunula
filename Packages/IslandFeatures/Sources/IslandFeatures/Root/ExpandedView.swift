@@ -147,6 +147,36 @@ struct ExpandedView: View {
             send(.pageSelected(PageCycler.next(after: page)))
             return .handled
         }
+        .onKeyPress(characters: CharacterSet(charactersIn: "123")) { press in
+            guard press.modifiers.contains(.command) else { return .ignored }
+            switch press.characters {
+            case "1":
+                send(.pageSelected(.home))
+                return .handled
+            case "2":
+                send(.pageSelected(.shelf))
+                return .handled
+            case "3":
+                send(.pageSelected(.tools))
+                return .handled
+            default:
+                return .ignored
+            }
+        }
+        .onKeyPress(keys: [.return, .delete]) { press in
+            guard press.modifiers.contains(.command), let nextApproval = quickTools.pendingApprovals().first else {
+                return .ignored
+            }
+            if press.key == .return {
+                quickTools.resolveApproval(nextApproval.id, true)
+                return .handled
+            }
+            if press.key == .delete {
+                quickTools.resolveApproval(nextApproval.id, false)
+                return .handled
+            }
+            return .ignored
+        }
     }
 
     @ViewBuilder private var headerQuickTools: some View {

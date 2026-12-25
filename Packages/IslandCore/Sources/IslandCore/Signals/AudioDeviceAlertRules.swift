@@ -9,12 +9,20 @@ public struct AudioDeviceInfo: Equatable, Sendable {
     public var name: String
     public var transport: AudioDeviceTransport
     public var batteryLevel: Int?
+    public var batteryDetail: String?
 
-    public init(id: UInt32, name: String, transport: AudioDeviceTransport, batteryLevel: Int? = nil) {
+    public init(
+        id: UInt32,
+        name: String,
+        transport: AudioDeviceTransport,
+        batteryLevel: Int? = nil,
+        batteryDetail: String? = nil
+    ) {
         self.id = id
         self.name = name
         self.transport = transport
         self.batteryLevel = batteryLevel.map { min(max($0, 0), 100) }
+        self.batteryDetail = batteryDetail
     }
 }
 
@@ -69,9 +77,22 @@ public enum AudioDeviceAlertRules {
         return nil
     }
 
+    /// Formats per-earbud and charging-case percentages (`L 92% · R 88% · Case 64%`) when reported by AirPods/Beats.
+    public static func formatSplitBattery(
+        left: Int?, right: Int?, caseLevel: Int?, caseLabel: String = "Case"
+    ) -> String? {
+        var parts: [String] = []
+        if let left { parts.append("L \(min(max(left, 0), 100))%") }
+        if let right { parts.append("R \(min(max(right, 0), 100))%") }
+        if let caseLevel { parts.append("\(caseLabel) \(min(max(caseLevel, 0), 100))%") }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
     public static func alert(for device: AudioDeviceInfo, connectedSubtitle: String) -> TransientAlert {
         let subtitle =
-            if let battery = device.batteryLevel {
+            if let detail = device.batteryDetail, !detail.isEmpty {
+                detail
+            } else if let battery = device.batteryLevel {
                 "\(connectedSubtitle) · \(battery)%"
             } else {
                 connectedSubtitle
@@ -79,6 +100,6 @@ public enum AudioDeviceAlertRules {
         return TransientAlert(
             id: UUID(), kind: .custom,
             detail: .text(title: device.name, subtitle: subtitle, symbol: symbol(for: device)),
-            tint: .green, duration: 2.6, priority: .normal)
+            tint: .green, duration: 3.0, priority: .normal)
     }
 }

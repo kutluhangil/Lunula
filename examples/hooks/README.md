@@ -13,7 +13,7 @@ When Claude Code triggers `PermissionRequest`, `claude-code-lunula.sh` calls `PO
 Make the hook scripts executable once:
 
 ```bash
-chmod +x examples/hooks/claude-code-lunula.sh examples/hooks/codex-lunula.sh
+chmod +x examples/hooks/claude-code-lunula.sh examples/hooks/codex-lunula.sh examples/hooks/gemini-cli-lunula.sh examples/hooks/cursor-lunula.sh
 ```
 
 ## Claude Code (`~/.claude/settings.json`)
@@ -53,4 +53,28 @@ chmod +x examples/hooks/claude-code-lunula.sh examples/hooks/codex-lunula.sh
 
 ```toml
 notify = ["/PATH/TO/Lunula/examples/hooks/codex-lunula.sh"]
+```
+
+## Gemini CLI (`~/.gemini/settings.json`)
+
+```json
+{
+  "hooks": {
+    "BeforeTool": [{ "hooks": [{ "type": "command", "command": "/PATH/TO/Lunula/examples/hooks/gemini-cli-lunula.sh" }] }],
+    "AfterTool": [{ "hooks": [{ "type": "command", "command": "/PATH/TO/Lunula/examples/hooks/gemini-cli-lunula.sh" }] }],
+    "SessionEnd": [{ "hooks": [{ "type": "command", "command": "/PATH/TO/Lunula/examples/hooks/gemini-cli-lunula.sh" }] }]
+  }
+}
+```
+
+## Cursor (`~/.cursor/hooks.json`)
+
+```json
+{
+  "version": 1,
+  "hooks": {
+    "beforeShellExecution": [{ "command": "/PATH/TO/Lunula/examples/hooks/cursor-lunula.sh" }],
+    "stop": [{ "command": "/PATH/TO/Lunula/examples/hooks/cursor-lunula.sh" }]
+  }
+}
 ```
