@@ -38,7 +38,7 @@ struct AgentApprovalBannerView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             Button(action: onDeny) {
-                Text("tools.ai.deny", bundle: .module)
+                Text("tools.agent.deny", bundle: .module)
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Palette.signalRed)
                     .padding(.horizontal, 8)
@@ -48,7 +48,7 @@ struct AgentApprovalBannerView: View {
             .buttonStyle(.plain)
 
             Button(action: onApprove) {
-                Text("tools.ai.approve", bundle: .module)
+                Text("tools.agent.approve", bundle: .module)
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Color.black)
                     .padding(.horizontal, 9)

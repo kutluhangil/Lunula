@@ -5,6 +5,7 @@ import SwiftUI
 
 /// On-device voice dictation popover with live audio waveform bars, TR/EN toggle, and one-click handoff to Clipboard/Notes/AI.
 struct DictationPopoverView: View {
+    var onOpenAI: (@MainActor () -> Void)? = nil
     @Environment(\.quickTools) private var quickTools
     @State private var copied = false
 
@@ -158,6 +159,7 @@ struct DictationPopoverView: View {
 
                         Button {
                             quickTools.askQuickAI(transcript)
+                            onOpenAI?()
                         } label: {
                             Text("tools.dictate.askAI", bundle: .module)
                                 .font(.system(size: 11, weight: .medium))

@@ -95,6 +95,26 @@ public enum IslandReducer {
             case .hidden: break
             }
 
+        case .expandRequested(let requestedPage):
+            switch phase {
+            case .expanded(let currentPage):
+                if let requestedPage { s.phase = .expanded(requestedPage) } else { s.phase = .expanded(currentPage) }
+                fx = [.cancel(.exitGrace), .setMouseEventsIgnored(false), .makePanelKey(true)]
+            case .idle, .compact, .peek, .transient:
+                s.phase = .expanded(requestedPage ?? .home)
+                fx = [
+                    .cancel(.dwell), .cancel(.exitGrace), .cancel(.alertExpiry), .setMouseEventsIgnored(false),
+                    .makePanelKey(true),
+                ]
+            case .hidden:
+                guard s.options.criticalAlertsInFullscreen else { break }
+                s.phase = .expanded(requestedPage ?? .home)
+                fx = [
+                    .cancel(.dwell), .cancel(.exitGrace), .cancel(.alertExpiry), .setMouseEventsIgnored(false),
+                    .makePanelKey(true),
+                ]
+            }
+
         case .pageSelected(let page):
             if case .expanded = phase { s.phase = .expanded(page) }
 

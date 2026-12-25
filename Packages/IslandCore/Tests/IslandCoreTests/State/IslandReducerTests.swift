@@ -142,6 +142,27 @@ private func run(_ s: IslandState, _ events: IslandEvent...) -> IslandTransition
         #expect(opened.state.phase == .expanded(.home) && Set(opened.effects).contains(.makePanelKey(true)))
         #expect(IslandReducer.reduce(opened.state, .toggleRequested).state.phase == .idle)
     }
+
+    @Test func expandRequestedOpensWhenClosedAndKeepsCurrentPageWhenAlreadyExpanded() {
+        let opened = IslandReducer.reduce(compactState, .expandRequested(nil))
+        #expect(opened.state.phase == .expanded(.home))
+        #expect(Set(opened.effects).contains(.makePanelKey(true)))
+
+        let onShelf = IslandReducer.reduce(opened.state, .pageSelected(.shelf)).state
+        let stayed = IslandReducer.reduce(onShelf, .expandRequested(nil))
+        #expect(stayed.state.phase == .expanded(.shelf))
+        #expect(Set(stayed.effects).contains(.cancel(.exitGrace)))
+
+        let switched = IslandReducer.reduce(onShelf, .expandRequested(.tools))
+        #expect(switched.state.phase == .expanded(.tools))
+
+        var hiddenState = IslandReducer.reduce(IslandState(), .fullscreenChanged(true)).state
+        hiddenState.options.criticalAlertsInFullscreen = false
+        #expect(IslandReducer.reduce(hiddenState, .expandRequested(nil)).state.phase == .hidden)
+
+        hiddenState.options.criticalAlertsInFullscreen = true
+        #expect(IslandReducer.reduce(hiddenState, .expandRequested(nil)).state.phase == .expanded(.home))
+    }
     @Test func queuedNormalAlertStaysQueuedInFullscreen() {
         let normal = TransientAlert.fixture(priority: .normal)
         let t = run(

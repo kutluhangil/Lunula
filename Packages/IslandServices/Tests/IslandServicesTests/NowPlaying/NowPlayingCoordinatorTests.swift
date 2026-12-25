@@ -20,10 +20,10 @@ import Testing
         let spotify = FakeSource(.spotify, playing: false)
         let c = make([music, spotify])
         c.start()
-        await settle()
+        await waitUntil { c.snapshot?.source == .music }
         spotify.state = .playing
         center.post(name: spotify.notificationName, object: nil)
-        await settle()
+        await waitUntil { c.snapshot?.source == .spotify }
         #expect(c.snapshot?.source == .spotify)
     }
 
@@ -31,7 +31,7 @@ import Testing
         let music = FakeSource(.music, playing: false)
         let c = make([music])
         c.start()
-        await settle()
+        await waitUntil { c.activities.first?.expiresAt != nil }
         #expect(c.activities.first?.expiresAt == time.now.addingTimeInterval(600))
     }
 
@@ -41,10 +41,10 @@ import Testing
         var alerts = 0
         c.onAlert = { _ in alerts += 1 }
         c.start()
-        await settle()
+        await waitUntil { c.snapshot?.trackID == "1" }
         music.trackID = "2"
         center.post(name: music.notificationName, object: nil)
-        await settle()
+        await waitUntil { alerts == 1 }
         center.post(name: music.notificationName, object: nil)
         await settle()
         #expect(alerts == 1)
@@ -54,14 +54,14 @@ import Testing
         let music = FakeSource(.music, playing: true)
         let c = make([music])
         c.start()
-        await settle()
+        await waitUntil { music.queryCount > 0 }
         let base = music.queryCount
         time.advance(by: 30)
         await settle()
         #expect(music.queryCount == base)
         c.setExpanded(true)
         time.advance(by: 10)
-        await settle()
+        await waitUntil { music.queryCount == base + 1 }
         #expect(music.queryCount == base + 1)
     }
 
@@ -69,7 +69,7 @@ import Testing
         let music = FakeSource(.music, playing: true)
         let c = make([music])
         c.start()
-        await settle()
+        await waitUntil { c.snapshot?.source == .music }
         await c.perform(.next)
         #expect(music.commands == [.next])
     }
@@ -78,7 +78,7 @@ import Testing
         let music = FakeSource(.music, playing: true)
         let c = make([music])
         c.start()
-        await settle()
+        await waitUntil { c.availableSources.contains(.music) }
         c.updateBrowserMedia(BrowserMediaUpdate(title: "Lo-Fi Radio", artist: "YouTube", isPlaying: true))
         #expect(c.availableSources.contains(.music))
         #expect(c.availableSources.contains(.browser))
@@ -95,7 +95,7 @@ import Testing
         let music = FakeSource(.music, playing: true)
         let c = make([music])
         c.start()
-        await settle()
+        await waitUntil { c.snapshot != nil }
         center.post(name: music.notificationName, object: nil, userInfo: ["Name": "SAHTE"])
         await settle()
         #expect(c.snapshot?.title == music.title)
@@ -108,7 +108,7 @@ import Testing
         var kinds: [AlertKind] = []
         c.onAlert = { kinds.append($0.kind) }
         c.start()
-        await settle()
+        await waitUntil { c.pendingConsent == .music }
         center.post(name: music.notificationName, object: nil)
         await settle()
         #expect(music.queryCount == 0 && kinds == [.permissionNeeded] && c.pendingConsent == .music)

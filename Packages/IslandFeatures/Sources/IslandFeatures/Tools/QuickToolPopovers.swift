@@ -538,6 +538,7 @@ struct SystemStatsPopover: View {
             }
 
             if stats.diskTotalGB > 0 {
+                let diskUsedGB = max(0, stats.diskTotalGB - stats.diskFreeGB)
                 HStack(spacing: 6) {
                     Image(systemName: "internaldrive")
                         .font(.system(size: 11, weight: .medium))
@@ -549,7 +550,7 @@ struct SystemStatsPopover: View {
                     Text(
                         String(
                             format: "%.0f / %.0f GB (%d%%)",
-                            stats.diskFreeGB, stats.diskTotalGB, stats.diskUsedPercent)
+                            diskUsedGB, stats.diskTotalGB, stats.diskUsedPercent)
                     )
                     .font(TypeToken.caption.font.monospacedDigit())
                     .foregroundStyle(Palette.textPrimary)
@@ -1329,95 +1330,97 @@ struct ToolsGridPageView: View {
                 }
             }
 
-            LazyVGrid(columns: columns, spacing: 6) {
-                gridButton(
-                    symbol: keepAwake ? "cup.and.saucer.fill" : "cup.and.saucer",
-                    titleKey: "tools.keepAwake",
-                    tint: keepAwake ? Palette.signalOrange : Palette.textPrimary,
-                    activeDot: keepAwake ? Palette.signalOrange : nil,
-                    action: quickTools.toggleKeepAwake
-                )
-                gridButton(
-                    symbol: micMuted ? "mic.slash.fill" : "mic.fill",
-                    titleKey: "tools.grid.micMute",
-                    tint: micMuted ? Palette.signalRed : Palette.textPrimary,
-                    activeDot: micMuted ? Palette.signalRed : nil,
-                    action: quickTools.toggleMicMute
-                )
-                gridButton(
-                    symbol: "eyedropper",
-                    titleKey: "tools.grid.eyedropper",
-                    action: quickTools.pickColor
-                )
-                gridButton(
-                    symbol: "sparkles",
-                    titleKey: "tools.ai",
-                    tint: Palette.amberGold
-                ) {
-                    openPopover(.ai)
+            ScrollView(.vertical, showsIndicators: false) {
+                LazyVGrid(columns: columns, spacing: 6) {
+                    gridButton(
+                        symbol: keepAwake ? "cup.and.saucer.fill" : "cup.and.saucer",
+                        titleKey: "tools.keepAwake",
+                        tint: keepAwake ? Palette.signalOrange : Palette.textPrimary,
+                        activeDot: keepAwake ? Palette.signalOrange : nil,
+                        action: quickTools.toggleKeepAwake
+                    )
+                    gridButton(
+                        symbol: micMuted ? "mic.slash.fill" : "mic.fill",
+                        titleKey: "tools.grid.micMute",
+                        tint: micMuted ? Palette.signalRed : Palette.textPrimary,
+                        activeDot: micMuted ? Palette.signalRed : nil,
+                        action: quickTools.toggleMicMute
+                    )
+                    gridButton(
+                        symbol: "eyedropper",
+                        titleKey: "tools.grid.eyedropper",
+                        action: quickTools.pickColor
+                    )
+                    gridButton(
+                        symbol: "sparkles",
+                        titleKey: "tools.ai",
+                        tint: Palette.amberGold
+                    ) {
+                        openPopover(.ai)
+                    }
+                    gridButton(
+                        symbol: "web.camera",
+                        titleKey: "tools.mirror"
+                    ) {
+                        openPopover(.mirror)
+                    }
+                    recorderGridCell(isRecording: isRecording)
+                    gridButton(
+                        symbol: "note.text",
+                        titleKey: "tools.quickNotes",
+                        badge: notesCount > 0 ? "\(notesCount)" : nil
+                    ) {
+                        openPopover(.notes)
+                    }
+                    gridButton(
+                        symbol: "doc.on.clipboard",
+                        titleKey: "tools.clipboard",
+                        badge: clipCount > 0 ? "\(clipCount)" : nil
+                    ) {
+                        openPopover(.clipboard)
+                    }
+                    gridButton(
+                        symbol: "text.aligncenter",
+                        titleKey: "tools.teleprompter"
+                    ) {
+                        openPopover(.teleprompter)
+                    }
+                    gridButton(
+                        symbol: "cpu",
+                        titleKey: "tools.grid.stats",
+                        badge: "\(stats.cpuPercent)%"
+                    ) {
+                        openPopover(.stats)
+                    }
+                    gridButton(
+                        symbol: "square.grid.2x2",
+                        titleKey: "tools.grid.hub"
+                    ) {
+                        openPopover(.hub)
+                    }
+                    gridButton(
+                        symbol: quickTools.isDictating() ? "waveform.circle.fill" : "mic.badge.plus",
+                        titleKey: "tools.dictate",
+                        tint: quickTools.isDictating() ? Palette.signalRed : Palette.textPrimary,
+                        activeDot: quickTools.isDictating() ? Palette.signalRed : nil
+                    ) {
+                        openPopover(.dictate)
+                    }
+                    gridButton(
+                        symbol: "translate",
+                        titleKey: "tools.translate"
+                    ) {
+                        openPopover(.translate)
+                    }
+                    gridButton(
+                        symbol: "keyboard",
+                        titleKey: "tools.grid.keyboardLock",
+                        action: quickTools.startKeyboardCleaningLock
+                    )
                 }
-                gridButton(
-                    symbol: "web.camera",
-                    titleKey: "tools.mirror"
-                ) {
-                    openPopover(.mirror)
-                }
-                recorderGridCell(isRecording: isRecording)
-                gridButton(
-                    symbol: "note.text",
-                    titleKey: "tools.quickNotes",
-                    badge: notesCount > 0 ? "\(notesCount)" : nil
-                ) {
-                    openPopover(.notes)
-                }
-                gridButton(
-                    symbol: "doc.on.clipboard",
-                    titleKey: "tools.clipboard",
-                    badge: clipCount > 0 ? "\(clipCount)" : nil
-                ) {
-                    openPopover(.clipboard)
-                }
-                gridButton(
-                    symbol: "text.aligncenter",
-                    titleKey: "tools.teleprompter"
-                ) {
-                    openPopover(.teleprompter)
-                }
-                gridButton(
-                    symbol: "cpu",
-                    titleKey: "tools.grid.stats",
-                    badge: "\(stats.cpuPercent)%"
-                ) {
-                    openPopover(.stats)
-                }
-                gridButton(
-                    symbol: "square.grid.2x2",
-                    titleKey: "tools.grid.hub"
-                ) {
-                    openPopover(.hub)
-                }
-                gridButton(
-                    symbol: quickTools.isDictating() ? "waveform.circle.fill" : "mic.badge.plus",
-                    titleKey: "tools.dictate",
-                    tint: quickTools.isDictating() ? Palette.signalRed : Palette.textPrimary,
-                    activeDot: quickTools.isDictating() ? Palette.signalRed : nil
-                ) {
-                    openPopover(.dictate)
-                }
-                gridButton(
-                    symbol: "translate",
-                    titleKey: "tools.translate"
-                ) {
-                    openPopover(.translate)
-                }
-                gridButton(
-                    symbol: "keyboard",
-                    titleKey: "tools.grid.keyboardLock",
-                    action: quickTools.startKeyboardCleaningLock
-                )
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
     private static func profileTitleKey(_ profile: WorkspaceProfile) -> LocalizedStringKey {

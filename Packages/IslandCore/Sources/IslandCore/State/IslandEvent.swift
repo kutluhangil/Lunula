@@ -16,6 +16,7 @@ public enum IslandEvent: Equatable, Sendable {
     case escapePressed
     case clickedOutside
     case toggleRequested
+    case expandRequested(IslandPage?)
     case pageSelected(IslandPage)
     case fileDragApproached
     case fileDragLeft

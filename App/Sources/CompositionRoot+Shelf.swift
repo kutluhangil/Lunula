@@ -106,10 +106,14 @@ extension CompositionRoot {
         let scoped = url.startAccessingSecurityScopedResource()
         Task.detached { [weak self] in
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            guard let expanded = try? ShelfConverter.extractArchive(at: url, in: outDir) else { return }
-            await MainActor.run {
-                try? self?.shelf.add([expanded])
-                self?.feedback.play(.levelChange)
+            do {
+                let expanded = try ShelfConverter.extractArchive(at: url, in: outDir)
+                await MainActor.run {
+                    try? self?.shelf.add([expanded])
+                    self?.feedback.play(.levelChange)
+                }
+            } catch {
+                await MainActor.run { self?.notifyShelfActionFailure(action: "expandArchive", error: error) }
             }
         }
     }
@@ -117,9 +121,13 @@ extension CompositionRoot {
     private func stageClipboardImageToShelf() {
         let outDir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("ShelfScreenshots")
-        guard let staged = try? ShelfConverter.stageClipboardImage(from: .general, in: outDir) else { return }
-        try? shelf.add([staged])
-        feedback.play(.levelChange)
+        do {
+            let staged = try ShelfConverter.stageClipboardImage(from: .general, in: outDir)
+            try shelf.add([staged])
+            feedback.play(.levelChange)
+        } catch {
+            notifyShelfActionFailure(action: "stageClipboardImage", error: error)
+        }
     }
 
     private func convertShelfImage(id: UUID, rawFormat: String) {
@@ -132,10 +140,14 @@ extension CompositionRoot {
         let scoped = url.startAccessingSecurityScopedResource()
         Task.detached { [weak self] in
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            guard let converted = try? ShelfConverter.convertImage(at: url, to: format, in: outDir) else { return }
-            await MainActor.run {
-                try? self?.shelf.add([converted])
-                self?.feedback.play(.levelChange)
+            do {
+                let converted = try ShelfConverter.convertImage(at: url, to: format, in: outDir)
+                await MainActor.run {
+                    try? self?.shelf.add([converted])
+                    self?.feedback.play(.levelChange)
+                }
+            } catch {
+                await MainActor.run { self?.notifyShelfActionFailure(action: "convertImage", error: error) }
             }
         }
     }
@@ -153,10 +165,14 @@ extension CompositionRoot {
         let scoped = urls.filter { $0.startAccessingSecurityScopedResource() }
         Task.detached { [weak self] in
             defer { for url in scoped { url.stopAccessingSecurityScopedResource() } }
-            guard let archive = try? ShelfConverter.createArchive(from: urls, in: outDir) else { return }
-            await MainActor.run {
-                try? self?.shelf.add([archive])
-                self?.feedback.play(.levelChange)
+            do {
+                let archive = try ShelfConverter.createArchive(from: urls, in: outDir)
+                await MainActor.run {
+                    try? self?.shelf.add([archive])
+                    self?.feedback.play(.levelChange)
+                }
+            } catch {
+                await MainActor.run { self?.notifyShelfActionFailure(action: "createArchive", error: error) }
             }
         }
     }
@@ -168,20 +184,24 @@ extension CompositionRoot {
         let scoped = url.startAccessingSecurityScopedResource()
         Task.detached { [weak self] in
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            guard let text = try? ShelfConverter.extractText(from: url) else { return }
-            await MainActor.run {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(text, forType: .string)
-                self?.feedback.play(.alignment)
-                self?.broadcast(
-                    .alertRaised(
-                        TransientAlert(
-                            id: UUID(), kind: .custom,
-                            detail: .text(
-                                title: String(localized: "alert.ocrCopied"),
-                                subtitle: String(text.prefix(42)),
-                                symbol: "text.viewfinder"),
-                            tint: .neutral, duration: 2.2, priority: .normal)))
+            do {
+                let text = try ShelfConverter.extractText(from: url)
+                await MainActor.run {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(text, forType: .string)
+                    self?.feedback.play(.alignment)
+                    self?.broadcast(
+                        .alertRaised(
+                            TransientAlert(
+                                id: UUID(), kind: .custom,
+                                detail: .text(
+                                    title: String(localized: "alert.ocrCopied"),
+                                    subtitle: String(text.prefix(42)),
+                                    symbol: "text.viewfinder"),
+                                tint: .neutral, duration: 2.2, priority: .normal)))
+                }
+            } catch {
+                await MainActor.run { self?.notifyShelfActionFailure(action: "copyOCR", error: error) }
             }
         }
     }
@@ -195,10 +215,14 @@ extension CompositionRoot {
         let scoped = url.startAccessingSecurityScopedResource()
         Task.detached(priority: .userInitiated) { [weak self] in
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            guard let output = try? ShelfConverter.removeBackground(at: url, in: outDir) else { return }
-            await MainActor.run {
-                try? self?.shelf.add([output])
-                self?.feedback.play(.levelChange)
+            do {
+                let output = try ShelfConverter.removeBackground(at: url, in: outDir)
+                await MainActor.run {
+                    try? self?.shelf.add([output])
+                    self?.feedback.play(.levelChange)
+                }
+            } catch {
+                await MainActor.run { self?.notifyShelfActionFailure(action: "removeBackground", error: error) }
             }
         }
     }
@@ -212,10 +236,14 @@ extension CompositionRoot {
         let scoped = url.startAccessingSecurityScopedResource()
         Task.detached(priority: .userInitiated) { [weak self] in
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            guard let output = try? ShelfConverter.compressImage(at: url, in: outDir) else { return }
-            await MainActor.run {
-                try? self?.shelf.add([output])
-                self?.feedback.play(.levelChange)
+            do {
+                let output = try ShelfConverter.compressImage(at: url, in: outDir)
+                await MainActor.run {
+                    try? self?.shelf.add([output])
+                    self?.feedback.play(.levelChange)
+                }
+            } catch {
+                await MainActor.run { self?.notifyShelfActionFailure(action: "compressImage", error: error) }
             }
         }
     }
@@ -233,10 +261,14 @@ extension CompositionRoot {
         let scoped = urls.filter { $0.startAccessingSecurityScopedResource() }
         Task.detached(priority: .userInitiated) { [weak self] in
             defer { for url in scoped { url.stopAccessingSecurityScopedResource() } }
-            guard let output = try? ShelfConverter.mergePDFs(urls: urls, in: outDir) else { return }
-            await MainActor.run {
-                try? self?.shelf.add([output])
-                self?.feedback.play(.levelChange)
+            do {
+                let output = try ShelfConverter.mergePDFs(urls: urls, in: outDir)
+                await MainActor.run {
+                    try? self?.shelf.add([output])
+                    self?.feedback.play(.levelChange)
+                }
+            } catch {
+                await MainActor.run { self?.notifyShelfActionFailure(action: "mergePDFs", error: error) }
             }
         }
     }
@@ -250,10 +282,14 @@ extension CompositionRoot {
         let scoped = url.startAccessingSecurityScopedResource()
         Task.detached(priority: .userInitiated) { [weak self] in
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            guard let output = try? await ShelfConverter.compressVideo(at: url, in: outDir) else { return }
-            await MainActor.run {
-                try? self?.shelf.add([output])
-                self?.feedback.play(.levelChange)
+            do {
+                let output = try await ShelfConverter.compressVideo(at: url, in: outDir)
+                await MainActor.run {
+                    try? self?.shelf.add([output])
+                    self?.feedback.play(.levelChange)
+                }
+            } catch {
+                await MainActor.run { self?.notifyShelfActionFailure(action: "compressVideo", error: error) }
             }
         }
     }
@@ -267,11 +303,28 @@ extension CompositionRoot {
         let scoped = url.startAccessingSecurityScopedResource()
         Task.detached(priority: .userInitiated) { [weak self] in
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            guard let output = try? await ShelfConverter.extractAudio(at: url, in: outDir) else { return }
-            await MainActor.run {
-                try? self?.shelf.add([output])
-                self?.feedback.play(.levelChange)
+            do {
+                let output = try await ShelfConverter.extractAudio(at: url, in: outDir)
+                await MainActor.run {
+                    try? self?.shelf.add([output])
+                    self?.feedback.play(.levelChange)
+                }
+            } catch {
+                await MainActor.run { self?.notifyShelfActionFailure(action: "extractAudio", error: error) }
             }
         }
+    }
+
+    private func notifyShelfActionFailure(action: String, error: Error) {
+        logger.error("shelf \(action, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
+        broadcast(
+            .alertRaised(
+                TransientAlert(
+                    id: UUID(), kind: .custom,
+                    detail: .text(
+                        title: String(localized: "alert.shelf.actionFailed"),
+                        subtitle: String(localized: "alert.shelf.actionFailed.subtitle"),
+                        symbol: "exclamationmark.triangle"),
+                    tint: .orange, duration: 2.6, priority: .normal)))
     }
 }

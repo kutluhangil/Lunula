@@ -41,4 +41,59 @@ import Testing
         let loud = try Self.entries().filter { $0.3?.contains("!") == true }.map { "\($0.1) [\($0.2)]" }
         #expect(loud.isEmpty, "\(loud)")
     }
+
+    @Test func everyInfoPlistUsageDescriptionIsLocalized() throws {
+        let plistData = try Data(contentsOf: Self.root.appending(path: "App/Info.plist"))
+        let plist = try #require(
+            try PropertyListSerialization.propertyList(from: plistData, format: nil) as? [String: Any])
+        let usageKeys = plist.keys.filter { $0.hasPrefix("NS") && $0.hasSuffix("UsageDescription") }.sorted()
+        #expect(!usageKeys.isEmpty)
+
+        let infoData = try Data(contentsOf: Self.root.appending(path: "App/Resources/InfoPlist.xcstrings"))
+        let infoJSON = try #require(try JSONSerialization.jsonObject(with: infoData) as? [String: Any])
+        let strings = infoJSON["strings"] as? [String: [String: Any]] ?? [:]
+
+        var missing: [String] = []
+        for key in usageKeys {
+            guard let entry = strings[key], let locs = entry["localizations"] as? [String: Any] else {
+                missing.append("\(key) [missing entry]")
+                continue
+            }
+            for lang in ["en", "tr"] {
+                let unit = (locs[lang] as? [String: Any])?["stringUnit"] as? [String: Any]
+                let value = unit?["value"] as? String ?? ""
+                if unit?["state"] as? String != "translated" || value.isEmpty {
+                    missing.append("\(key) [\(lang)]")
+                }
+            }
+        }
+        #expect(missing.isEmpty, "\(missing)")
+    }
+
+    @Test func everyFeatureTextLiteralKeyExistsInCatalog() throws {
+        let catalogData = try Data(
+            contentsOf: Self.root.appending(
+                path: "Packages/IslandFeatures/Sources/IslandFeatures/Resources/Localizable.xcstrings"))
+        let catalogJSON = try #require(try JSONSerialization.jsonObject(with: catalogData) as? [String: Any])
+        let knownKeys = Set((catalogJSON["strings"] as? [String: Any])?.keys.map { $0 } ?? [])
+
+        let sourcesURL = Self.root.appending(path: "Packages/IslandFeatures/Sources/IslandFeatures")
+        let enumerator = try #require(FileManager.default.enumerator(at: sourcesURL, includingPropertiesForKeys: nil))
+        let pattern = try NSRegularExpression(
+            pattern: #"Text\("([a-z][a-zA-Z0-9]*\.[a-zA-Z0-9_.]+)",\s*bundle:\s*\.module"#)
+        var missing: [String] = []
+
+        for case let fileURL as URL in enumerator where fileURL.pathExtension == "swift" {
+            let content = try String(contentsOf: fileURL, encoding: .utf8)
+            let range = NSRange(content.startIndex..., in: content)
+            for match in pattern.matches(in: content, range: range) {
+                guard let keyRange = Range(match.range(at: 1), in: content) else { continue }
+                let key = String(content[keyRange])
+                if !knownKeys.contains(key) {
+                    missing.append("\(fileURL.lastPathComponent): \(key)")
+                }
+            }
+        }
+        #expect(missing.isEmpty, "\(missing)")
+    }
 }

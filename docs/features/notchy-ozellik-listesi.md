@@ -159,8 +159,8 @@ Bu özellikler teknik olarak yapılabilir ancak `AGENTS.md` içindeki **"No poll
 
 1. ⚠️ **Arka Plan Pano Yoklaması ve Otomatik Yapıştırma:** Sıfır yoklamalı pano geçmişi (#42) eklendi; ancak ada kapalıyken sürekli arka plan takibi (`changeCount` yoklaması) ve otomatik yapıştırma (`⌘V` / `CGEventPost` + Erişilebilirlik izni) kural istisnası gerektirir.
 2. ⚠️ **Doğrudan Yerel AI Log Okuyucu:** `lunula://ai/usage` kancası (#41) hazır; ancak `~/.claude`, Codex ve Cursor yerel log dosyalarını doğrudan okumak App Sandbox dışındadır (`NSOpenPanel` klasör yer imi veya API anahtarı gerekir).
-3. ⚠️ **Screenshot Shelf & Screen Capture:** Panodaki ekran görüntüsünü Rafa ekleme (#39) hazır; Masaüstü klasörünü otomatik izlemek kullanıcı klasör izni, doğrudan ekran yakalama (`ScreenCaptureKit`) Ekran Kaydı izni gerektirir.
-4. ⚠️ **Live Audio Spectrum & Sound Mixer:** macOS 14.4+ `CATapDescription` (CoreAudio Process Tap) Sistem Sesi Kaydı izni ister.
+3. ⚠️ **Masaüstü Ekran Görüntüsü Klasör İzleyicisi:** Panodaki ekran görüntüsünü Rafa ekleme (#39) ve `ScreenCaptureKit` MP4/GIF ekran kaydedici (#49) tamamlandı; Masaüstü klasörünü arka planda otomatik izlemek kullanıcı klasör izni gerektirir.
+4. ⚠️ **Uygulama Bazlı Ses Mikseri:** CoreAudio Process Tap canlı ses spektrumu (#48) ve ana sistem ses kaydırıcısı tamamlandı; uygulama bazlı ayrı ses kısma özel ses sürücüsü/ek kapsam gerektirir.
 5. ⚠️ **Automatic Updates (Sparkle) & Custom Idle Animation (Lottie):** Üçüncü parti paket (`Sparkle`, `lottie-ios`) eklenmesi `AGENTS.md` gereği senin onayına bağlıdır.
 
 ---

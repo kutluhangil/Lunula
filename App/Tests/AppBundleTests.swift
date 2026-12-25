@@ -16,7 +16,10 @@ import Testing
     @Test func everyUsageDescriptionIsPresent() {
         for key in [
             "NSAppleEventsUsageDescription", "NSCalendarsFullAccessUsageDescription",
-            "NSLocationUsageDescription", "NSLocationWhenInUseUsageDescription",
+            "NSRemindersFullAccessUsageDescription", "NSCameraUsageDescription",
+            "NSMicrophoneUsageDescription", "NSSpeechRecognitionUsageDescription",
+            "NSAudioCaptureUsageDescription", "NSLocationUsageDescription",
+            "NSLocationWhenInUseUsageDescription",
         ] {
             #expect((Bundle.main.object(forInfoDictionaryKey: key) as? String)?.isEmpty == false, "\(key)")
         }

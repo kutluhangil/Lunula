@@ -10,3 +10,13 @@ func settle(_ iterations: Int = 10) async {
         try? await Task.sleep(for: .milliseconds(5))
     }
 }
+
+/// Polls a main-actor predicate until it becomes true or `timeout` elapses, avoiding fixed-window flakes under load.
+@MainActor
+func waitUntil(timeout: Duration = .seconds(3), _ condition: () -> Bool) async {
+    let deadline = ContinuousClock.now + timeout
+    while !condition(), ContinuousClock.now < deadline {
+        await Task.yield()
+        try? await Task.sleep(for: .milliseconds(5))
+    }
+}

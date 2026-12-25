@@ -8,7 +8,7 @@
 | 2 | **Sparkle güncellemeleri** (yalnızca doğrudan dağıtım) | GitHub kullanıcıları için güncelleme | Sparkle 2.10+; sandbox için `SUEnableInstallerLauncherService`, `-spks`/`-spki` mach-lookup istisnası; MAS hedefinde bağlanmaz |
 | 3 | **AI ajan etkinlikleri paketi** (`[x]` tamamlandı) | URL şeması hazır; geliştirici kitlesi için en yüksek değer | `examples/hooks/claude-code-lunula.sh`, `codex-lunula.sh` + Ayarlar › Etkinlikler kopyala/test et eklendi |
 | 4 | **Teleprompter** (`[x]` tamamlandı) | Rakiplerde sık istenen, sandbox'ta sorunsuz | `TeleprompterPopover` eklendi |
-| 5 | **Gerçek ses görselleştirici** (Core Audio process tap) | Şimdi Çalıyor'u canlandırır | `NSAudioCaptureUsageDescription` + "Sistem Sesi Kaydı" izni; izin reddi sessizce boş veri döner; CPU maliyeti ölçülmeli (yalnızca ada açıkken çalıştır) |
+| 5 | **Gerçek ses görselleştirici** (`[x]` tamamlandı) | Şimdi Çalıyor'u canlandırır | `AudioSpectrumService` (`CATapDescription` + `vDSP` 8 bant) ve `AudioSpectrumBarsView` v2 Faz 5'te eklendi; izin reddi sessizce ritmik moda düşer |
 | 6 | **Odak (Focus) durumu** | v1'den çıkarıldı | `INFocusStatusCenter` Communication Notifications yetkisi + App Review riski → spike; alternatif: Kestirmeler otomasyonuyla `lunula://` URL'si (kullanıcı kendi Odak otomasyonunu kurar) |
 | 7 | **Tarayıcı medyası** (`[x]` köprü + Manifest V3 eklentisi tamamlandı) | Evrensel Now Playing'in MAS'a uygun yolu | `lunula://media/update` + `MediaSourceID.browser` + `extensions/browser-media/` (Chrome/Brave/Arc + Safari converter) |
 | 8 | **WeatherKit sağlayıcısı** | Apple verisi ve atfı | Yalnızca App Store dağıtımında (Developer ID'de yok); `com.apple.developer.weatherkit`; aylık 500 bin çağrı |

@@ -285,16 +285,19 @@ final class CompositionRoot {
 
     func handleIncomingAgentApproval(_ req: AgentApprovalRequest) {
         feedback.play(.alignment)
-        broadcast(
-            .alertRaised(
-                TransientAlert(
-                    id: UUID(), kind: .custom,
-                    detail: .text(
-                        title: req.agentName,
-                        subtitle: req.commandSummary,
-                        symbol: "checkmark.shield.fill"),
-                    tint: .orange, duration: 4.0, priority: .critical)))
-        activeIsland()?.store.send(.toggleRequested)
+        let activeID = activeIsland()?.screen.id
+        for (id, island) in islands where id != activeID {
+            island.store.send(
+                .alertRaised(
+                    TransientAlert(
+                        id: UUID(), kind: .custom,
+                        detail: .text(
+                            title: req.agentName,
+                            subtitle: req.commandSummary,
+                            symbol: "checkmark.shield.fill"),
+                        tint: .orange, duration: 4.0, priority: .critical)))
+        }
+        activeIsland()?.store.send(.expandRequested(nil))
     }
 
     // MARK: - Windows & Droplet Physics

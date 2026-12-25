@@ -12,7 +12,7 @@ Lunula is a premium macOS notch "island" app (formerly the working name "Nimbo";
 
 All planning documents are in Turkish; code, identifiers, comments and commit messages are in English.
 
-**Status gate:** the user approved the plan on 2026-10-28 and chose **subagent-driven** execution, with the product name **Lunula**. Implementation starts at T0.1 once the planning PR is merged into `main`. Progress is tracked **only** by the checkboxes in the master plan's task list.
+**Status gate:** v1 (T0.1–T9.4), v2, v2.5, v2.6 and v3.0 code phases are shipped on `main`. Remaining open items are hardware QA (`T9.5–T9.6`) and Developer ID release (`T9.7`) in `docs/superpowers/plans/2026-10-28-v1-plan.md` and `docs/qa/kutluhan-icin-yapilacaklar.md`. Progress is tracked by the checkboxes in the plan files.
 
 ## Talking to the user
 

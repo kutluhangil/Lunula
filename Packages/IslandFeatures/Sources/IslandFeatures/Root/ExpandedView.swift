@@ -219,7 +219,7 @@ struct ExpandedView: View {
                 material: quickTools.surfaceMaterial()
             )
         case .dictate:
-            DictationPopoverView()
+            DictationPopoverView(onOpenAI: { activePopover = .ai })
         case .translate:
             TranslationPopoverView()
         }

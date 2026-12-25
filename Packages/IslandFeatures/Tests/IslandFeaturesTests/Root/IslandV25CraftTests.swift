@@ -407,4 +407,53 @@ import Testing
         let image = try #require(ImageRenderer(content: view).cgImage)
         #expect(PixelProbe.hasOpaqueContent(image))
     }
+
+    @Test func v3ApprovalBannerAndScrollableToolsGridRender() throws {
+        let now = Date(timeIntervalSinceReferenceDate: 500_000)
+        let approval = AgentApprovalRequest(
+            id: "req-1",
+            agentName: "Claude Code",
+            commandSummary: "rm -rf build && swift test",
+            requestedAt: now
+        )
+        let tools = QuickToolsActions(
+            pendingApprovals: { [approval] },
+            enabledQuickTools: { QuickToolID.defaultOrder },
+            surfaceMaterial: { .liquidGlass }
+        )
+        var state = IslandState()
+        state.phase = .expanded(.tools)
+        let home = HomeInputs(
+            pendingPermission: nil,
+            hasNowPlaying: false,
+            hasImminentMeeting: false,
+            hasRunningTimer: false,
+            hasWeather: false,
+            hasUpcomingEvent: false,
+            calendarAccessUndetermined: false
+        )
+        let surface = IslandSurface(
+            state: state,
+            notch: IslandRootView.previewNotch,
+            home: home,
+            now: now,
+            send: { _ in },
+            openSettings: {}
+        )
+        .environment(\.quickTools, tools)
+        .frame(width: 760, height: 300)
+
+        let image = try #require(ImageRenderer(content: surface).cgImage)
+        #expect(PixelProbe.hasOpaqueContent(image))
+
+        let banner = AgentApprovalBannerView(
+            request: approval,
+            extraPendingCount: 2,
+            onApprove: {},
+            onDeny: {}
+        )
+        .frame(width: 480)
+        .background(Palette.obsidian)
+        #expect(ImageRenderer(content: banner).cgImage != nil)
+    }
 }

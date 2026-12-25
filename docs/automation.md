@@ -1,6 +1,6 @@
 # Lunula otomasyonu
 
-Lunula'ya terminalden, betiklerden, Kestirmeler'den ve AI ajan kancalarından **ağ izni olmadan** etkinlik gösterebilirsin. İki yol var: `lunula://` URL'leri ve App Intents (Kestirmeler).
+Lunula'ya terminalden, betiklerden, Kestirmeler'den ve AI ajan kancalarından canlı etkinlik gönderebilirsin. Temel `lunula://` URL'leri ve App Intents (Kestirmeler) **hiç ağ bağlantısı kullanmaz**; isteğe bağlı etkileşimli ajan onay köprüsü ise yalnız yerel `127.0.0.1` loopback adresinde (Bearer belirteçli) çalışır.
 
 ## Sınırlar
 
