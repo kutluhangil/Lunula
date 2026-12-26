@@ -86,11 +86,23 @@ final class CompositionRoot {
         title: String(localized: "shelf.basket.title"),
         subtitle: String(localized: "shelf.basket.subtitle"),
         airDropLabel: String(localized: "shelf.airdrop"),
+        removeBackgroundLabel: String(localized: "shelf.basket.removeBg"),
+        compressLabel: String(localized: "shelf.basket.compress"),
+        ocrLabel: String(localized: "shelf.basket.ocr"),
         onDropURLs: { [unowned self] urls in
             shelfActions.add(urls)
         },
         onAirDropURLs: { urls in
             NSSharingService(named: .sendViaAirDrop)?.perform(withItems: urls)
+        },
+        onRemoveBackgroundURLs: { [unowned self] urls in
+            transformDroppedURLsRemoveBackground(urls)
+        },
+        onCompressURLs: { [unowned self] urls in
+            transformDroppedURLsCompress(urls)
+        },
+        onOCRURLs: { [unowned self] urls in
+            transformDroppedURLsOCR(urls)
         })
     lazy var downloads = DownloadsWatcher()
     lazy var deviceUsage = DeviceUsageMonitor(reader: SystemDeviceUsageReader())

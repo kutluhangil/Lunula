@@ -4,14 +4,27 @@ import IslandDesign
 import QuartzCore
 import SwiftUI
 
+enum BasketDropZone: Equatable, Sendable {
+    case shelf
+    case airDrop
+    case removeBackground
+    case compress
+    case ocr
+}
+
 /// Non-activating floating drop basket that appears near the cursor's nearest screen edge during a file drag,
-/// saving users on large external monitors from dragging files all the way up to the top bezel.
+/// providing direct drop-to-transform pockets (Shelf, AirDrop, Remove BG, Compress, and OCR) without dragging
+/// all the way up to the top bezel.
 @MainActor final class FloatingShelfBasketController {
-    static let panelSize = CGSize(width: 164, height: 116)
-    fileprivate static let airDropZoneHeight: CGFloat = 38
+    nonisolated static let panelSize = CGSize(width: 196, height: 176)
+    fileprivate nonisolated static let bottomRowHeight: CGFloat = 40
+    fileprivate nonisolated static let actionGridHeight: CGFloat = 78
 
     private let onDropURLs: @MainActor ([URL]) -> Void
     private let onAirDropURLs: @MainActor ([URL]) -> Void
+    private let onRemoveBackgroundURLs: @MainActor ([URL]) -> Void
+    private let onCompressURLs: @MainActor ([URL]) -> Void
+    private let onOCRURLs: @MainActor ([URL]) -> Void
     private let model: BasketViewModel
     private var panel: FloatingBasketPanel?
     private var activeScreenID: UInt32?
@@ -36,12 +49,27 @@ import SwiftUI
         title: String = "Drop to Shelf",
         subtitle: String = "Release files here",
         airDropLabel: String = "AirDrop",
+        removeBackgroundLabel: String = "Remove BG",
+        compressLabel: String = "Compress",
+        ocrLabel: String = "OCR",
         onDropURLs: @escaping @MainActor ([URL]) -> Void,
-        onAirDropURLs: @escaping @MainActor ([URL]) -> Void
+        onAirDropURLs: @escaping @MainActor ([URL]) -> Void,
+        onRemoveBackgroundURLs: @escaping @MainActor ([URL]) -> Void = { _ in },
+        onCompressURLs: @escaping @MainActor ([URL]) -> Void = { _ in },
+        onOCRURLs: @escaping @MainActor ([URL]) -> Void = { _ in }
     ) {
         self.onDropURLs = onDropURLs
         self.onAirDropURLs = onAirDropURLs
-        self.model = BasketViewModel(title: title, subtitle: subtitle, airDropLabel: airDropLabel)
+        self.onRemoveBackgroundURLs = onRemoveBackgroundURLs
+        self.onCompressURLs = onCompressURLs
+        self.onOCRURLs = onOCRURLs
+        self.model = BasketViewModel(
+            title: title,
+            subtitle: subtitle,
+            airDropLabel: airDropLabel,
+            removeBackgroundLabel: removeBackgroundLabel,
+            compressLabel: compressLabel,
+            ocrLabel: ocrLabel)
     }
 
     func update(
@@ -117,6 +145,18 @@ import SwiftUI
         return CGRect(x: x, y: y, width: panelSize.width, height: panelSize.height)
     }
 
+    /// Maps an AppKit bottom-left-origin local point inside the basket to its drop recipe pocket.
+    nonisolated static func zone(forLocalPoint point: CGPoint, in size: CGSize = panelSize) -> BasketDropZone {
+        if point.y > actionGridHeight {
+            return .shelf
+        }
+        let isLeft = point.x < size.width / 2
+        if point.y > bottomRowHeight {
+            return isLeft ? .airDrop : .removeBackground
+        }
+        return isLeft ? .compress : .ocr
+    }
+
     private func ensurePanel() -> FloatingBasketPanel {
         if let existing = panel { return existing }
         let rect = NSRect(origin: .zero, size: Self.panelSize)
@@ -141,6 +181,12 @@ import SwiftUI
                 self.onDropURLs(urls)
             case .airDrop:
                 self.onAirDropURLs(urls)
+            case .removeBackground:
+                self.onRemoveBackgroundURLs(urls)
+            case .compress:
+                self.onCompressURLs(urls)
+            case .ocr:
+                self.onOCRURLs(urls)
             }
         }
 
@@ -152,15 +198,13 @@ import SwiftUI
     }
 }
 
-private enum BasketDropZone: Equatable {
-    case shelf
-    case airDrop
-}
-
 @MainActor @Observable private final class BasketViewModel {
     var title: String
     var subtitle: String
     var airDropLabel: String
+    var removeBackgroundLabel: String
+    var compressLabel: String
+    var ocrLabel: String
     var hoveredZone: BasketDropZone?
     var surfaceMaterial: IslandSurfaceMaterial
     var shelfItemCount: Int
@@ -169,12 +213,18 @@ private enum BasketDropZone: Equatable {
         title: String,
         subtitle: String,
         airDropLabel: String,
+        removeBackgroundLabel: String,
+        compressLabel: String,
+        ocrLabel: String,
         surfaceMaterial: IslandSurfaceMaterial = .obsidian,
         shelfItemCount: Int = 0
     ) {
         self.title = title
         self.subtitle = subtitle
         self.airDropLabel = airDropLabel
+        self.removeBackgroundLabel = removeBackgroundLabel
+        self.compressLabel = compressLabel
+        self.ocrLabel = ocrLabel
         self.surfaceMaterial = surfaceMaterial
         self.shelfItemCount = shelfItemCount
     }
@@ -257,7 +307,7 @@ private final class BasketDropDestinationView: NSView {
 
     private func zone(for sender: NSDraggingInfo) -> BasketDropZone {
         let local = convert(sender.draggingLocation, from: nil)
-        return local.y <= FloatingShelfBasketController.airDropZoneHeight ? .airDrop : .shelf
+        return FloatingShelfBasketController.zone(forLocalPoint: local, in: bounds.size)
     }
 }
 
@@ -291,19 +341,28 @@ private struct FloatingShelfBasketView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            HStack(spacing: 5) {
-                Image(systemName: "dot.radiowaves.left.and.right")
-                    .font(.system(size: 11, weight: .semibold))
-                Text(model.airDropLabel)
-                    .font(TypeToken.caption.font)
-                    .lineLimit(1)
+            VStack(spacing: 5) {
+                HStack(spacing: 5) {
+                    pocketTile(
+                        zone: .airDrop,
+                        symbol: "dot.radiowaves.left.and.right",
+                        label: model.airDropLabel)
+                    pocketTile(
+                        zone: .removeBackground,
+                        symbol: "person.and.background.dotted",
+                        label: model.removeBackgroundLabel)
+                }
+                HStack(spacing: 5) {
+                    pocketTile(
+                        zone: .compress,
+                        symbol: "arrow.down.right.and.arrow.up.left",
+                        label: model.compressLabel)
+                    pocketTile(
+                        zone: .ocr,
+                        symbol: "text.viewfinder",
+                        label: model.ocrLabel)
+                }
             }
-            .foregroundStyle(model.hoveredZone == .airDrop ? Palette.amberGold : Palette.textSecondary)
-            .frame(maxWidth: .infinity)
-            .frame(height: 28)
-            .background(
-                model.hoveredZone == .airDrop ? Palette.amberGold.opacity(0.18) : Palette.inkRaised,
-                in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         .padding(8)
         .frame(
@@ -350,5 +409,23 @@ private struct FloatingShelfBasketView: View {
                     .padding(8)
             }
         }
+    }
+
+    private func pocketTile(zone: BasketDropZone, symbol: String, label: String) -> some View {
+        let active = model.hoveredZone == zone
+        return HStack(spacing: 4) {
+            Image(systemName: symbol)
+                .font(.system(size: 11, weight: .semibold))
+            Text(label)
+                .font(TypeToken.caption.font)
+                .lineLimit(1)
+        }
+        .foregroundStyle(active ? Palette.amberGold : Palette.textSecondary)
+        .padding(.horizontal, 5)
+        .frame(maxWidth: .infinity)
+        .frame(height: 30)
+        .background(
+            active ? Palette.amberGold.opacity(0.20) : Palette.inkRaised,
+            in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }

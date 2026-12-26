@@ -315,6 +315,96 @@ extension CompositionRoot {
         }
     }
 
+    func transformDroppedURLsRemoveBackground(_ urls: [URL]) {
+        guard !urls.isEmpty else { return }
+        let outDir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("ShelfConverted")
+        Task.detached(priority: .userInitiated) { [weak self] in
+            var outputs: [URL] = []
+            var firstError: Error?
+            for url in urls {
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                do {
+                    outputs.append(try ShelfConverter.removeBackground(at: url, in: outDir))
+                } catch {
+                    if firstError == nil { firstError = error }
+                }
+            }
+            let finalOutputs = outputs
+            let finalError = firstError
+            await MainActor.run {
+                if !finalOutputs.isEmpty {
+                    try? self?.shelf.add(finalOutputs)
+                    self?.feedback.play(.levelChange)
+                } else if let finalError {
+                    self?.notifyShelfActionFailure(action: "basketRemoveBackground", error: finalError)
+                }
+            }
+        }
+    }
+
+    func transformDroppedURLsCompress(_ urls: [URL]) {
+        guard !urls.isEmpty else { return }
+        let outDir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("ShelfConverted")
+        let videoExts: Set<String> = ["mp4", "mov", "m4v"]
+        Task.detached(priority: .userInitiated) { [weak self] in
+            var outputs: [URL] = []
+            var firstError: Error?
+            for url in urls {
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                do {
+                    if videoExts.contains(url.pathExtension.lowercased()) {
+                        outputs.append(try await ShelfConverter.compressVideo(at: url, in: outDir))
+                    } else {
+                        outputs.append(try ShelfConverter.compressImage(at: url, in: outDir))
+                    }
+                } catch {
+                    if firstError == nil { firstError = error }
+                }
+            }
+            let finalOutputs = outputs
+            let finalError = firstError
+            await MainActor.run {
+                if !finalOutputs.isEmpty {
+                    try? self?.shelf.add(finalOutputs)
+                    self?.feedback.play(.levelChange)
+                } else if let finalError {
+                    self?.notifyShelfActionFailure(action: "basketCompress", error: finalError)
+                }
+            }
+        }
+    }
+
+    func transformDroppedURLsOCR(_ urls: [URL]) {
+        guard let first = urls.first else { return }
+        Task.detached(priority: .userInitiated) { [weak self] in
+            let scoped = first.startAccessingSecurityScopedResource()
+            defer { if scoped { first.stopAccessingSecurityScopedResource() } }
+            do {
+                let text = try ShelfConverter.extractText(from: first)
+                await MainActor.run {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(text, forType: .string)
+                    self?.feedback.play(.alignment)
+                    self?.broadcast(
+                        .alertRaised(
+                            TransientAlert(
+                                id: UUID(), kind: .custom,
+                                detail: .text(
+                                    title: String(localized: "alert.ocrCopied"),
+                                    subtitle: String(text.prefix(42)),
+                                    symbol: "text.viewfinder"),
+                                tint: .neutral, duration: 2.2, priority: .normal)))
+                }
+            } catch {
+                await MainActor.run { self?.notifyShelfActionFailure(action: "basketOCR", error: error) }
+            }
+        }
+    }
+
     private func notifyShelfActionFailure(action: String, error: Error) {
         logger.error("shelf \(action, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
         broadcast(
