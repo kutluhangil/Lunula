@@ -62,4 +62,31 @@ import Testing
             headers: ["host": "rebind.evil.example:54321"], body: Data())
         #expect(!AgentBridgeHTTPParser.isLoopbackHostAndNoOrigin(evilHost))
     }
+
+    @Test func parsesMCPJSONRPCRequestAndExposesSixTools() throws {
+        let body =
+            #"{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"lunula_start_timer","arguments":{"minutes":25,"label":"Deep Work"}}}"#
+        let req = MCPProtocol.parseRequest(Data(body.utf8))
+        #expect(req != nil)
+        #expect(req?.id == .int(7))
+        #expect(req?.method == "tools/call")
+        #expect(req?.params["name"]?.stringValue == "lunula_start_timer")
+        #expect(req?.params["arguments"]?.objectValue?["minutes"]?.doubleValue == 25)
+
+        #expect(MCPProtocol.tools.count == 6)
+        let names = Set(MCPProtocol.tools.map(\.name))
+        #expect(names.contains("lunula_show_status"))
+        #expect(names.contains("lunula_end_status"))
+        #expect(names.contains("lunula_request_approval"))
+        #expect(names.contains("lunula_start_timer"))
+        #expect(names.contains("lunula_stage_file"))
+        #expect(names.contains("lunula_get_clipboard_context"))
+
+        let encoded = MCPProtocol.resultResponse(id: .int(7), result: MCPProtocol.initializeResult())
+        let decoded = try JSONDecoder().decode(MCPJSONValue.self, from: encoded)
+        #expect(decoded.objectValue?["jsonrpc"]?.stringValue == "2.0")
+        #expect(decoded.objectValue?["id"]?.intValue == 7)
+        #expect(
+            decoded.objectValue?["result"]?.objectValue?["serverInfo"]?.objectValue?["name"]?.stringValue == "lunula")
+    }
 }

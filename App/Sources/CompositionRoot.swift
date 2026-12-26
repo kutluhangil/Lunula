@@ -291,12 +291,37 @@ final class CompositionRoot {
         agentBridge.onActivityCommand = { [weak self] request in
             self?.custom.show(request)
         }
+        agentBridge.onActivityEnd = { [weak self] id in
+            self?.custom.end(id: id)
+        }
         agentBridge.onUsageUpdate = { [weak self] provider, tokens, cost, limit in
             self?.aiUsageStore.update(
                 provider: provider, tokensUsed: tokens, costUSD: cost, windowLimitPercent: limit)
         }
         agentBridge.onBrowserMediaUpdate = { [weak self] update in
             self?.nowPlaying.updateBrowserMedia(update)
+        }
+        agentBridge.onStartTimer = { [weak self] minutes, label in
+            self?.timer.start(minutes: minutes, label: label)
+        }
+        agentBridge.onStageFile = { [weak self] url in
+            guard let self else { return false }
+            do {
+                try shelf.add([url])
+                feedback.play(.levelChange)
+                return true
+            } catch {
+                logger.error("mcp stage file failed: \(error.localizedDescription, privacy: .public)")
+                return false
+            }
+        }
+        agentBridge.onGetClipboardContext = { [weak self] limit in
+            guard let self else { return [] }
+            pasteboardMonitor.checkNow()
+            return clipboardStore.entries
+                .filter { $0.kind == .text }
+                .prefix(limit)
+                .map { String($0.text.prefix(400)) }
         }
         nowPlaying.onBrowserCommand = { [weak self] command in
             guard let self else { return }

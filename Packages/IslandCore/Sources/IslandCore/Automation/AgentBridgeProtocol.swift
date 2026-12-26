@@ -212,3 +212,277 @@ public enum AgentBridgeHTTPParser {
         return out
     }
 }
+
+/// Pure-Foundation Sendable JSON value used by the built-in Lunula MCP JSON-RPC 2.0 endpoint (Linux-testable).
+public enum MCPJSONValue: Equatable, Sendable, Codable {
+    case string(String)
+    case int(Int)
+    case double(Double)
+    case bool(Bool)
+    case array([MCPJSONValue])
+    case object([String: MCPJSONValue])
+    case null
+
+    public var stringValue: String? {
+        if case .string(let s) = self { return s }
+        return nil
+    }
+
+    public var intValue: Int? {
+        switch self {
+        case .int(let i): i
+        case .double(let d) where d.isFinite: Int(d)
+        default: nil
+        }
+    }
+
+    public var doubleValue: Double? {
+        switch self {
+        case .double(let d): d
+        case .int(let i): Double(i)
+        default: nil
+        }
+    }
+
+    public var arrayValue: [MCPJSONValue]? {
+        if case .array(let a) = self { return a }
+        return nil
+    }
+
+    public var objectValue: [String: MCPJSONValue]? {
+        if case .object(let o) = self { return o }
+        return nil
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if container.decodeNil() {
+            self = .null
+        } else if let b = try? container.decode(Bool.self) {
+            self = .bool(b)
+        } else if let i = try? container.decode(Int.self) {
+            self = .int(i)
+        } else if let d = try? container.decode(Double.self) {
+            self = .double(d)
+        } else if let s = try? container.decode(String.self) {
+            self = .string(s)
+        } else if let a = try? container.decode([MCPJSONValue].self) {
+            self = .array(a)
+        } else if let o = try? container.decode([String: MCPJSONValue].self) {
+            self = .object(o)
+        } else {
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Unsupported JSON value")
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        switch self {
+        case .string(let s): try container.encode(s)
+        case .int(let i): try container.encode(i)
+        case .double(let d): try container.encode(d)
+        case .bool(let b): try container.encode(b)
+        case .array(let a): try container.encode(a)
+        case .object(let o): try container.encode(o)
+        case .null: try container.encodeNil()
+        }
+    }
+}
+
+public struct MCPRequest: Equatable, Sendable {
+    public var jsonrpc: String
+    public var id: MCPJSONValue?
+    public var method: String
+    public var params: [String: MCPJSONValue]
+
+    public init(jsonrpc: String = "2.0", id: MCPJSONValue? = nil, method: String, params: [String: MCPJSONValue] = [:])
+    {
+        self.jsonrpc = jsonrpc
+        self.id = id
+        self.method = method
+        self.params = params
+    }
+}
+
+public struct MCPToolDefinition: Equatable, Sendable {
+    public var name: String
+    public var description: String
+    public var inputSchema: MCPJSONValue
+
+    public init(name: String, description: String, inputSchema: MCPJSONValue) {
+        self.name = name
+        self.description = description
+        self.inputSchema = inputSchema
+    }
+
+    public var jsonValue: MCPJSONValue {
+        .object([
+            "name": .string(name),
+            "description": .string(description),
+            "inputSchema": inputSchema,
+        ])
+    }
+}
+
+/// Pure-Foundation Model Context Protocol (JSON-RPC 2.0) parser and response builder for `POST /mcp`.
+public enum MCPProtocol {
+    public static let protocolVersion = "2024-11-05"
+    public static let serverName = "lunula"
+    public static let serverVersion = "4.0.0"
+
+    public static let tools: [MCPToolDefinition] = [
+        MCPToolDefinition(
+            name: "lunula_show_status",
+            description: "Show or update a live status activity pill inside the Lunula notch island.",
+            inputSchema: .object([
+                "type": .string("object"),
+                "properties": .object([
+                    "id": .object(["type": .string("string"), "description": .string("Stable activity identifier")]),
+                    "title": .object(["type": .string("string"), "description": .string("Primary status title")]),
+                    "subtitle": .object(["type": .string("string")]),
+                    "symbol": .object(["type": .string("string"), "description": .string("SF Symbol name")]),
+                    "accentHex": .object(["type": .string("string"), "description": .string("6-digit hex color")]),
+                    "progress": .object(["type": .string("number"), "description": .string("0.0 to 1.0")]),
+                    "duration": .object(["type": .string("number"), "description": .string("Auto-dismiss seconds")]),
+                    "badge": .object(["type": .string("string"), "description": .string("Short metric badge")]),
+                    "sparkline": .object([
+                        "type": .string("array"),
+                        "items": .object(["type": .string("number")]),
+                    ]),
+                ]),
+                "required": .array([.string("id"), .string("title")]),
+            ])
+        ),
+        MCPToolDefinition(
+            name: "lunula_end_status",
+            description: "Dismiss an active status activity from the Lunula notch island.",
+            inputSchema: .object([
+                "type": .string("object"),
+                "properties": .object([
+                    "id": .object(["type": .string("string"), "description": .string("Activity identifier to end")])
+                ]),
+                "required": .array([.string("id")]),
+            ])
+        ),
+        MCPToolDefinition(
+            name: "lunula_request_approval",
+            description:
+                "Ask the user for interactive Allow/Deny approval directly in the macOS notch island and wait for the decision.",
+            inputSchema: .object([
+                "type": .string("object"),
+                "properties": .object([
+                    "id": .object(["type": .string("string")]),
+                    "agent": .object(["type": .string("string"), "description": .string("Caller agent name")]),
+                    "tool": .object(["type": .string("string"), "description": .string("Tool name")]),
+                    "command": .object(["type": .string("string"), "description": .string("Action summary to approve")]
+                    ),
+                    "timeoutSeconds": .object(["type": .string("integer"), "description": .string("5 to 180 seconds")]),
+                ]),
+                "required": .array([.string("agent"), .string("command")]),
+            ])
+        ),
+        MCPToolDefinition(
+            name: "lunula_start_timer",
+            description: "Start a countdown timer in the Lunula notch island.",
+            inputSchema: .object([
+                "type": .string("object"),
+                "properties": .object([
+                    "minutes": .object(["type": .string("number"), "description": .string("1 to 600 minutes")]),
+                    "label": .object(["type": .string("string")]),
+                ]),
+                "required": .array([.string("minutes")]),
+            ])
+        ),
+        MCPToolDefinition(
+            name: "lunula_stage_file",
+            description: "Add an existing local file path to the Lunula Shelf for quick drag-and-drop or sharing.",
+            inputSchema: .object([
+                "type": .string("object"),
+                "properties": .object([
+                    "path": .object(["type": .string("string"), "description": .string("Absolute local file path")])
+                ]),
+                "required": .array([.string("path")]),
+            ])
+        ),
+        MCPToolDefinition(
+            name: "lunula_get_clipboard_context",
+            description:
+                "Read recent privacy-filtered text entries from Lunula's local clipboard history (password managers excluded).",
+            inputSchema: .object([
+                "type": .string("object"),
+                "properties": .object([
+                    "limit": .object(["type": .string("integer"), "description": .string("1 to 10 entries, default 5")])
+                ]),
+            ])
+        ),
+    ]
+
+    public static func parseRequest(_ data: Data) -> MCPRequest? {
+        guard let root = try? JSONDecoder().decode(MCPJSONValue.self, from: data),
+            let obj = root.objectValue,
+            let method = obj["method"]?.stringValue,
+            !method.isEmpty
+        else { return nil }
+        let jsonrpc = obj["jsonrpc"]?.stringValue ?? "2.0"
+        guard jsonrpc == "2.0" else { return nil }
+        let params = obj["params"]?.objectValue ?? [:]
+        return MCPRequest(jsonrpc: jsonrpc, id: obj["id"], method: method, params: params)
+    }
+
+    public static func initializeResult() -> MCPJSONValue {
+        .object([
+            "protocolVersion": .string(protocolVersion),
+            "capabilities": .object([
+                "tools": .object(["listChanged": .bool(false)])
+            ]),
+            "serverInfo": .object([
+                "name": .string(serverName),
+                "version": .string(serverVersion),
+            ]),
+        ])
+    }
+
+    public static func toolsListResult() -> MCPJSONValue {
+        .object([
+            "tools": .array(tools.map(\.jsonValue))
+        ])
+    }
+
+    public static func toolTextResult(_ text: String, isError: Bool = false) -> MCPJSONValue {
+        .object([
+            "content": .array([
+                .object([
+                    "type": .string("text"),
+                    "text": .string(text),
+                ])
+            ]),
+            "isError": .bool(isError),
+        ])
+    }
+
+    public static func resultResponse(id: MCPJSONValue?, result: MCPJSONValue) -> Data {
+        var payload: [String: MCPJSONValue] = [
+            "jsonrpc": .string("2.0"),
+            "result": result,
+        ]
+        if let id { payload["id"] = id }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return (try? encoder.encode(MCPJSONValue.object(payload))) ?? Data(#"{"jsonrpc":"2.0","result":{}}"#.utf8)
+    }
+
+    public static func errorResponse(id: MCPJSONValue?, code: Int, message: String) -> Data {
+        var payload: [String: MCPJSONValue] = [
+            "jsonrpc": .string("2.0"),
+            "error": .object([
+                "code": .int(code),
+                "message": .string(message),
+            ]),
+        ]
+        if let id { payload["id"] = id }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return (try? encoder.encode(MCPJSONValue.object(payload)))
+            ?? Data(#"{"jsonrpc":"2.0","error":{"code":-32603,"message":"Internal error"}}"#.utf8)
+    }
+}

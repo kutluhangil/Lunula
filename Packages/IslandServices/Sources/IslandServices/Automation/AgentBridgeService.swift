@@ -84,8 +84,12 @@ public enum AgentBridgeError: Error, Sendable {
     @ObservationIgnored public var onApprovalRequested: (@MainActor (AgentApprovalRequest) -> Void)?
     @ObservationIgnored public var onApprovalCancelled: (@MainActor (String) -> Void)?
     @ObservationIgnored public var onActivityCommand: (@MainActor (CustomActivityRequest) -> Void)?
+    @ObservationIgnored public var onActivityEnd: (@MainActor (String) -> Void)?
     @ObservationIgnored public var onUsageUpdate: (@MainActor (String, Int, Double, Int) -> Void)?
     @ObservationIgnored public var onBrowserMediaUpdate: (@MainActor (BrowserMediaUpdate?) -> Void)?
+    @ObservationIgnored public var onStartTimer: (@MainActor (Double, String?) -> Void)?
+    @ObservationIgnored public var onStageFile: (@MainActor (URL) -> Bool)?
+    @ObservationIgnored public var onGetClipboardContext: (@MainActor (Int) -> [String])?
 
     public private(set) var isRunning = false
     public private(set) var boundPort: UInt16?
@@ -324,67 +328,16 @@ public enum AgentBridgeError: Error, Sendable {
                     releaseSlot: releaseSlot)
                 return
             }
-            let summary =
-                payload.tool.map { "\($0): \(payload.command)" } ?? payload.command
-            let approvalReq = AgentApprovalRequest(
-                id: payload.id,
-                agentName: payload.agent,
-                commandSummary: String(summary.prefix(120)),
-                requestedAt: Date())
-
-            let waiter = SingleShotDecision()
-            waiters[payload.id]?.resolve(.timeout)
-            waiters[payload.id] = waiter
-
-            let approvalID = payload.id
-            connection.stateUpdateHandler = { [weak self] state in
-                switch state {
-                case .cancelled, .failed:
-                    releaseSlot()
-                    Task { @MainActor [weak self] in
-                        guard let self else { return }
-                        if let active = self.waiters.removeValue(forKey: approvalID) {
-                            active.resolve(.timeout)
-                            self.onApprovalCancelled?(approvalID)
-                        }
-                    }
-                default:
-                    break
-                }
-            }
-            // Start a passive read so EOF / client Ctrl+C surfaces promptly via receive completion.
-            connection.receive(minimumIncompleteLength: 1, maximumLength: 1) { [weak self] _, _, isComplete, error in
-                guard isComplete || error != nil else { return }
-                Task { @MainActor [weak self] in
-                    guard let self else { return }
-                    if let active = self.waiters.removeValue(forKey: approvalID) {
-                        active.resolve(.timeout)
-                        self.onApprovalCancelled?(approvalID)
-                    }
-                }
-            }
-
-            let timeoutSeconds = payload.effectiveTimeoutSeconds
-            let timeoutTask = Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .seconds(timeoutSeconds))
-                guard !Task.isCancelled else { return }
-                if let active = self?.waiters.removeValue(forKey: approvalID) {
-                    active.resolve(.timeout)
-                    self?.onApprovalCancelled?(approvalID)
-                }
-            }
-
-            let decision: AgentBridgeDecision = await withCheckedContinuation { continuation in
-                waiter.install(continuation)
-                onApprovalRequested?(approvalReq)
-            }
-            timeoutTask.cancel()
-
+            let decision = await awaitApprovalDecision(
+                payload: payload, on: connection, releaseSlot: releaseSlot)
             let responseBody =
                 (try? JSONEncoder().encode(AgentBridgeDecisionResponse(decision: decision)))
                 ?? Data(#"{"decision":"timeout"}"#.utf8)
             sendAndClose(
                 connection: connection, status: 200, reason: "OK", body: responseBody, releaseSlot: releaseSlot)
+
+        case ("POST", "/mcp"):
+            await handleMCP(request: request, on: connection, releaseSlot: releaseSlot)
 
         case ("POST", "/v1/activity"):
             guard let payload = try? JSONDecoder().decode(AgentActivityPayload.self, from: request.body),
@@ -471,6 +424,219 @@ public enum AgentBridgeError: Error, Sendable {
                 connection: connection, status: 404, reason: "Not Found",
                 body: Data(#"{"error":"not_found"}"#.utf8),
                 releaseSlot: releaseSlot)
+        }
+    }
+
+    private func awaitApprovalDecision(
+        payload: AgentApprovalPayload,
+        on connection: NWConnection,
+        releaseSlot: @escaping @Sendable () -> Void
+    ) async -> AgentBridgeDecision {
+        let summary =
+            payload.tool.map { "\($0): \(payload.command)" } ?? payload.command
+        let approvalReq = AgentApprovalRequest(
+            id: payload.id,
+            agentName: payload.agent,
+            commandSummary: String(summary.prefix(120)),
+            requestedAt: Date())
+
+        let waiter = SingleShotDecision()
+        waiters[payload.id]?.resolve(.timeout)
+        waiters[payload.id] = waiter
+
+        let approvalID = payload.id
+        connection.stateUpdateHandler = { [weak self] state in
+            switch state {
+            case .cancelled, .failed:
+                releaseSlot()
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    if let active = self.waiters.removeValue(forKey: approvalID) {
+                        active.resolve(.timeout)
+                        self.onApprovalCancelled?(approvalID)
+                    }
+                }
+            default:
+                break
+            }
+        }
+        // Start a passive read so EOF / client Ctrl+C surfaces promptly via receive completion.
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 1) { [weak self] _, _, isComplete, error in
+            guard isComplete || error != nil else { return }
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                if let active = self.waiters.removeValue(forKey: approvalID) {
+                    active.resolve(.timeout)
+                    self.onApprovalCancelled?(approvalID)
+                }
+            }
+        }
+
+        let timeoutSeconds = payload.effectiveTimeoutSeconds
+        let timeoutTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(timeoutSeconds))
+            guard !Task.isCancelled else { return }
+            if let active = self?.waiters.removeValue(forKey: approvalID) {
+                active.resolve(.timeout)
+                self?.onApprovalCancelled?(approvalID)
+            }
+        }
+
+        let decision: AgentBridgeDecision = await withCheckedContinuation { continuation in
+            waiter.install(continuation)
+            onApprovalRequested?(approvalReq)
+        }
+        timeoutTask.cancel()
+        return decision
+    }
+
+    private func handleMCP(
+        request: AgentBridgeHTTPRequest,
+        on connection: NWConnection,
+        releaseSlot: @escaping @Sendable () -> Void
+    ) async {
+        guard let mcp = MCPProtocol.parseRequest(request.body) else {
+            let body = MCPProtocol.errorResponse(id: nil, code: -32700, message: "Invalid JSON-RPC 2.0 request")
+            sendAndClose(
+                connection: connection, status: 400, reason: "Bad Request", body: body, releaseSlot: releaseSlot)
+            return
+        }
+
+        let responseBody: Data
+        switch mcp.method {
+        case "initialize":
+            responseBody = MCPProtocol.resultResponse(id: mcp.id, result: MCPProtocol.initializeResult())
+        case "notifications/initialized", "ping":
+            responseBody = MCPProtocol.resultResponse(id: mcp.id, result: .object([:]))
+        case "tools/list":
+            responseBody = MCPProtocol.resultResponse(id: mcp.id, result: MCPProtocol.toolsListResult())
+        case "tools/call":
+            guard let toolName = mcp.params["name"]?.stringValue, !toolName.isEmpty else {
+                responseBody = MCPProtocol.errorResponse(id: mcp.id, code: -32602, message: "Missing tool name")
+                break
+            }
+            let args = mcp.params["arguments"]?.objectValue ?? [:]
+            responseBody = await executeMCPTool(
+                name: toolName, args: args, id: mcp.id, on: connection, releaseSlot: releaseSlot)
+        default:
+            responseBody = MCPProtocol.errorResponse(
+                id: mcp.id, code: -32601, message: "Method not found: \(mcp.method)")
+        }
+
+        sendAndClose(
+            connection: connection, status: 200, reason: "OK", body: responseBody, releaseSlot: releaseSlot)
+    }
+
+    private func executeMCPTool(
+        name: String,
+        args: [String: MCPJSONValue],
+        id: MCPJSONValue?,
+        on connection: NWConnection,
+        releaseSlot: @escaping @Sendable () -> Void
+    ) async -> Data {
+        switch name {
+        case "lunula_show_status":
+            let activityID = args["id"]?.stringValue ?? ""
+            let title = args["title"]?.stringValue ?? ""
+            let sparkline = args["sparkline"]?.arrayValue?.compactMap(\.doubleValue)
+            switch CustomActivityRequest.make(
+                id: activityID,
+                title: title,
+                subtitle: args["subtitle"]?.stringValue,
+                symbol: args["symbol"]?.stringValue,
+                accentHex: args["accentHex"]?.stringValue,
+                progress: args["progress"]?.doubleValue,
+                duration: args["duration"]?.doubleValue,
+                badge: args["badge"]?.stringValue,
+                sparkline: sparkline)
+            {
+            case .success(let activity):
+                onActivityCommand?(activity)
+                return MCPProtocol.resultResponse(
+                    id: id, result: MCPProtocol.toolTextResult("Displayed status '\(activity.id)' in Lunula."))
+            case .failure(let err):
+                return MCPProtocol.resultResponse(
+                    id: id,
+                    result: MCPProtocol.toolTextResult("Invalid status arguments: \(err)", isError: true))
+            }
+
+        case "lunula_end_status":
+            guard let activityID = args["id"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines),
+                !activityID.isEmpty
+            else {
+                return MCPProtocol.resultResponse(
+                    id: id, result: MCPProtocol.toolTextResult("Missing required parameter: id", isError: true))
+            }
+            onActivityEnd?(activityID)
+            return MCPProtocol.resultResponse(
+                id: id, result: MCPProtocol.toolTextResult("Ended status '\(activityID)'."))
+
+        case "lunula_request_approval":
+            guard let agent = args["agent"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines),
+                !agent.isEmpty,
+                let command = args["command"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines),
+                !command.isEmpty
+            else {
+                return MCPProtocol.resultResponse(
+                    id: id,
+                    result: MCPProtocol.toolTextResult(
+                        "Missing required parameters: agent and command", isError: true))
+            }
+            let reqID = args["id"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 } ?? "mcp-\(UUID().uuidString)"
+            let payload = AgentApprovalPayload(
+                id: reqID,
+                agent: agent,
+                tool: args["tool"]?.stringValue,
+                command: command,
+                timeoutSeconds: args["timeoutSeconds"]?.intValue)
+            let decision = await awaitApprovalDecision(
+                payload: payload, on: connection, releaseSlot: releaseSlot)
+            return MCPProtocol.resultResponse(
+                id: id, result: MCPProtocol.toolTextResult(decision.rawValue))
+
+        case "lunula_start_timer":
+            guard let minutes = args["minutes"]?.doubleValue,
+                CustomActivityLimits.timerMinutes.contains(minutes)
+            else {
+                return MCPProtocol.resultResponse(
+                    id: id,
+                    result: MCPProtocol.toolTextResult("minutes must be between 1 and 600", isError: true))
+            }
+            let label = args["label"]?.stringValue.flatMap { $0.isEmpty ? nil : String($0.prefix(60)) }
+            onStartTimer?(minutes, label)
+            return MCPProtocol.resultResponse(
+                id: id, result: MCPProtocol.toolTextResult("Started \(Int(minutes))m timer in Lunula."))
+
+        case "lunula_stage_file":
+            guard let rawPath = args["path"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines),
+                rawPath.hasPrefix("/"),
+                FileManager.default.fileExists(atPath: rawPath)
+            else {
+                return MCPProtocol.resultResponse(
+                    id: id,
+                    result: MCPProtocol.toolTextResult(
+                        "File does not exist or path is not absolute", isError: true))
+            }
+            let url = URL(fileURLWithPath: rawPath)
+            let staged = onStageFile?(url) ?? false
+            if staged {
+                return MCPProtocol.resultResponse(
+                    id: id, result: MCPProtocol.toolTextResult("Staged \(url.lastPathComponent) to Lunula Shelf."))
+            }
+            return MCPProtocol.resultResponse(
+                id: id, result: MCPProtocol.toolTextResult("Could not stage file to Shelf.", isError: true))
+
+        case "lunula_get_clipboard_context":
+            let requested = args["limit"]?.intValue ?? 5
+            let limit = min(max(requested, 1), 10)
+            let entries = onGetClipboardContext?(limit) ?? []
+            let encoded =
+                (try? String(data: JSONEncoder().encode(entries), encoding: .utf8)) ?? "[]"
+            return MCPProtocol.resultResponse(
+                id: id, result: MCPProtocol.toolTextResult(encoded))
+
+        default:
+            return MCPProtocol.errorResponse(id: id, code: -32602, message: "Unknown tool: \(name)")
         }
     }
 
