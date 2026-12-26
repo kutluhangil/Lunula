@@ -36,6 +36,74 @@
         }
       }
     },
+    "Start Pomodoro in ${applicationName}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Pomodoro in ${applicationName}"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} ile Pomodoro başlat"
+          }
+        }
+      }
+    },
+    "Switch workspace profile in ${applicationName}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch workspace profile in ${applicationName}"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} çalışma profilini değiştir"
+          }
+        }
+      }
+    },
+    "Toggle Keep Awake in ${applicationName}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toggle Keep Awake in ${applicationName}"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} uyanık tutmayı aç/kapat"
+          }
+        }
+      }
+    },
+    "Toggle microphone in ${applicationName}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toggle microphone in ${applicationName}"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "${applicationName} mikrofonu sessize al"
+          }
+        }
+      }
+    },
     "Toggle ${applicationName}": {
       "extractionState": "manual",
       "localizations": {

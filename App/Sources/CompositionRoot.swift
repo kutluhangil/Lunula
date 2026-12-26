@@ -76,6 +76,7 @@ final class CompositionRoot {
     lazy var keyboardLock = KeyboardLockController()
     lazy var lyrics = LyricsService()
     lazy var quickAI = QuickAIService()
+    lazy var totp = TOTPService()
     lazy var audioSpectrum = AudioSpectrumService(time: time)
     lazy var ambientAudio = AmbientAudioService()
     lazy var cameraMirror = CameraMirrorService()
@@ -193,9 +194,27 @@ final class CompositionRoot {
         // Main-actor classes are Sendable; the dependency autoclosures capture the instances, not `self`.
         let (custom, timer) = (custom, timer)
         let toggler = IslandToggler { [unowned self] in activeIsland()?.store.send(.toggleRequested) }
+        let quickActionBridge = LunulaQuickActionBridge(
+            toggleKeepAwake: { [unowned self] in
+                keepAwake.toggle()
+                feedback.play(.alignment)
+            },
+            toggleMicMute: { [unowned self] in
+                _ = audioDevices.toggleInputMute()
+                feedback.play(.alignment)
+            },
+            startPomodoro: { [unowned self] in
+                timer.startPomodoro()
+                feedback.play(.alignment)
+            },
+            switchProfile: { [unowned self] profile in
+                settings.update { profile.apply(to: &$0) }
+                feedback.play(.alignment)
+            })
         AppDependencyManager.shared.add(dependency: custom)
         AppDependencyManager.shared.add(dependency: timer)
         AppDependencyManager.shared.add(dependency: toggler)
+        AppDependencyManager.shared.add(dependency: quickActionBridge)
         hub.register(alerts: downloads, feature: .downloads)
         // Download alerts start only after the user turns them on in Settings (T9.2): watching ~/Downloads can
         // raise a privacy prompt, and prompts must never come unasked at launch.
@@ -586,7 +605,10 @@ final class CompositionRoot {
                     settings.settings.hideNotchBar && island.store.state.phase != .hidden)
                 let anyOpen = islands.values.contains { $0.store.state.phase.isOpen }
                 nowPlaying.setExpanded(anyOpen)
-                if !anyOpen { cameraMirror.stop() }
+                if !anyOpen {
+                    cameraMirror.stop()
+                    totp.lockIfRequired()
+                }
                 syncAudioSpectrum()
                 if anyOpen { pasteboardMonitor.checkNow() }
                 if island.store.state.phase == .expanded(.home), settings.settings.enabledFeatures.contains(.weather) {

@@ -1457,6 +1457,13 @@ struct ToolsGridPageView: View {
                         openPopover(.translate)
                     }
                     gridButton(
+                        symbol: "key.fill",
+                        titleKey: "tools.totp",
+                        tint: Palette.amberGold
+                    ) {
+                        openPopover(.totp)
+                    }
+                    gridButton(
                         symbol: "keyboard",
                         titleKey: "tools.grid.keyboardLock",
                         action: quickTools.startKeyboardCleaningLock

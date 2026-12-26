@@ -42,4 +42,29 @@ import Testing
         _ = try await intent.perform(using: timer)
         #expect(timer.current?.duration == 600)
     }
+
+    @Test func quickActionIntentsInvokeBridgeHandlers() {
+        var awakeToggled = false
+        var micToggled = false
+        var pomodoroStarted = false
+        var switchedProfile: WorkspaceProfile?
+
+        let bridge = LunulaQuickActionBridge(
+            toggleKeepAwake: { awakeToggled = true },
+            toggleMicMute: { micToggled = true },
+            startPomodoro: { pomodoroStarted = true },
+            switchProfile: { switchedProfile = $0 })
+
+        ToggleKeepAwakeIntent().perform(using: bridge)
+        ToggleMicMuteIntent().perform(using: bridge)
+        StartPomodoroIntent().perform(using: bridge)
+        let profileIntent = SwitchWorkspaceProfileIntent()
+        profileIntent.profile = .coding
+        profileIntent.perform(using: bridge)
+
+        #expect(awakeToggled == true)
+        #expect(micToggled == true)
+        #expect(pomodoroStarted == true)
+        #expect(switchedProfile == .coding)
+    }
 }

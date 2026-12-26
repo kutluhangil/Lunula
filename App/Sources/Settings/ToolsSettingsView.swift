@@ -88,6 +88,8 @@ struct ToolsSettingsView: View {
             key: "dictate", titleKey: "settings.tools.item.dictate", symbol: "waveform.circle", hasShortcutBadge: false),
         "translate": ToolItem(
             key: "translate", titleKey: "settings.tools.item.translate", symbol: "translate", hasShortcutBadge: false),
+        "totp": ToolItem(
+            key: "totp", titleKey: "settings.tools.item.totp", symbol: "key.fill", hasShortcutBadge: false),
     ]
 
     private var orderedTools: [ToolItem] {

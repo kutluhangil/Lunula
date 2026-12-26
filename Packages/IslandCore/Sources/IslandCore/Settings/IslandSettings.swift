@@ -10,7 +10,8 @@ public enum WeatherLocationSetting: Codable, Equatable, Sendable {
 }
 
 public enum QuickToolID: String, Codable, Equatable, Sendable, CaseIterable, Identifiable {
-    case awake, mic, out, drop, notes, clip, search, prompt, stats, stocks, kbd, ai, mirror, record, dictate, translate
+    case awake, mic, out, drop, notes, clip, search, prompt, stats, stocks, kbd, ai, mirror, record, dictate, translate,
+        totp
 
     public var id: String { rawValue }
 

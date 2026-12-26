@@ -272,6 +272,33 @@ extension CompositionRoot {
             setAmbientSoundscape: { [unowned self] mode in
                 settings.update { $0.ambientSoundscape = mode }
                 syncAmbientAudio()
+            },
+            totpAccounts: { [unowned self] in totp.accounts },
+            totpCode: { [unowned self] account, date in totp.code(for: account, at: date) },
+            isTOTPUnlocked: { [unowned self] in totp.isUnlocked },
+            totpRequiresTouchID: { [unowned self] in totp.requireTouchID },
+            setTOTPRequireTouchID: { [unowned self] enabled in
+                totp.requireTouchID = enabled
+                if enabled { totp.lockIfRequired() }
+            },
+            unlockTOTP: { [unowned self] in
+                Task { @MainActor [weak self] in
+                    _ = await self?.totp.unlockWithBiometrics(
+                        reason: String(localized: "totp.touchID.reason"))
+                }
+            },
+            addTOTPAccountURI: { [unowned self] uri in
+                let ok = totp.addAccount(uri: uri)
+                if ok { feedback.play(.alignment) }
+                return ok
+            },
+            addTOTPAccountManual: { [unowned self] issuer, label, secret in
+                let ok = totp.addAccount(issuer: issuer, label: label, secretBase32: secret)
+                if ok { feedback.play(.alignment) }
+                return ok
+            },
+            removeTOTPAccount: { [unowned self] id in
+                totp.removeAccount(id: id)
             })
     }
 

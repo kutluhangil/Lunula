@@ -203,6 +203,15 @@ public struct QuickToolsActions {
     public var ambientSoundscape: @MainActor () -> AmbientSoundscape = { .off }
     public var isAmbientPlaying: @MainActor () -> Bool = { false }
     public var setAmbientSoundscape: @MainActor (AmbientSoundscape) -> Void = { _ in }
+    public var totpAccounts: @MainActor () -> [TOTPAccount] = { [] }
+    public var totpCode: @MainActor (TOTPAccount, Date) -> String? = { _, _ in nil }
+    public var isTOTPUnlocked: @MainActor () -> Bool = { true }
+    public var totpRequiresTouchID: @MainActor () -> Bool = { false }
+    public var setTOTPRequireTouchID: @MainActor (Bool) -> Void = { _ in }
+    public var unlockTOTP: @MainActor () -> Void = {}
+    public var addTOTPAccountURI: @MainActor (String) -> Bool = { _ in false }
+    public var addTOTPAccountManual: @MainActor (String, String, String) -> Bool = { _, _, _ in false }
+    public var removeTOTPAccount: @MainActor (UUID) -> Void = { _ in }
 
     public init(
         isKeepAwakeActive: @escaping @MainActor () -> Bool = { false },
@@ -312,7 +321,16 @@ public struct QuickToolsActions {
         applyWorkspaceProfile: @escaping @MainActor (WorkspaceProfile) -> Void = { _ in },
         ambientSoundscape: @escaping @MainActor () -> AmbientSoundscape = { .off },
         isAmbientPlaying: @escaping @MainActor () -> Bool = { false },
-        setAmbientSoundscape: @escaping @MainActor (AmbientSoundscape) -> Void = { _ in }
+        setAmbientSoundscape: @escaping @MainActor (AmbientSoundscape) -> Void = { _ in },
+        totpAccounts: @escaping @MainActor () -> [TOTPAccount] = { [] },
+        totpCode: @escaping @MainActor (TOTPAccount, Date) -> String? = { _, _ in nil },
+        isTOTPUnlocked: @escaping @MainActor () -> Bool = { true },
+        totpRequiresTouchID: @escaping @MainActor () -> Bool = { false },
+        setTOTPRequireTouchID: @escaping @MainActor (Bool) -> Void = { _ in },
+        unlockTOTP: @escaping @MainActor () -> Void = {},
+        addTOTPAccountURI: @escaping @MainActor (String) -> Bool = { _ in false },
+        addTOTPAccountManual: @escaping @MainActor (String, String, String) -> Bool = { _, _, _ in false },
+        removeTOTPAccount: @escaping @MainActor (UUID) -> Void = { _ in }
     ) {
         self.isKeepAwakeActive = isKeepAwakeActive
         self.toggleKeepAwake = toggleKeepAwake
@@ -422,6 +440,15 @@ public struct QuickToolsActions {
         self.ambientSoundscape = ambientSoundscape
         self.isAmbientPlaying = isAmbientPlaying
         self.setAmbientSoundscape = setAmbientSoundscape
+        self.totpAccounts = totpAccounts
+        self.totpCode = totpCode
+        self.isTOTPUnlocked = isTOTPUnlocked
+        self.totpRequiresTouchID = totpRequiresTouchID
+        self.setTOTPRequireTouchID = setTOTPRequireTouchID
+        self.unlockTOTP = unlockTOTP
+        self.addTOTPAccountURI = addTOTPAccountURI
+        self.addTOTPAccountManual = addTOTPAccountManual
+        self.removeTOTPAccount = removeTOTPAccount
     }
 }
 

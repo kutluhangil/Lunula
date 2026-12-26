@@ -1,6 +1,6 @@
 # Kutluhan için yapılacaklar (güncellendi: 2026-12-26)
 
-v1–v3.2 tüm yazılım fazları tamamlandı (`0d13ecb` v3.0 düzeltmeleri, `425d916` Faz A v3.1 güvenlik & performans sertleştirme, `dd5abd9` Faz B v3.2 çift yönlü tarayıcı medya, klavye onay kısayolları, pano akıllı dönüşüm/2FA, AirPods Sol/Sağ/Kutu pil, Gemini/Cursor kancaları, tek tık Tanılama Raporu). 105 test dosyasının tamamı ve GitHub Actions CI koşuları yeşil; Mac mini 60 sn boşta ölçümü `cpu_median=0.00 idlew_median=0 mem=37M` (`docs/qa/perf-log.md`).
+v1–v4.0 tüm yazılım fazları tamamlandı (`0d13ecb` v3.0 düzeltmeleri, `425d916` v3.1 güvenlik & performans sertleştirme, `dd5abd9` v3.2 çift yönlü tarayıcı medya / akıllı pano / klavye kısayolları, ve v4.0 Faz 1–6: `FoundationModels` yerel Apple Intelligence, dahili `POST /mcp` JSON-RPC 2.0 sunucusu, sıfır yoklamalı Oto-Profiller + 20-20-20 Göz Dinlendirme Hâlesi, 0 KB prosedürel `AVAudioEngine` Odak Sesleri, 5 cepli Sürükle-Dönüştür Sepeti, Touch ID korumalı `CryptoKit` TOTP 2FA Üreteci ve genişletilmiş Spotlight/Kestirmeler `AppIntents`). 111 test dosyasının tamamı yeşil.
 
 Kod tarafında açık iş kalmadı; aşağıdakiler yalnızca **çentikli MacBook donanımı, Apple Developer dağıtım sırları veya ürün kararı** gerektiriyor:
 
@@ -36,6 +36,13 @@ Kod tarafında açık iş kalmadı; aşağıdakiler yalnızca **çentikli MacBoo
   - Tam ekran / seçili alan MP4 & GIF ekran kaydı → Raf
   - AirPods / Beats Sol–Sağ–Kutu pil uyarısı ve Sistem İstatistikleri satırı
   - `examples/hooks/claude-code-lunula.sh` (ve opsiyonel Gemini CLI / Cursor) ile gerçek `127.0.0.1` loopback onay köprüsü + `⌘↩` / `⌘⌫` karar akışı
+- **v4.0 donanım kontrolleri:**
+  - Mini AI içinde **Apple Intelligence (`FoundationModels`)** aygıtta canlı akış yanıtı (API anahtarsız, ağsız)
+  - `examples/mcp/lunula-mcp.py` ile Claude Code / Cursor / Gemini CLI'dan canlı MCP araç çağrısı (`lunula_show_status`, `lunula_request_approval`)
+  - Uygulama geçişinde **Oto-Profil** (Xcode → Kodlama, Keynote/Zoom → Sunum) ve **20-20-20 Göz Dinlendirme** uyarısı
+  - **Odak Ses Manzarası** (Kahve/Pembe/Yağmur/Uğultu) hoparlör/kulaklık yumuşak fade-in/out + Pomodoro bitince sessiz kapanış
+  - **5 cepli Sürükle-Dönüştür Sepeti** (görsel sürükleyip doğrudan Arka Plan Sil / Sıkıştır / OCR cebine bırakma)
+  - **2FA Kodları (TOTP)** popover'ında `otpauth://` ekleme, 30 sn dairesel sayaç ve Touch ID kilit açma + Spotlight'tan yeni `AppIntents` komutları
 - **VoiceOver turu:** Bulguları `docs/qa/accessibility.md` tablosuna yaz.
 - **Ekran görüntüleri:** Double-Length Pseudolanguage + RTL (`docs/qa/shots/pseudo-*.png`), Hava TR/EN (`docs/qa/shots/weather-{tr,en}.png`).
 - **Gerçek cihaz fikstürleri:** `ScreenDescriptor` değerleri (14"/16" MBP, Air, harici, kapak kapalı) ve rakip bundle ID'leri (`mdls -name kMDItemCFBundleIdentifier`).

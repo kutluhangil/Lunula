@@ -4,7 +4,7 @@ import IslandDesign
 import SwiftUI
 
 enum ActiveToolPopover: String, Identifiable {
-    case notes, clipboard, search, teleprompter, stats, hub, ai, mirror, dictate, translate
+    case notes, clipboard, search, teleprompter, stats, hub, ai, mirror, dictate, translate, totp
     var id: String { rawValue }
 }
 
@@ -252,6 +252,8 @@ struct ExpandedView: View {
             DictationPopoverView(onOpenAI: { activePopover = .ai })
         case .translate:
             TranslationPopoverView()
+        case .totp:
+            TOTPPopoverView()
         }
     }
 
@@ -560,6 +562,20 @@ struct ExpandedView: View {
             .foregroundStyle(activePopover == .translate ? Palette.textPrimary : Palette.textSecondary)
             .accessibilityLabel(Text("tools.translate", bundle: .module))
 
+        case QuickToolID.totp.rawValue:
+            Button {
+                activePopover = activePopover == .totp ? nil : .totp
+            } label: {
+                Image(systemName: "key.fill")
+                    .font(.system(size: 12, weight: .medium))
+                    .symbolRenderingMode(.hierarchical)
+                    .frame(width: 22, height: 22)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(activePopover == .totp ? Palette.amberGold : Palette.textSecondary)
+            .accessibilityLabel(Text("tools.totp", bundle: .module))
+
         default:
             EmptyView()
         }
@@ -730,6 +746,10 @@ struct ExpandedView: View {
         case QuickToolID.translate.rawValue:
             overflowButton(symbol: "translate", key: "tools.translate") {
                 openFromOverflow(.translate)
+            }
+        case QuickToolID.totp.rawValue:
+            overflowButton(symbol: "key.fill", key: "tools.totp", tint: Palette.amberGold) {
+                openFromOverflow(.totp)
             }
         default:
             EmptyView()
