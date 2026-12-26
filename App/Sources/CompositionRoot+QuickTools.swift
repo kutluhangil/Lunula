@@ -266,6 +266,12 @@ extension CompositionRoot {
             applyWorkspaceProfile: { [unowned self] profile in
                 settings.update { profile.apply(to: &$0) }
                 feedback.play(.alignment)
+            },
+            ambientSoundscape: { [unowned self] in settings.settings.ambientSoundscape },
+            isAmbientPlaying: { [unowned self] in ambientAudio.isPlaying },
+            setAmbientSoundscape: { [unowned self] mode in
+                settings.update { $0.ambientSoundscape = mode }
+                syncAmbientAudio()
             })
     }
 

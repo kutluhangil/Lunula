@@ -116,6 +116,10 @@ public struct IslandSettings: Codable, Equatable, Sendable {
     public var autoProfileEnabled = false
     /// Periodic 20-20-20 eye-rest reminder halo every 20 minutes.
     public var eyeRestEnabled = false
+    /// Procedural focus soundscape synthesized locally with zero audio assets.
+    public var ambientSoundscape: AmbientSoundscape = .off
+    /// When true, the selected ambient soundscape plays automatically during active focus timers.
+    public var ambientFollowsPomodoro = true
 
     /// Enabled quick tools ordered according to `quickToolOrder`.
     public var orderedEnabledQuickTools: [String] {
@@ -145,7 +149,7 @@ public struct IslandSettings: Codable, Equatable, Sendable {
         case enabledQuickTools, quickToolOrder
         case waterDropletEffect, dropletSensitivity, visualStyle, surfaceMaterial, compactWingLyrics,
             floatingShelfBasket, liveAudioSpectrumEnabled, quickAIConfig, excludedClipboardBundleIDs,
-            autoProfileEnabled, eyeRestEnabled
+            autoProfileEnabled, eyeRestEnabled, ambientSoundscape, ambientFollowsPomodoro
     }
 
     /// Missing, unknown or malformed keys fall back to the default per key, so old or future data never breaks.
@@ -208,6 +212,8 @@ public struct IslandSettings: Codable, Equatable, Sendable {
         excludedClipboardBundleIDs = value(.excludedClipboardBundleIDs, d.excludedClipboardBundleIDs)
         autoProfileEnabled = value(.autoProfileEnabled, d.autoProfileEnabled)
         eyeRestEnabled = value(.eyeRestEnabled, d.eyeRestEnabled)
+        ambientSoundscape = value(.ambientSoundscape, d.ambientSoundscape)
+        ambientFollowsPomodoro = value(.ambientFollowsPomodoro, d.ambientFollowsPomodoro)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -254,5 +260,7 @@ public struct IslandSettings: Codable, Equatable, Sendable {
         try c.encode(excludedClipboardBundleIDs, forKey: .excludedClipboardBundleIDs)
         try c.encode(autoProfileEnabled, forKey: .autoProfileEnabled)
         try c.encode(eyeRestEnabled, forKey: .eyeRestEnabled)
+        try c.encode(ambientSoundscape, forKey: .ambientSoundscape)
+        try c.encode(ambientFollowsPomodoro, forKey: .ambientFollowsPomodoro)
     }
 }

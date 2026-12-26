@@ -59,6 +59,7 @@ struct TimerExpandedCard: View {
             }
             Spacer(minLength: 0)
             HStack(spacing: 10) {
+                ambientMenu
                 if snapshot.endsAt == nil {
                     control("play.fill", "timer.resume", actions.resume)
                 } else {
@@ -104,6 +105,44 @@ struct TimerExpandedCard: View {
             }
         case .tortoise, .cat, .bird:
             base.symbolEffect(.breathe, options: .repeating, isActive: animates)
+        }
+    }
+
+    private var ambientMenu: some View {
+        let current = quickTools.ambientSoundscape()
+        let playing = quickTools.isAmbientPlaying()
+        return Menu {
+            ForEach(AmbientSoundscape.allCases) { mode in
+                Button {
+                    quickTools.setAmbientSoundscape(mode)
+                } label: {
+                    Label {
+                        Text(ambientTitleKey(mode), bundle: .module)
+                    } icon: {
+                        Image(systemName: current == mode ? "checkmark" : mode.symbolName)
+                    }
+                }
+            }
+        } label: {
+            Image(systemName: current == .off ? "waveform" : current.symbolName)
+                .font(TypeToken.title.font)
+                .frame(width: 36, height: 36)
+                .background(playing ? Palette.amberGold.opacity(0.22) : Palette.inkPressed, in: Circle())
+                .foregroundStyle(playing ? Palette.amberGold : Palette.textSecondary)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .frame(width: 36, height: 36)
+        .accessibilityLabel(Text("timer.ambient", bundle: .module))
+    }
+
+    private func ambientTitleKey(_ mode: AmbientSoundscape) -> LocalizedStringKey {
+        switch mode {
+        case .off: "timer.ambient.off"
+        case .brownNoise: "timer.ambient.brown"
+        case .pinkNoise: "timer.ambient.pink"
+        case .rain: "timer.ambient.rain"
+        case .focusHum: "timer.ambient.hum"
         }
     }
 

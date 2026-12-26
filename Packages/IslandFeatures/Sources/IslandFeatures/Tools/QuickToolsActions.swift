@@ -200,6 +200,9 @@ public struct QuickToolsActions {
     public var systemOutputVolume: @MainActor () -> Float? = { nil }
     public var setSystemOutputVolume: @MainActor (Float) -> Void = { _ in }
     public var applyWorkspaceProfile: @MainActor (WorkspaceProfile) -> Void = { _ in }
+    public var ambientSoundscape: @MainActor () -> AmbientSoundscape = { .off }
+    public var isAmbientPlaying: @MainActor () -> Bool = { false }
+    public var setAmbientSoundscape: @MainActor (AmbientSoundscape) -> Void = { _ in }
 
     public init(
         isKeepAwakeActive: @escaping @MainActor () -> Bool = { false },
@@ -306,7 +309,10 @@ public struct QuickToolsActions {
         activeCallApp: @escaping @MainActor () -> String? = { nil },
         systemOutputVolume: @escaping @MainActor () -> Float? = { nil },
         setSystemOutputVolume: @escaping @MainActor (Float) -> Void = { _ in },
-        applyWorkspaceProfile: @escaping @MainActor (WorkspaceProfile) -> Void = { _ in }
+        applyWorkspaceProfile: @escaping @MainActor (WorkspaceProfile) -> Void = { _ in },
+        ambientSoundscape: @escaping @MainActor () -> AmbientSoundscape = { .off },
+        isAmbientPlaying: @escaping @MainActor () -> Bool = { false },
+        setAmbientSoundscape: @escaping @MainActor (AmbientSoundscape) -> Void = { _ in }
     ) {
         self.isKeepAwakeActive = isKeepAwakeActive
         self.toggleKeepAwake = toggleKeepAwake
@@ -413,6 +419,9 @@ public struct QuickToolsActions {
         self.systemOutputVolume = systemOutputVolume
         self.setSystemOutputVolume = setSystemOutputVolume
         self.applyWorkspaceProfile = applyWorkspaceProfile
+        self.ambientSoundscape = ambientSoundscape
+        self.isAmbientPlaying = isAmbientPlaying
+        self.setAmbientSoundscape = setAmbientSoundscape
     }
 }
 

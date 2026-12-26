@@ -183,6 +183,33 @@ public struct ActivitiesSettingsView: View {
                                 .toggleStyle(.lunulaSwitch)
                                 .fixedSize()
                         }
+
+                        HStack(spacing: 12) {
+                            Text("settings.timer.ambient")
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundColor(Palette.textSecondary)
+                            Spacer()
+                            LunulaSegmentPicker(
+                                selection: valueBinding(\.ambientSoundscape),
+                                items: [
+                                    (value: .off, label: String(localized: "settings.timer.ambient.off")),
+                                    (value: .brownNoise, label: String(localized: "settings.timer.ambient.brown")),
+                                    (value: .pinkNoise, label: String(localized: "settings.timer.ambient.pink")),
+                                    (value: .rain, label: String(localized: "settings.timer.ambient.rain")),
+                                    (value: .focusHum, label: String(localized: "settings.timer.ambient.hum")),
+                                ]
+                            )
+                        }
+
+                        HStack(spacing: 12) {
+                            Text("settings.timer.ambientFollowsPomodoro")
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundColor(Palette.textSecondary)
+                            Spacer()
+                            Toggle("", isOn: valueBinding(\.ambientFollowsPomodoro))
+                                .toggleStyle(.lunulaSwitch)
+                                .fixedSize()
+                        }
                     }
                     .padding(.leading, 52)
                     .padding(.trailing, 12)

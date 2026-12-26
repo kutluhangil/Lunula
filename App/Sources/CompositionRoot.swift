@@ -77,6 +77,7 @@ final class CompositionRoot {
     lazy var lyrics = LyricsService()
     lazy var quickAI = QuickAIService()
     lazy var audioSpectrum = AudioSpectrumService(time: time)
+    lazy var ambientAudio = AmbientAudioService()
     lazy var cameraMirror = CameraMirrorService()
     lazy var dictation = DictationService()
     lazy var screenRecorder = ScreenRecorderService()
@@ -147,6 +148,7 @@ final class CompositionRoot {
         hub.onLayoutChange = { [unowned self] layout in
             lyrics.update(for: nowPlaying.snapshot)
             syncAudioSpectrum()
+            syncAmbientAudio()
             broadcast(.activitiesChanged(layout))
         }
         fileDrags.onDragSessionChange = { [unowned self] isDragging, point in
@@ -403,6 +405,30 @@ final class CompositionRoot {
 
     func stopAgentBridge() {
         agentBridge.stop()
+        ambientAudio.stop()
+    }
+
+    func syncAmbientAudio() {
+        let mode = settings.settings.ambientSoundscape
+        guard mode != .off, settings.settings.enabledFeatures.contains(.timer) else {
+            ambientAudio.stop()
+            return
+        }
+        if settings.settings.ambientFollowsPomodoro {
+            let activeFocus: Bool =
+                if let current = timer.current, current.pausedAt == nil {
+                    current.phase == .focus || current.phase == .simple
+                } else {
+                    false
+                }
+            if activeFocus {
+                ambientAudio.setMode(mode)
+            } else {
+                ambientAudio.stop()
+            }
+        } else {
+            ambientAudio.setMode(mode)
+        }
     }
 
     func handleIncomingAgentApproval(_ req: AgentApprovalRequest) {

@@ -82,6 +82,12 @@ extension CompositionRoot {
         {
             syncEyeRest()
         }
+        if old.ambientSoundscape != new.ambientSoundscape
+            || old.ambientFollowsPomodoro != new.ambientFollowsPomodoro
+            || old.enabledFeatures.contains(.timer) != new.enabledFeatures.contains(.timer)
+        {
+            syncAmbientAudio()
+        }
         if !new.autoProfileEnabled {
             lastAutoProfile = nil
         }
