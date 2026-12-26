@@ -94,6 +94,8 @@ final class CompositionRoot {
     lazy var downloads = DownloadsWatcher()
     lazy var deviceUsage = DeviceUsageMonitor(reader: SystemDeviceUsageReader())
     lazy var custom = CustomActivityController(time: time)
+    lazy var eyeRest = EyeRestController(time: time)
+    var lastAutoProfile: WorkspaceProfile?
     lazy var agentBridge = AgentBridgeService()
     lazy var router = URLRouter(
         custom: custom, timer: timer,
@@ -229,6 +231,10 @@ final class CompositionRoot {
                         tint: .green, duration: 5.0, priority: .normal)))
         }
         pasteboardMonitor.start()
+        eyeRest.onCue = { [weak self] in
+            self?.triggerEyeRestCue()
+        }
+        syncEyeRest()
         startAgentBridgeIfEnabled()
         observePrivacyCallActivity()
         applySettings()  // first call syncs the windows
@@ -268,6 +274,54 @@ final class CompositionRoot {
                     permissionSignal.revision &+= 1
                 }
             })
+        tasks.append(
+            Task { [unowned self] in
+                for await notification in NSWorkspace.shared.notificationCenter.notifications(
+                    named: NSWorkspace.didActivateApplicationNotification)
+                {
+                    guard settings.settings.autoProfileEnabled,
+                        let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+                        let bundleID = app.bundleIdentifier,
+                        let recommended = AutoProfileRules.recommendedProfile(forBundleID: bundleID),
+                        recommended != lastAutoProfile
+                    else { continue }
+                    lastAutoProfile = recommended
+                    settings.update { recommended.apply(to: &$0) }
+                }
+            })
+    }
+
+    func syncEyeRest() {
+        let shouldRun = settings.settings.eyeRestEnabled && settings.settings.enabledFeatures.contains(.timer)
+        if shouldRun {
+            eyeRest.start()
+        } else {
+            eyeRest.stop()
+            custom.end(id: "lunula-eye-rest")
+        }
+    }
+
+    private func triggerEyeRestCue() {
+        if case .success(let req) = CustomActivityRequest.make(
+            id: "lunula-eye-rest",
+            title: String(localized: "alert.eyeRest.title"),
+            subtitle: String(localized: "alert.eyeRest.subtitle"),
+            symbol: "eye.fill",
+            accentHex: "F5A623",
+            progress: nil,
+            duration: EyeRestController.defaultBreakDurationSeconds)
+        {
+            custom.show(req)
+        }
+        broadcast(
+            .alertRaised(
+                TransientAlert(
+                    id: UUID(), kind: .custom,
+                    detail: .text(
+                        title: String(localized: "alert.eyeRest.title"),
+                        subtitle: String(localized: "alert.eyeRest.subtitle"),
+                        symbol: "eye.fill"),
+                    tint: .orange, duration: 2.8, priority: .normal)))
     }
 
     func handle(_ url: URL) {

@@ -168,6 +168,21 @@ public struct ActivitiesSettingsView: View {
                                 items: [2, 3, 4, 6].map { (value: $0, label: "\($0)×") }
                             )
                         }
+
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("settings.timer.eyeRest")
+                                    .font(.system(size: 13, weight: .medium))
+                                    .foregroundColor(Palette.textSecondary)
+                                Text("settings.timer.eyeRest.subtitle")
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundColor(Palette.textTertiary)
+                            }
+                            Spacer()
+                            Toggle("", isOn: valueBinding(\.eyeRestEnabled))
+                                .toggleStyle(.lunulaSwitch)
+                                .fixedSize()
+                        }
                     }
                     .padding(.leading, 52)
                     .padding(.trailing, 12)

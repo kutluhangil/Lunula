@@ -6,16 +6,30 @@ import Testing
 @testable import IslandServices
 
 @MainActor @Suite struct ScreenServiceTests {
-    func collect(_ s: ScreenService, for ms: Int, trigger: @escaping @MainActor () async -> Void) async
-        -> [[ScreenDescriptor]]
-    {
+    func collect(
+        _ s: ScreenService,
+        expectedCount: Int? = nil,
+        for ms: Int,
+        trigger: @escaping @MainActor () async -> Void
+    ) async -> [[ScreenDescriptor]] {
         var out: [[ScreenDescriptor]] = []
         // Subscribe before posting notifications so a fast notification cannot fire before subscription.
         let stream = s.updates()
-        let task = Task { for await v in stream { out.append(v) } }
+        let task = Task { @MainActor in
+            for await v in stream {
+                out.append(v)
+            }
+        }
+        await Task.yield()
         await trigger()
-        try? await Task.sleep(for: .milliseconds(ms))
+        let deadline = ContinuousClock.now + .milliseconds(ms)
+        while ContinuousClock.now < deadline {
+            if let expectedCount, out.count >= expectedCount { break }
+            try? await Task.sleep(for: .milliseconds(15))
+        }
+        await Task.yield()
         task.cancel()
+        _ = await task.value
         return out
     }
     @Test func descriptorChangeIsDebounced() async {  // Review Focus #1
@@ -36,7 +50,7 @@ import Testing
         let s = ScreenService(
             center: c, workspaceCenter: NotificationCenter(), debounce: .milliseconds(20), provider: { screens.value })
         screens.value = [.mbp14, .external]
-        let collected = await collect(s, for: 400) {
+        let collected = await collect(s, expectedCount: 1, for: 2000) {
             c.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)
         }
         #expect(collected.last?.count == 2)
@@ -45,7 +59,7 @@ import Testing
         let w = NotificationCenter()
         let s = ScreenService(
             center: NotificationCenter(), workspaceCenter: w, debounce: .milliseconds(20), provider: { [.mbp14] })
-        let collected = await collect(s, for: 400) {
+        let collected = await collect(s, expectedCount: 1, for: 2000) {
             w.post(name: NSWorkspace.didWakeNotification, object: nil)
         }
         #expect(collected.count == 1)

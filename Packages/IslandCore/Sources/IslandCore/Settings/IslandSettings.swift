@@ -112,6 +112,10 @@ public struct IslandSettings: Codable, Equatable, Sendable {
     public var quickAIConfig = QuickAIConfig()
     /// Bundle IDs whose clipboard copies are ignored for privacy (e.g. password managers).
     public var excludedClipboardBundleIDs: [String] = ClipboardPrivacyFilter.defaultExcludedBundleIDs.sorted()
+    /// Automatically switches workspace profile when activating Coding or Presenting apps (zero polling).
+    public var autoProfileEnabled = false
+    /// Periodic 20-20-20 eye-rest reminder halo every 20 minutes.
+    public var eyeRestEnabled = false
 
     /// Enabled quick tools ordered according to `quickToolOrder`.
     public var orderedEnabledQuickTools: [String] {
@@ -140,7 +144,8 @@ public struct IslandSettings: Codable, Equatable, Sendable {
         case doubleTapOptionToToggle, expandedWidth, pomodoroPlan, hoverToPeekEnabled, swipeGesturesEnabled
         case enabledQuickTools, quickToolOrder
         case waterDropletEffect, dropletSensitivity, visualStyle, surfaceMaterial, compactWingLyrics,
-            floatingShelfBasket, liveAudioSpectrumEnabled, quickAIConfig, excludedClipboardBundleIDs
+            floatingShelfBasket, liveAudioSpectrumEnabled, quickAIConfig, excludedClipboardBundleIDs,
+            autoProfileEnabled, eyeRestEnabled
     }
 
     /// Missing, unknown or malformed keys fall back to the default per key, so old or future data never breaks.
@@ -201,6 +206,8 @@ public struct IslandSettings: Codable, Equatable, Sendable {
         liveAudioSpectrumEnabled = value(.liveAudioSpectrumEnabled, d.liveAudioSpectrumEnabled)
         quickAIConfig = value(.quickAIConfig, d.quickAIConfig)
         excludedClipboardBundleIDs = value(.excludedClipboardBundleIDs, d.excludedClipboardBundleIDs)
+        autoProfileEnabled = value(.autoProfileEnabled, d.autoProfileEnabled)
+        eyeRestEnabled = value(.eyeRestEnabled, d.eyeRestEnabled)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -245,5 +252,7 @@ public struct IslandSettings: Codable, Equatable, Sendable {
         try c.encode(liveAudioSpectrumEnabled, forKey: .liveAudioSpectrumEnabled)
         try c.encode(quickAIConfig, forKey: .quickAIConfig)
         try c.encode(excludedClipboardBundleIDs, forKey: .excludedClipboardBundleIDs)
+        try c.encode(autoProfileEnabled, forKey: .autoProfileEnabled)
+        try c.encode(eyeRestEnabled, forKey: .eyeRestEnabled)
     }
 }

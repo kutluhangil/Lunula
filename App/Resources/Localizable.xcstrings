@@ -3027,6 +3027,74 @@
         }
       }
     },
+    "alert.eyeRest.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Look 6 m away for 20 seconds"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "20 saniye boyunca uzağa bak"
+          }
+        }
+      }
+    },
+    "alert.eyeRest.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest your eyes"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gözlerini dinlendir"
+          }
+        }
+      }
+    },
+    "settings.general.autoProfile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Context-aware auto-profile"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulamaya göre otomatik profil"
+          }
+        }
+      }
+    },
+    "settings.general.autoProfile.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch between Coding, Presenting, and Balanced when changing apps"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama değiştirirken Kodlama, Sunum ve Dengeli arasında geç"
+          }
+        }
+      }
+    },
     "settings.general.profiles.subtitle": {
       "extractionState": "manual",
       "localizations": {
@@ -4281,6 +4349,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld dk"
+          }
+        }
+      }
+    },
+    "settings.timer.eyeRest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "20-20-20 eye-rest halo"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "20-20-20 göz dinlendirme hâlesi"
+          }
+        }
+      }
+    },
+    "settings.timer.eyeRest.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gentle 20-second amber cue every 20 minutes"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her 20 dakikada 20 saniyelik yumuşak kehribar uyarı"
           }
         }
       }

@@ -77,6 +77,14 @@ extension CompositionRoot {
         if !new.floatingShelfBasket || !new.enabledFeatures.contains(.shelf) {
             shelfBasket.update(isDragging: false, mouse: .zero, screens: screens, enabled: false)
         }
+        if old.eyeRestEnabled != new.eyeRestEnabled
+            || old.enabledFeatures.contains(.timer) != new.enabledFeatures.contains(.timer)
+        {
+            syncEyeRest()
+        }
+        if !new.autoProfileEnabled {
+            lastAutoProfile = nil
+        }
         hub.refresh()
     }
 

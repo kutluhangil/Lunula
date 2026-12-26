@@ -351,6 +351,24 @@ public struct GeneralSettingsView: View {
 
                     Divider().background(Palette.hairline)
 
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("settings.general.autoProfile")
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundColor(Palette.textPrimary)
+                            Text("settings.general.autoProfile.subtitle")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundColor(Palette.textSecondary)
+                        }
+                        Spacer()
+                        Toggle("", isOn: binding(\.autoProfileEnabled))
+                            .toggleStyle(.lunulaSwitch)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
+
+                    Divider().background(Palette.hairline)
+
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("settings.general.backup.title")
