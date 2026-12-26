@@ -2,10 +2,80 @@ import Foundation
 import IslandCore
 import Observation
 
+#if canImport(FoundationModels)
+    import FoundationModels
+#endif
+
+public enum OnDeviceModelAvailability: Equatable, Sendable {
+    case available
+    case unavailable(String)
+}
+
+public protocol OnDeviceLanguageModelProviding: Sendable {
+    func availability() -> OnDeviceModelAvailability
+    func streamReply(
+        prompt: String,
+        systemInstruction: String,
+        onPartial: @escaping @Sendable (String) async -> Void
+    ) async throws -> String
+}
+
+public struct SystemOnDeviceLanguageModel: OnDeviceLanguageModelProviding {
+    public init() {}
+
+    public func availability() -> OnDeviceModelAvailability {
+        #if canImport(FoundationModels)
+            switch SystemLanguageModel.default.availability {
+            case .available:
+                return .available
+            case .unavailable(let reason):
+                switch reason {
+                case .deviceNotEligible:
+                    return .unavailable("This Mac does not support Apple Intelligence")
+                case .appleIntelligenceNotEnabled:
+                    return .unavailable("Enable Apple Intelligence in System Settings")
+                case .modelNotReady:
+                    return .unavailable("Apple Intelligence model is still downloading")
+                @unknown default:
+                    return .unavailable("Apple Intelligence is currently unavailable")
+                }
+            }
+        #else
+            return .unavailable("Apple Intelligence requires macOS 26")
+        #endif
+    }
+
+    public func streamReply(
+        prompt: String,
+        systemInstruction: String,
+        onPartial: @escaping @Sendable (String) async -> Void
+    ) async throws -> String {
+        #if canImport(FoundationModels)
+            if case .unavailable(let reason) = availability() {
+                throw QuickAIStreamError(message: reason)
+            }
+            let session = LanguageModelSession(
+                model: SystemLanguageModel.default,
+                instructions: Instructions(systemInstruction))
+            let stream = session.streamResponse(to: Prompt(prompt))
+            var latest = ""
+            for try await snapshot in stream {
+                try Task.checkCancellation()
+                latest = snapshot.content
+                await onPartial(latest)
+            }
+            return latest
+        #else
+            throw QuickAIStreamError(message: "Apple Intelligence requires macOS 26")
+        #endif
+    }
+}
+
 public enum QuickAIStatusKind: Equatable, Sendable {
     case ollamaConnected(Int)
     case providerConnected(QuickAIProvider)
     case missingAPIKey(QuickAIProvider)
+    case appleIntelligenceUnavailable(String)
     case invalidResponse
     case emptyResponse(QuickAIProvider)
     case httpError(Int, QuickAIProvider)
@@ -19,6 +89,7 @@ public enum QuickAIStatusKind: Equatable, Sendable {
 
     @ObservationIgnored private let session: URLSession
     @ObservationIgnored private let secrets: SecretStoring
+    @ObservationIgnored private let onDeviceModel: OnDeviceLanguageModelProviding
     @ObservationIgnored private var activeAskTask: Task<Void, Never>?
     @ObservationIgnored private var activeGenerationID: UUID?
 
@@ -32,9 +103,14 @@ public enum QuickAIStatusKind: Equatable, Sendable {
     public private(set) var connectionStatusKind: QuickAIStatusKind?
     public private(set) var connectionSucceeded: Bool?
 
-    public init(session: URLSession = .shared, secrets: SecretStoring = KeychainSecretStore()) {
+    public init(
+        session: URLSession = .shared,
+        secrets: SecretStoring = KeychainSecretStore(),
+        onDeviceModel: OnDeviceLanguageModelProviding = SystemOnDeviceLanguageModel()
+    ) {
         self.session = session
         self.secrets = secrets
+        self.onDeviceModel = onDeviceModel
     }
 
     public func hasAPIKey(for provider: QuickAIProvider) -> Bool {
@@ -106,6 +182,21 @@ public enum QuickAIStatusKind: Equatable, Sendable {
     public func testConnection(config: QuickAIConfig) async -> Bool {
         isTestingConnection = true
         defer { isTestingConnection = false }
+
+        if config.provider == .appleIntelligence {
+            switch onDeviceModel.availability() {
+            case .available:
+                connectionSucceeded = true
+                connectionStatusMessage = "Apple Intelligence ready"
+                connectionStatusKind = .providerConnected(.appleIntelligence)
+                return true
+            case .unavailable(let reason):
+                connectionSucceeded = false
+                connectionStatusMessage = reason
+                connectionStatusKind = .appleIntelligenceUnavailable(reason)
+                return false
+            }
+        }
 
         if config.provider == .ollama {
             do {
@@ -203,6 +294,11 @@ public enum QuickAIStatusKind: Equatable, Sendable {
     public func ask(_ prompt: String, config: QuickAIConfig) async {
         let trimmedPrompt = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedPrompt.isEmpty, !isGenerating, !Task.isCancelled else { return }
+
+        if config.provider == .appleIntelligence {
+            await askOnDevice(trimmedPrompt)
+            return
+        }
 
         let apiKey: String?
         if config.provider.requiresAPIKey {
@@ -379,6 +475,97 @@ public enum QuickAIStatusKind: Equatable, Sendable {
         }
     }
 
+    private func askOnDevice(_ trimmedPrompt: String) async {
+        if case .unavailable(let reason) = onDeviceModel.availability() {
+            lastError = reason
+            lastErrorKind = .appleIntelligenceUnavailable(reason)
+            return
+        }
+
+        lastError = nil
+        lastErrorKind = nil
+        messages.append(QuickAIMessage(role: "user", text: trimmedPrompt))
+        let history = Array(messages.suffix(6))
+        let composedPrompt: String
+        if history.count <= 1 {
+            composedPrompt = trimmedPrompt
+        } else {
+            composedPrompt = history.map { entry in
+                let speaker = entry.role == "assistant" ? "Assistant" : "User"
+                return "\(speaker): \(entry.text)"
+            }.joined(separator: "\n")
+        }
+
+        let generationID = UUID()
+        activeGenerationID = generationID
+        isGenerating = true
+        defer {
+            if activeGenerationID == generationID {
+                isGenerating = false
+                activeGenerationID = nil
+            }
+        }
+
+        let assistantID = UUID()
+        var didAppendPlaceholder = false
+        var latestText = ""
+
+        do {
+            let result = try await onDeviceModel.streamReply(
+                prompt: composedPrompt,
+                systemInstruction: Self.systemInstruction
+            ) { @MainActor [weak self] partial in
+                guard let self, self.activeGenerationID == generationID else { return }
+                let cleaned = partial
+                guard !cleaned.isEmpty else { return }
+                if !self.messages.contains(where: { $0.id == assistantID }) {
+                    self.messages.append(QuickAIMessage(id: assistantID, role: "assistant", text: cleaned))
+                } else if let idx = self.messages.lastIndex(where: { $0.id == assistantID }) {
+                    self.messages[idx].text = cleaned
+                }
+            }
+            didAppendPlaceholder = messages.contains(where: { $0.id == assistantID })
+            latestText = result
+
+            if Task.isCancelled {
+                removeEmptyPlaceholderIfNeeded(
+                    assistantID: assistantID,
+                    didAppendPlaceholder: didAppendPlaceholder,
+                    accumulatedText: latestText)
+                return
+            }
+
+            let finalReply = latestText.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !finalReply.isEmpty else {
+                messages.removeAll { $0.id == assistantID }
+                lastError = "Empty response from Apple Intelligence."
+                lastErrorKind = .emptyResponse(.appleIntelligence)
+                return
+            }
+
+            if let idx = messages.lastIndex(where: { $0.id == assistantID }) {
+                messages[idx].text = finalReply
+            } else {
+                messages.append(QuickAIMessage(id: assistantID, role: "assistant", text: finalReply))
+            }
+        } catch is CancellationError {
+            didAppendPlaceholder = messages.contains(where: { $0.id == assistantID })
+            removeEmptyPlaceholderIfNeeded(
+                assistantID: assistantID,
+                didAppendPlaceholder: didAppendPlaceholder,
+                accumulatedText: latestText)
+        } catch {
+            didAppendPlaceholder = messages.contains(where: { $0.id == assistantID })
+            removeEmptyPlaceholderIfNeeded(
+                assistantID: assistantID,
+                didAppendPlaceholder: didAppendPlaceholder,
+                accumulatedText: latestText)
+            if Task.isCancelled { return }
+            lastError = error.localizedDescription
+            lastErrorKind = .serverMessage(error.localizedDescription)
+        }
+    }
+
     private func removeEmptyPlaceholderIfNeeded(
         assistantID: UUID,
         didAppendPlaceholder: Bool,
@@ -468,6 +655,9 @@ public enum QuickAIStatusKind: Equatable, Sendable {
         let encoder = JSONEncoder()
 
         switch config.provider {
+        case .appleIntelligence:
+            throw QuickAIStreamError(message: "Apple Intelligence runs on-device without HTTP.")
+
         case .ollama:
             let baseURL = try validateOllamaBaseURL(config.ollamaEndpoint)
             let url = baseURL.appendingPathComponent("api/generate")
@@ -590,6 +780,9 @@ public enum QuickAIStatusKind: Equatable, Sendable {
         let decoder = JSONDecoder()
 
         switch provider {
+        case .appleIntelligence:
+            return nil
+
         case .ollama:
             let decoded = try decoder.decode(OllamaStreamChunk.self, from: data)
             if let errorMessage = decoded.error, !errorMessage.isEmpty {
@@ -632,6 +825,8 @@ public enum QuickAIStatusKind: Equatable, Sendable {
     private static func parseReply(data: Data, provider: QuickAIProvider) throws -> String {
         let decoder = JSONDecoder()
         switch provider {
+        case .appleIntelligence:
+            return ""
         case .ollama:
             let decoded = try decoder.decode(OllamaResponse.self, from: data)
             return decoded.response ?? ""

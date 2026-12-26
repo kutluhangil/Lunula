@@ -212,6 +212,8 @@ extension CompositionRoot {
             return String(localized: "ai.status.providerConnected \(provider.displayName)")
         case .missingAPIKey(let provider):
             return String(localized: "ai.error.missingKey \(provider.displayName)")
+        case .appleIntelligenceUnavailable(let reason):
+            return String(localized: "ai.error.appleIntelligenceUnavailable \(reason)")
         case .invalidResponse:
             return String(localized: "ai.error.invalidResponse")
         case .emptyResponse(let provider):

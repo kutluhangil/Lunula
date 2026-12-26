@@ -373,6 +373,60 @@ import Testing
         #expect(counter.count == 0)
         #expect(service.lastError != nil)
     }
+
+    @Test @MainActor func appleIntelligenceStreamsOnDeviceWithoutAPIKeyOrNetwork() async {
+        let secrets = InMemorySecretStore()
+        let counter = CallCounter()
+        let (session, sessionID) = StubURLProtocol.makeSession { _ in
+            counter.increment()
+            return (200, Data())
+        }
+        defer { StubURLProtocol.unregister(sessionID) }
+
+        let fakeModel = FakeOnDeviceModel(
+            state: .available,
+            partials: ["On-device ", "On-device Apple Intelligence reply."])
+        let service = QuickAIService(session: session, secrets: secrets, onDeviceModel: fakeModel)
+        #expect(service.hasAPIKey(for: .appleIntelligence) == true)
+
+        let ok = await service.testConnection(config: QuickAIConfig(provider: .appleIntelligence))
+        #expect(ok == true)
+        #expect(service.connectionStatusKind == .providerConnected(.appleIntelligence))
+
+        await service.ask("Summarize this note", config: QuickAIConfig(provider: .appleIntelligence))
+        #expect(counter.count == 0)
+        #expect(service.lastError == nil)
+        #expect(service.messages.count == 2)
+        #expect(service.messages[1].text == "On-device Apple Intelligence reply.")
+
+        let unavailableService = QuickAIService(
+            session: session,
+            secrets: secrets,
+            onDeviceModel: FakeOnDeviceModel(state: .unavailable("Apple Intelligence disabled"), partials: []))
+        let failOK = await unavailableService.testConnection(config: QuickAIConfig(provider: .appleIntelligence))
+        #expect(failOK == false)
+        #expect(unavailableService.connectionStatusKind == .appleIntelligenceUnavailable("Apple Intelligence disabled"))
+        await unavailableService.ask("Hi", config: QuickAIConfig(provider: .appleIntelligence))
+        #expect(unavailableService.lastErrorKind == .appleIntelligenceUnavailable("Apple Intelligence disabled"))
+    }
+}
+
+private struct FakeOnDeviceModel: OnDeviceLanguageModelProviding {
+    let state: OnDeviceModelAvailability
+    let partials: [String]
+
+    func availability() -> OnDeviceModelAvailability { state }
+
+    func streamReply(
+        prompt: String,
+        systemInstruction: String,
+        onPartial: @escaping @Sendable (String) async -> Void
+    ) async throws -> String {
+        for chunk in partials {
+            await onPartial(chunk)
+        }
+        return partials.last ?? ""
+    }
 }
 
 private final class CapturedMessagesBox: @unchecked Sendable {

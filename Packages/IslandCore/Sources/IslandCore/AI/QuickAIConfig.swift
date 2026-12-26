@@ -1,6 +1,7 @@
 import Foundation
 
 public enum QuickAIProvider: String, Codable, Equatable, Sendable, CaseIterable {
+    case appleIntelligence
     case ollama
     case openAI
     case anthropic
@@ -8,6 +9,7 @@ public enum QuickAIProvider: String, Codable, Equatable, Sendable, CaseIterable 
 
     public var displayName: String {
         switch self {
+        case .appleIntelligence: "Apple Intelligence"
         case .ollama: "Ollama (Local)"
         case .openAI: "OpenAI"
         case .anthropic: "Anthropic"
@@ -17,6 +19,7 @@ public enum QuickAIProvider: String, Codable, Equatable, Sendable, CaseIterable 
 
     public var defaultModel: String {
         switch self {
+        case .appleIntelligence: "on-device"
         case .ollama: "llama3.2"
         case .openAI: "gpt-4o-mini"
         case .anthropic: "claude-3-5-haiku-latest"
@@ -25,7 +28,7 @@ public enum QuickAIProvider: String, Codable, Equatable, Sendable, CaseIterable 
     }
 
     public var requiresAPIKey: Bool {
-        self != .ollama
+        self != .ollama && self != .appleIntelligence
     }
 }
 

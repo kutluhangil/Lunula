@@ -348,6 +348,7 @@ struct ToolsSettingsView: View {
                             }
                         ),
                         items: [
+                            (value: QuickAIProvider.appleIntelligence, label: "Apple"),
                             (value: QuickAIProvider.ollama, label: "Ollama"),
                             (value: QuickAIProvider.openAI, label: "OpenAI"),
                             (value: QuickAIProvider.anthropic, label: "Anthropic"),
@@ -360,73 +361,87 @@ struct ToolsSettingsView: View {
 
                 Divider().overlay(Color.white.opacity(0.08))
 
-                HStack(spacing: 8) {
-                    Text("settings.tools.ai.model")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(Palette.textPrimary)
-                    Spacer()
+                if provider == .appleIntelligence {
+                    HStack(spacing: 8) {
+                        Image(systemName: "apple.intelligence")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Palette.amberGold)
+                        Text("settings.tools.ai.appleIntelligence.subtitle")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(Palette.textSecondary)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                } else {
+                    HStack(spacing: 8) {
+                        Text("settings.tools.ai.model")
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(Palette.textPrimary)
+                        Spacer()
 
-                    TextField(
-                        provider.defaultModel,
-                        text: Binding(
-                            get: { settings.settings.quickAIConfig.model },
-                            set: { model in settings.update { $0.quickAIConfig.model = model } }
+                        TextField(
+                            provider.defaultModel,
+                            text: Binding(
+                                get: { settings.settings.quickAIConfig.model },
+                                set: { model in settings.update { $0.quickAIConfig.model = model } }
+                            )
                         )
-                    )
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 12, design: .monospaced))
-                    .foregroundStyle(Palette.textPrimary)
-                    .padding(.horizontal, 10)
-                    .frame(width: provider == .ollama ? 176 : 240, height: 28)
-                    .background(Palette.obsidian)
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .stroke(Palette.hairline, lineWidth: 0.5)
-                    )
+                        .textFieldStyle(.plain)
+                        .font(.system(size: 12, design: .monospaced))
+                        .foregroundStyle(Palette.textPrimary)
+                        .padding(.horizontal, 10)
+                        .frame(width: provider == .ollama ? 176 : 240, height: 28)
+                        .background(Palette.obsidian)
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .stroke(Palette.hairline, lineWidth: 0.5)
+                        )
 
-                    if provider == .ollama {
-                        if !availableModels.isEmpty {
-                            Menu {
-                                ForEach(availableModels, id: \.self) { modelName in
-                                    Button {
-                                        settings.update { $0.quickAIConfig.model = modelName }
-                                    } label: {
-                                        if settings.settings.quickAIConfig.model == modelName {
-                                            Label(modelName, systemImage: "checkmark")
-                                        } else {
-                                            Text(modelName)
+                        if provider == .ollama {
+                            if !availableModels.isEmpty {
+                                Menu {
+                                    ForEach(availableModels, id: \.self) { modelName in
+                                        Button {
+                                            settings.update { $0.quickAIConfig.model = modelName }
+                                        } label: {
+                                            if settings.settings.quickAIConfig.model == modelName {
+                                                Label(modelName, systemImage: "checkmark")
+                                            } else {
+                                                Text(modelName)
+                                            }
                                         }
                                     }
+                                } label: {
+                                    Text("settings.tools.ai.pickModel")
+                                        .font(.system(size: 11, weight: .medium))
+                                        .foregroundStyle(Palette.textPrimary)
                                 }
-                            } label: {
-                                Text("settings.tools.ai.pickModel")
-                                    .font(.system(size: 11, weight: .medium))
-                                    .foregroundStyle(Palette.textPrimary)
+                                .menuStyle(.borderlessButton)
+                                .padding(.horizontal, 8)
+                                .frame(height: 24)
+                                .background(Palette.inkPressed)
+                                .clipShape(Capsule())
+                                .fixedSize()
                             }
-                            .menuStyle(.borderlessButton)
-                            .padding(.horizontal, 8)
-                            .frame(height: 24)
-                            .background(Palette.inkPressed)
-                            .clipShape(Capsule())
-                            .fixedSize()
-                        }
 
-                        Button(action: performRefreshOllamaModels) {
-                            if isRefreshingModels {
-                                ProgressView()
-                                    .controlSize(.small)
-                                    .frame(width: 14, height: 14)
-                            } else {
-                                Text("settings.tools.ai.refreshModels")
+                            Button(action: performRefreshOllamaModels) {
+                                if isRefreshingModels {
+                                    ProgressView()
+                                        .controlSize(.small)
+                                        .frame(width: 14, height: 14)
+                                } else {
+                                    Text("settings.tools.ai.refreshModels")
+                                }
                             }
+                            .buttonStyle(.lunulaBadge)
+                            .disabled(isRefreshingModels)
                         }
-                        .buttonStyle(.lunulaBadge)
-                        .disabled(isRefreshingModels)
                     }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
 
                 Divider().overlay(Color.white.opacity(0.08))
 

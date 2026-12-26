@@ -35,6 +35,23 @@
         }
       }
     },
+    "ai.error.appleIntelligenceUnavailable %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence unavailable: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence kullanılamıyor: %@"
+          }
+        }
+      }
+    },
     "ai.error.invalidResponse": {
       "extractionState": "manual",
       "localizations": {
@@ -4332,6 +4349,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kısa mola"
+          }
+        }
+      }
+    },
+    "settings.tools.ai.appleIntelligence.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runs on-device via macOS 26 Foundation Models with zero API key or network traffic"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 26 Foundation Models ile API anahtarı veya ağ trafiği olmadan aygıtta çalışır"
           }
         }
       }
