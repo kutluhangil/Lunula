@@ -24,9 +24,21 @@ public enum DictationState: Equatable, Sendable {
     public private(set) var state: DictationState = .idle
     public private(set) var transcript = ""
     public private(set) var audioLevel: Float = 0
-    public var localeIdentifier = "tr-TR"
+    public var localeIdentifier: String
 
-    public init() {}
+    public init(locale: Locale = .current) {
+        self.localeIdentifier = Self.defaultLocaleIdentifier(for: locale)
+    }
+
+    public nonisolated static func defaultLocaleIdentifier(for locale: Locale = .current) -> String {
+        switch locale.language.languageCode?.identifier.lowercased() {
+        case "tr": "tr-TR"
+        case "de": "de-DE"
+        case "fr": "fr-FR"
+        case "es": "es-ES"
+        default: "en-US"
+        }
+    }
 
     public var isListening: Bool { state == .listening }
 

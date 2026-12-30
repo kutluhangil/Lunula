@@ -213,6 +213,11 @@ public struct QuickToolsActions {
     public var addTOTPAccountManual: @MainActor (String, String, String) -> Bool = { _, _, _ in false }
     public var removeTOTPAccount: @MainActor (UUID) -> Void = { _ in }
     public var compactIconTabs: @MainActor () -> Bool = { false }
+    public var teleprompterDocuments: @MainActor () -> [TeleprompterDocument] = { [] }
+    public var selectedTeleprompterID: @MainActor () -> UUID? = { nil }
+    public var selectTeleprompterDocument: @MainActor (UUID) -> Void = { _ in }
+    public var addTeleprompterDocument: @MainActor (String) -> Void = { _ in }
+    public var removeTeleprompterDocument: @MainActor (UUID) -> Void = { _ in }
 
     public init(
         isKeepAwakeActive: @escaping @MainActor () -> Bool = { false },
@@ -332,7 +337,12 @@ public struct QuickToolsActions {
         addTOTPAccountURI: @escaping @MainActor (String) -> Bool = { _ in false },
         addTOTPAccountManual: @escaping @MainActor (String, String, String) -> Bool = { _, _, _ in false },
         removeTOTPAccount: @escaping @MainActor (UUID) -> Void = { _ in },
-        compactIconTabs: @escaping @MainActor () -> Bool = { false }
+        compactIconTabs: @escaping @MainActor () -> Bool = { false },
+        teleprompterDocuments: @escaping @MainActor () -> [TeleprompterDocument] = { [] },
+        selectedTeleprompterID: @escaping @MainActor () -> UUID? = { nil },
+        selectTeleprompterDocument: @escaping @MainActor (UUID) -> Void = { _ in },
+        addTeleprompterDocument: @escaping @MainActor (String) -> Void = { _ in },
+        removeTeleprompterDocument: @escaping @MainActor (UUID) -> Void = { _ in }
     ) {
         self.isKeepAwakeActive = isKeepAwakeActive
         self.toggleKeepAwake = toggleKeepAwake
@@ -452,6 +462,11 @@ public struct QuickToolsActions {
         self.addTOTPAccountManual = addTOTPAccountManual
         self.removeTOTPAccount = removeTOTPAccount
         self.compactIconTabs = compactIconTabs
+        self.teleprompterDocuments = teleprompterDocuments
+        self.selectedTeleprompterID = selectedTeleprompterID
+        self.selectTeleprompterDocument = selectTeleprompterDocument
+        self.addTeleprompterDocument = addTeleprompterDocument
+        self.removeTeleprompterDocument = removeTeleprompterDocument
     }
 }
 

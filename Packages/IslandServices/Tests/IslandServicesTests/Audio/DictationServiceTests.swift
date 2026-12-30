@@ -21,5 +21,7 @@ import Testing
         #expect(DictationService.normalizeRMS(0.05) > 0.2)
         #expect(DictationService.normalizeRMS(10.0) == 1.0)
         #expect(DictationService.normalizeRMS(.nan) == 0)
+        #expect(DictationService.defaultLocaleIdentifier(for: Locale(identifier: "tr_TR")) == "tr-TR")
+        #expect(DictationService.defaultLocaleIdentifier(for: Locale(identifier: "en_GB")) == "en-US")
     }
 }

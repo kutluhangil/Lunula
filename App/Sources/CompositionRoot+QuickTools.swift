@@ -300,7 +300,12 @@ extension CompositionRoot {
             removeTOTPAccount: { [unowned self] id in
                 totp.removeAccount(id: id)
             },
-            compactIconTabs: { [unowned self] in settings.settings.compactIconTabs })
+            compactIconTabs: { [unowned self] in settings.settings.compactIconTabs },
+            teleprompterDocuments: { [unowned self] in teleprompter.documents },
+            selectedTeleprompterID: { [unowned self] in teleprompter.selectedDocumentID },
+            selectTeleprompterDocument: { [unowned self] id in teleprompter.selectDocument(id) },
+            addTeleprompterDocument: { [unowned self] title in _ = teleprompter.addDocument(title: title) },
+            removeTeleprompterDocument: { [unowned self] id in teleprompter.removeDocument(id) })
     }
 
     func syncAudioSpectrum() {

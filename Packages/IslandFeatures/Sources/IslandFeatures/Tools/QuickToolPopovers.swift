@@ -467,73 +467,306 @@ struct TeleprompterPopover: View {
     @Environment(\.quickTools) private var quickTools
     @State private var scriptText = ""
     @State private var isScrolling = false
+    @State private var isVoiceMode = false
+    @State private var activeWordIndex = 0
     @State private var scrollStartDate: Date?
     @State private var speed = 24.0
+    @State private var showingNewScriptField = false
+    @State private var newScriptTitle = ""
 
     var body: some View {
+        let documents = quickTools.teleprompterDocuments()
+        let selectedID = quickTools.selectedTeleprompterID()
+        let activeTitle =
+            documents.first(where: { $0.id == selectedID })?.title
+            ?? String(localized: "tools.teleprompter", bundle: .module)
+        let tokens = VoiceTeleprompterMatcher.tokenize(scriptText)
+        let transcript = quickTools.dictationTranscript()
+
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Label {
-                    Text("tools.teleprompter", bundle: .module)
-                } icon: {
-                    Image(systemName: "text.aligncenter")
+            HStack(spacing: 6) {
+                Menu {
+                    ForEach(documents) { doc in
+                        Button {
+                            stopActiveReading()
+                            quickTools.selectTeleprompterDocument(doc.id)
+                            scriptText = quickTools.teleprompterScript()
+                        } label: {
+                            HStack {
+                                Text(doc.title)
+                                if doc.id == selectedID {
+                                    Image(systemName: "checkmark")
+                                }
+                            }
+                        }
+                    }
+                    Divider()
+                    Button {
+                        showingNewScriptField = true
+                    } label: {
+                        Label {
+                            Text("tools.teleprompter.newScript", bundle: .module)
+                        } icon: {
+                            Image(systemName: "plus")
+                        }
+                    }
+                    if documents.count > 1, let selectedID {
+                        Button(role: .destructive) {
+                            stopActiveReading()
+                            quickTools.removeTeleprompterDocument(selectedID)
+                            scriptText = quickTools.teleprompterScript()
+                        } label: {
+                            Label {
+                                Text("tools.teleprompter.deleteScript", bundle: .module)
+                            } icon: {
+                                Image(systemName: "trash")
+                            }
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "text.aligncenter")
+                            .font(.system(size: 11, weight: .medium))
+                        Text(activeTitle)
+                            .font(TypeToken.caption.font.weight(.semibold))
+                            .lineLimit(1)
+                    }
                 }
-                .font(TypeToken.caption.font)
+                .menuStyle(.borderlessButton)
+
                 Spacer()
+
+                Button {
+                    stopActiveReading()
+                    isVoiceMode.toggle()
+                } label: {
+                    HStack(spacing: 3) {
+                        Image(systemName: isVoiceMode ? "waveform" : "hare")
+                            .font(.system(size: 10, weight: .semibold))
+                        Text(
+                            isVoiceMode ? "tools.teleprompter.mode.voice" : "tools.teleprompter.mode.auto",
+                            bundle: .module
+                        )
+                        .font(.system(size: 11, weight: .medium))
+                    }
+                    .foregroundStyle(isVoiceMode ? Palette.amberGold : Palette.textSecondary)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 3)
+                    .background(
+                        isVoiceMode ? Palette.amberGold.opacity(0.18) : Palette.inkPressed,
+                        in: Capsule())
+                }
+                .buttonStyle(.plain)
+
                 Button {
                     if isScrolling {
-                        isScrolling = false
-                        scrollStartDate = nil
+                        stopActiveReading()
                     } else {
-                        scrollStartDate = Date()
-                        isScrolling = true
+                        startReading()
                     }
                 } label: {
                     Image(systemName: isScrolling ? "pause.fill" : "play.fill")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(isScrolling ? Palette.amberGold : Palette.textPrimary)
                 }
                 .buttonStyle(.plain)
             }
 
-            if isScrolling, let start = scrollStartDate {
-                TimelineView(.animation) { context in
-                    let elapsed = max(0, context.date.timeIntervalSince(start))
-                    let offset = CGFloat(elapsed * speed)
-                    ScrollView {
-                        Text(scriptText.isEmpty ? "…" : scriptText)
-                            .font(TypeToken.title.font)
-                            .multilineTextAlignment(.center)
-                            .frame(maxWidth: .infinity)
-                            .offset(y: -offset)
+            if showingNewScriptField {
+                HStack(spacing: 4) {
+                    TextField(
+                        String(localized: "tools.teleprompter.scriptTitle", bundle: .module),
+                        text: $newScriptTitle
+                    )
+                    .textFieldStyle(.roundedBorder)
+                    .font(TypeToken.caption.font)
+                    .onSubmit(createNewScript)
+
+                    Button(action: createNewScript) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(Palette.signalGreen)
                     }
-                    .frame(height: 110)
+                    .buttonStyle(.plain)
+
+                    Button {
+                        showingNewScriptField = false
+                        newScriptTitle = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            if isScrolling {
+                if isVoiceMode {
+                    voiceTrackedReader(tokens: tokens, transcript: transcript)
+                } else if let start = scrollStartDate {
+                    TimelineView(.animation) { context in
+                        let elapsed = max(0, context.date.timeIntervalSince(start))
+                        let offset = CGFloat(elapsed * speed)
+                        ScrollView {
+                            Text(scriptText.isEmpty ? "…" : scriptText)
+                                .font(TypeToken.title.font)
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: .infinity)
+                                .offset(y: -offset)
+                        }
+                        .frame(height: 118)
+                    }
                 }
             } else {
                 TextEditor(text: $scriptText)
                     .font(TypeToken.body.font)
-                    .frame(height: 110)
+                    .frame(height: 118)
                     .onChange(of: scriptText) { _, newValue in
                         quickTools.setTeleprompterScript(newValue)
                     }
             }
 
-            HStack(spacing: 6) {
-                Image(systemName: "tortoise")
+            if isVoiceMode {
+                let pct = Int(
+                    (VoiceTeleprompterMatcher.progress(wordIndex: activeWordIndex, totalCount: tokens.count) * 100)
+                        .rounded())
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(quickTools.isDictating() ? Palette.signalRed : Palette.textTertiary)
+                        .frame(width: 6, height: 6)
+                    Text(
+                        quickTools.isDictating()
+                            ? "tools.teleprompter.voiceListening"
+                            : "tools.teleprompter.voiceHint",
+                        bundle: .module
+                    )
                     .font(.system(size: 11))
-                Slider(value: $speed, in: 10...80)
-                    .onChange(of: speed) { _, newValue in
-                        quickTools.setTeleprompterSpeed(newValue)
+                    .foregroundStyle(Palette.textSecondary)
+                    .lineLimit(1)
+                    Spacer()
+                    if !tokens.isEmpty && isScrolling {
+                        Text("\(pct)%")
+                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                            .monospacedDigit()
+                            .foregroundStyle(Palette.amberGold)
                     }
-                Image(systemName: "hare")
-                    .font(.system(size: 11))
+                }
+            } else {
+                HStack(spacing: 6) {
+                    Image(systemName: "tortoise")
+                        .font(.system(size: 11))
+                    Slider(value: $speed, in: 10...80)
+                        .onChange(of: speed) { _, newValue in
+                            quickTools.setTeleprompterSpeed(newValue)
+                        }
+                    Image(systemName: "hare")
+                        .font(.system(size: 11))
+                }
             }
         }
         .padding(10)
-        .frame(width: 280)
+        .frame(width: 296)
         .islandPopoverChrome(quickTools.surfaceMaterial())
         .onAppear {
             scriptText = quickTools.teleprompterScript()
             speed = quickTools.teleprompterSpeed()
         }
+        .onDisappear {
+            if isScrolling && isVoiceMode {
+                quickTools.stopDictation()
+            }
+        }
+    }
+
+    private func voiceTrackedReader(tokens: [TeleprompterToken], transcript: String) -> some View {
+        let lineGroups = stride(from: 0, to: tokens.count, by: 5).map { start in
+            Array(tokens[start..<min(start + 5, tokens.count)])
+        }
+        let activeLineID = activeWordIndex / 5
+
+        return ScrollViewReader { proxy in
+            ScrollView {
+                VStack(spacing: 6) {
+                    if lineGroups.isEmpty {
+                        Text("…")
+                            .font(TypeToken.title.font)
+                            .foregroundStyle(Palette.textSecondary)
+                    } else {
+                        ForEach(Array(lineGroups.enumerated()), id: \.offset) { lineIdx, words in
+                            voiceLineText(words: words)
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: .infinity)
+                                .id(lineIdx)
+                        }
+                    }
+                }
+                .padding(.vertical, 16)
+            }
+            .frame(height: 118)
+            .onChange(of: transcript) { _, latest in
+                let updated = VoiceTeleprompterMatcher.matchWordIndex(
+                    tokens: tokens,
+                    transcript: latest,
+                    currentIndex: activeWordIndex)
+                if updated != activeWordIndex {
+                    activeWordIndex = updated
+                    withAnimation(.smooth(duration: 0.22)) {
+                        proxy.scrollTo(updated / 5, anchor: .center)
+                    }
+                }
+            }
+            .onAppear {
+                proxy.scrollTo(activeLineID, anchor: .center)
+            }
+        }
+    }
+
+    private func voiceLineText(words: [TeleprompterToken]) -> Text {
+        var composed = Text("")
+        for (offset, token) in words.enumerated() {
+            let prefix = offset == 0 ? "" : " "
+            let segment: Text
+            if token.id < activeWordIndex {
+                segment = Text(verbatim: prefix + token.raw)
+                    .foregroundColor(Palette.textSecondary)
+            } else if token.id == activeWordIndex {
+                segment = Text(verbatim: prefix + token.raw)
+                    .foregroundColor(Palette.amberGold)
+                    .bold()
+            } else {
+                segment = Text(verbatim: prefix + token.raw)
+                    .foregroundColor(Palette.textPrimary)
+            }
+            composed = Text("\(composed)\(segment)")
+        }
+        return composed.font(TypeToken.title.font)
+    }
+
+    private func startReading() {
+        activeWordIndex = 0
+        if isVoiceMode {
+            quickTools.clearDictation()
+            quickTools.startDictation()
+            isScrolling = true
+        } else {
+            scrollStartDate = Date()
+            isScrolling = true
+        }
+    }
+
+    private func stopActiveReading() {
+        if isScrolling && isVoiceMode {
+            quickTools.stopDictation()
+        }
+        isScrolling = false
+        scrollStartDate = nil
+    }
+
+    private func createNewScript() {
+        let title = newScriptTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        quickTools.addTeleprompterDocument(title)
+        scriptText = quickTools.teleprompterScript()
+        newScriptTitle = ""
+        showingNewScriptField = false
     }
 }
 
