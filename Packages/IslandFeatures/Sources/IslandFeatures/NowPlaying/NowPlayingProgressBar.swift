@@ -11,36 +11,13 @@ struct NowPlayingProgressBar: View {
     @State private var lastTick: Int?
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            let position = NowPlayingProgress.position(snapshot, at: context.date)
-            let live = NowPlayingProgress.fraction(position: position, duration: snapshot.duration)
-            let fraction = dragFraction ?? live
-            let elapsedSeconds =
-                if let dragFraction, let duration = snapshot.duration { dragFraction * duration } else { position }
-            HStack(spacing: 8) {
-                Text(IslandFormat.trackTime(elapsedSeconds))
-                    .font(TypeToken.caption.font.monospacedDigit())
-                    .foregroundStyle(Palette.textSecondary)
-                GeometryReader { proxy in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Palette.inkPressed)
-                        Capsule().fill(accent.map(Palette.color) ?? Palette.textPrimary)
-                            .frame(width: proxy.size.width * fraction)
-                    }
-                    .frame(height: 4)
-                    .frame(maxHeight: .infinity)
-                    .contentShape(Rectangle())
-                    .gesture(
-                        DragGesture(minimumDistance: 0)
-                            .onChanged { value in drag(to: value.location.x / max(proxy.size.width, 1)) }
-                            .onEnded { _ in commit() })
+        Group {
+            if snapshot.isPlaying {
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    barRow(at: context.date)
                 }
-                .frame(height: 14)
-                if let duration = snapshot.duration {
-                    Text(IslandFormat.trackTime(duration))
-                        .font(TypeToken.caption.font.monospacedDigit())
-                        .foregroundStyle(Palette.textSecondary)
-                }
+            } else {
+                barRow(at: snapshot.positionTimestamp)
             }
         }
         .accessibilityElement()
@@ -48,6 +25,39 @@ struct NowPlayingProgressBar: View {
         .accessibilityValue(
             Text("\(Int(NowPlayingProgress.fraction(position: snapshot.position, duration: snapshot.duration) * 100))%")
         )
+    }
+
+    private func barRow(at date: Date) -> some View {
+        let position = NowPlayingProgress.position(snapshot, at: date)
+        let live = NowPlayingProgress.fraction(position: position, duration: snapshot.duration)
+        let fraction = dragFraction ?? live
+        let elapsedSeconds =
+            if let dragFraction, let duration = snapshot.duration { dragFraction * duration } else { position }
+        return HStack(spacing: 8) {
+            Text(IslandFormat.trackTime(elapsedSeconds))
+                .font(TypeToken.caption.font.monospacedDigit())
+                .foregroundStyle(Palette.textSecondary)
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Palette.inkPressed)
+                    Capsule().fill(accent.map(Palette.color) ?? Palette.textPrimary)
+                        .frame(width: proxy.size.width * fraction)
+                }
+                .frame(height: 4)
+                .frame(maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { value in drag(to: value.location.x / max(proxy.size.width, 1)) }
+                        .onEnded { _ in commit() })
+            }
+            .frame(height: 14)
+            if let duration = snapshot.duration {
+                Text(IslandFormat.trackTime(duration))
+                    .font(TypeToken.caption.font.monospacedDigit())
+                    .foregroundStyle(Palette.textSecondary)
+            }
+        }
     }
 
     private func drag(to fraction: Double) {

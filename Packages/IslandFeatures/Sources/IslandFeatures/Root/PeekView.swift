@@ -82,9 +82,17 @@ struct PeekView: View {
                     if style == .alcove {
                         HStack(alignment: .center, spacing: 6) {
                             if let duration = track.duration, duration > 0 {
-                                TimelineView(.periodic(from: .now, by: 1)) { context in
-                                    let remaining = max(
-                                        0, duration - NowPlayingProgress.position(track, at: context.date))
+                                if track.isPlaying {
+                                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                                        let remaining = max(
+                                            0, duration - NowPlayingProgress.position(track, at: context.date))
+                                        Text(verbatim: "-\(IslandFormat.countdown(remaining))")
+                                            .font(TypeToken.caption.font.monospacedDigit())
+                                            .foregroundStyle(Palette.textSecondary)
+                                            .lineLimit(1)
+                                    }
+                                } else {
+                                    let remaining = max(0, duration - track.position)
                                     Text(verbatim: "-\(IslandFormat.countdown(remaining))")
                                         .font(TypeToken.caption.font.monospacedDigit())
                                         .foregroundStyle(Palette.textSecondary)
@@ -100,8 +108,7 @@ struct PeekView: View {
                     } else {
                         HStack(alignment: .center, spacing: 4) {
                             if style == .boring {
-                                AudioSpectrumBarsView(
-                                    levels: quickTools.audioSpectrumBands(),
+                                LiveAudioSpectrumLeafView(
                                     isPlaying: track.isPlaying,
                                     accent: accent,
                                     barWidth: 2.5,

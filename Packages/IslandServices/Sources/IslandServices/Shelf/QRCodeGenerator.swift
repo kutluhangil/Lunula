@@ -19,7 +19,8 @@ public enum QRCodeGenerator {
         guard extent.width > 0, extent.height > 0 else { return nil }
 
         let targetPixels = max(64, Int(dimension.rounded()))
-        let context = CIContext(options: [.useSoftwareRenderer: false])
+        // CPU renderer renders tiny QR bitmaps in <0.1 ms without loading ~175 MB of Metal CoreImage shaders.
+        let context = CIContext(options: [.useSoftwareRenderer: true])
         guard let smallCG = context.createCGImage(output, from: extent) else { return nil }
 
         guard

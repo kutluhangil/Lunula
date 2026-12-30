@@ -21,6 +21,7 @@ import Observation
     @ObservationIgnored private var pausedSince: Date?
     @ObservationIgnored private var consentAlerted: Set<MediaSourceID> = []
     @ObservationIgnored private var verification: ScheduledToken?
+    @ObservationIgnored private var artworkTask: Task<Void, Never>?
     @ObservationIgnored private var isExpanded = false
     @ObservationIgnored private var hideWhenPlayerFrontmost = false
     @ObservationIgnored private var frontmostBundleID: String?
@@ -128,6 +129,8 @@ import Observation
         observers = []
         verification?.cancel()
         verification = nil
+        artworkTask?.cancel()
+        artworkTask = nil
     }
 
     public func perform(_ command: PlaybackCommand) async {
@@ -310,12 +313,13 @@ import Observation
     }
 
     private func loadAccent(for key: String, fetch: @escaping @Sendable () async -> Data?) {
-        Task {
+        artworkTask?.cancel()
+        artworkTask = Task {
             let data = await fetch()
-            guard snapshot?.artworkKey == key else { return }
+            guard !Task.isCancelled, snapshot?.artworkKey == key else { return }
             artwork = data.map { (key, $0) }
             let color = await accents.accent(for: key) { data }
-            guard snapshot?.artworkKey == key else { return }
+            guard !Task.isCancelled, snapshot?.artworkKey == key else { return }
             accent = color
             onActivitiesChange?()
         }

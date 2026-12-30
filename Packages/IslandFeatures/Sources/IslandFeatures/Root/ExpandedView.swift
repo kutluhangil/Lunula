@@ -160,7 +160,11 @@ struct ExpandedView: View {
 
             content
                 .id(page)
-                .transition(reduceMotion ? MotionToken.reducedTransition : AnyTransition(.blurReplace))
+                .transition(
+                    reduceMotion
+                        ? MotionToken.reducedTransition
+                        : .opacity.combined(with: .scale(scale: 0.985))
+                )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(.top, Spacing.expandedPadding)
                 .animation(MotionToken.animation(.content, reduceMotion: reduceMotion), value: page)

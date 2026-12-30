@@ -22,7 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
-        CompositionRoot.shared.stopAgentBridge()
+        CompositionRoot.shared.shutdown()
     }
 
     /// `lunula://` URLs (Terminal, scripts, agent hooks). `open -g` keeps the frontmost app in front.

@@ -16,6 +16,8 @@ import Observation
 
     public init() {}
 
+    isolated deinit { stop() }
+
     public func start() {
         guard source == nil else { return }
         let context = Unmanaged.passUnretained(self).toOpaque()

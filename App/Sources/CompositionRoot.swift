@@ -1,6 +1,7 @@
 import AppIntents
 import AppKit
 import CoreLocation
+import ImageIO
 import IslandCore
 import IslandDesign
 import IslandFeatures
@@ -516,6 +517,30 @@ final class CompositionRoot {
         ambientAudio.stop()
     }
 
+    func shutdown() {
+        for task in tasks { task.cancel() }
+        tasks.removeAll()
+        screenService?.stop()
+        fileDrags.stop()
+        capsLock.stop()
+        pasteboardMonitor.stop()
+        audioSpectrum.stop()
+        ambientAudio.stop()
+        cameraMirror.stop()
+        agentLogWatcher.stop()
+        agentBridge.stop()
+        nowPlaying.stop()
+        power.stop()
+        audioDevices.stop()
+        externalDrives.stop()
+        downloads.stop()
+        deviceUsage.stop()
+        eyeRest.stop()
+        for island in islands.values {
+            island.store.send(.displayConfigurationChanged)
+        }
+    }
+
     func syncAmbientAudio() {
         let mode = settings.settings.ambientSoundscape
         guard mode != .off, settings.settings.enabledFeatures.contains(.timer) else {
@@ -566,6 +591,9 @@ final class CompositionRoot {
         defer { Signposts.island.endInterval("syncWindows", signpost) }
         let controllers = windows.sync(screens: screens, mode: settings.settings.displayMode) { [unowned self] screen in
             makeIsland(for: screen)
+        }
+        for (id, removed) in islands where controllers[id] == nil {
+            removed.store.send(.displayConfigurationChanged)
         }
         islands = islands.filter { controllers[$0.key] != nil }
         for (id, controller) in controllers {
@@ -822,11 +850,23 @@ final class CompositionRoot {
 
     private func artwork(for key: String) -> NSImage? {
         if let artworkImage, artworkImage.key == key { return artworkImage.image }
-        guard let current = nowPlaying.artwork, current.key == key, let image = NSImage(data: current.data) else {
-            return nil
-        }
+        guard let current = nowPlaying.artwork, current.key == key else { return nil }
+        let image = Self.downsampledArtworkImage(from: current.data, maxPixels: 160) ?? NSImage(data: current.data)
+        guard let image else { return nil }
         artworkImage = (key, image)
         return image
+    }
+
+    private static func downsampledArtworkImage(from data: Data, maxPixels: Int) -> NSImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixels,
+            kCGImageSourceShouldCacheImmediately: true,
+        ]
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        return NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
     }
 
     var timerActions: TimerActions {

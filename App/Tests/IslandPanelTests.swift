@@ -45,7 +45,7 @@ import Testing
         #expect(c.panel.frame == IslandMetrics.panelFrame(notch: notch, screen: .mbp14) && c.hotZone.frame == zone)
     }
 
-    /// Hover comes from the container's own tracking against the island region, including the panel's top boundary.
+    /// Hover comes from the container's own tracking against the island region when interactive, and stays quiet while resting.
     @Test func containerReportsHoverAgainstTheIslandRegion() throws {
         let c = IslandWindowController(screen: .mbp14, content: AnyView(Color.clear))
         defer { c.close() }
@@ -53,6 +53,16 @@ import Testing
         c.container.hoverRegion = { [CGRect(x: 100, y: -4, width: 200, height: 40)] }
         c.container.onHoverChange = { reports.append($0) }
         let height = c.container.bounds.height
+
+        // Resting panel (ignoresMouseEvents == true) must ignore mouseMoved to avoid background wakeups.
+        let ignoredEvent = try #require(
+            NSEvent.mouseEvent(
+                with: .mouseMoved, location: NSPoint(x: 150, y: height - 10), modifierFlags: [], timestamp: 0,
+                windowNumber: c.panel.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0))
+        c.container.mouseMoved(with: ignoredEvent)
+        #expect(reports.isEmpty)
+
+        c.setMouseEventsIgnored(false)
         for y in [height, height - 10, height - 100] {
             let event = try #require(
                 NSEvent.mouseEvent(

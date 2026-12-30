@@ -19,7 +19,6 @@ struct NowPlayingExpandedCard: View {
 
     var body: some View {
         let style = quickTools.visualStyle()
-        let bands = quickTools.audioSpectrumBands()
 
         HStack(alignment: .center, spacing: style == .boring ? 10 : 12) {
             ArtworkImage(snapshot: snapshot, side: 64, radius: Radii.artworkLarge, morphID: "hero-artwork")
@@ -34,8 +33,7 @@ struct NowPlayingExpandedCard: View {
                     .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
 
                     if quickTools.liveAudioSpectrumEnabled() || style == .boring {
-                        AudioSpectrumBarsView(
-                            levels: bands,
+                        LiveAudioSpectrumLeafView(
                             isPlaying: snapshot.isPlaying,
                             accent: accent,
                             barWidth: 3,
@@ -421,6 +419,25 @@ struct NowPlayingExpandedCard: View {
         case .spotify: "Spotify"
         case .browser: "Web"
         }
+    }
+}
+
+/// Isolates 12.5 Hz `@Observable` spectrum band ticks so parent Now Playing cards never re-evaluate.
+struct LiveAudioSpectrumLeafView: View {
+    let isPlaying: Bool
+    let accent: RGBAColor?
+    let barWidth: CGFloat
+    let height: CGFloat
+    @Environment(\.quickTools) private var quickTools
+
+    var body: some View {
+        AudioSpectrumBarsView(
+            levels: quickTools.audioSpectrumBands(),
+            isPlaying: isPlaying,
+            accent: accent,
+            barWidth: barWidth,
+            height: height
+        )
     }
 }
 

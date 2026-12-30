@@ -1,17 +1,24 @@
 import Foundation
 
-/// NSAppleScript with a compiled-script cache keyed by source text.
+/// NSAppleScript with a bounded compiled-script cache keyed by source text.
 public final class AppleScriptExecutor: ScriptExecuting, @unchecked Sendable {  // cache guarded by `lock`
+    private static let maxCacheEntries = 24
     private let lock = NSLock()
     private var cache: [String: NSAppleScript] = [:]
+    private var order: [String] = []
 
     public init() {}
 
     public func execute(_ source: String) -> ScriptOutcome {
         let script: NSAppleScript? = lock.withLock {
             if let cached = cache[source] { return cached }
-            let compiled = NSAppleScript(source: source)
+            guard let compiled = NSAppleScript(source: source) else { return nil }
             cache[source] = compiled
+            order.append(source)
+            if order.count > Self.maxCacheEntries {
+                let evicted = order.removeFirst()
+                cache.removeValue(forKey: evicted)
+            }
             return compiled
         }
         guard let script else { return .failed(code: -1) }

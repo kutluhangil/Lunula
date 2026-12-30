@@ -44,6 +44,7 @@ import IslandCore
         let pasteboard = NSPasteboard(name: .drag)
         if type == .leftMouseUp {
             changeCountAtMouseUp = pasteboard.changeCount
+            guard isDraggingFiles || approached != nil else { return }
             isDraggingFiles = false
             shakeDetector.reset()
             leave()

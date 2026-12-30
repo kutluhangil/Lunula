@@ -14,7 +14,9 @@ import Observation
 
     public func send(_ event: IslandEvent) {
         let transition = IslandReducer.reduce(state, event)
-        state = transition.state
+        if transition.state != state {
+            state = transition.state
+        }
         runner.run(transition.effects) { [weak self] in self?.send($0) }
     }
 }

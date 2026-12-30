@@ -157,6 +157,7 @@ extension IslandWindowController: PanelControlling {
         panel.ignoresMouseEvents = ignored
         if ignored {
             panel.allowsKey = false
+            container.resetPointerTracking()
             removeOutsideClickMonitor()
         } else {
             installOutsideClickMonitorIfNeeded()
@@ -208,7 +209,13 @@ final class IslandContainerView: NSView {
         return super.hitTest(point)
     }
 
+    func resetPointerTracking() {
+        lastPointerSample = nil
+        isInside = false
+    }
+
     override func mouseEntered(with event: NSEvent) {
+        guard window?.ignoresMouseEvents == false else { return }
         let point = panelLocalPoint(event)
         let velocity = computeVelocity(to: point, timestamp: event.timestamp)
         onPointerMove?(point, velocity)
@@ -216,6 +223,7 @@ final class IslandContainerView: NSView {
     }
 
     override func mouseMoved(with event: NSEvent) {
+        guard window?.ignoresMouseEvents == false else { return }
         let point = panelLocalPoint(event)
         let velocity = computeVelocity(to: point, timestamp: event.timestamp)
         onPointerMove?(point, velocity)
@@ -223,6 +231,7 @@ final class IslandContainerView: NSView {
     }
 
     override func mouseExited(with event: NSEvent) {
+        guard window?.ignoresMouseEvents == false || isInside else { return }
         lastPointerSample = nil
         onPointerMove?(nil, .zero)
         isInside = false

@@ -133,11 +133,13 @@ private struct TapHandles: @unchecked Sendable {
 
 /// CoreAudio Process Tap + `vDSP` live 8-band spectrum analyzer with automatic organic fallback and zero idle CPU.
 @MainActor @Observable public final class AudioSpectrumService {
-    private static let sampleCapacity = 512
+    private nonisolated static let sampleCapacity = 512
     private static let refreshInterval: TimeInterval = 0.08
     private static let silenceFloor = 0.005
 
     @ObservationIgnored private let time: any IslandTime
+    @ObservationIgnored private let halQueue = DispatchQueue(
+        label: "com.kutluhangul.lunula.spectrum-hal", qos: .userInitiated)
     @ObservationIgnored private let sampleLock = OSAllocatedUnfairLock<[Float]>(
         initialState: Array(repeating: 0, count: AudioSpectrumService.sampleCapacity))
     @ObservationIgnored private let handlesLock = OSAllocatedUnfairLock<TapHandles>(initialState: TapHandles())
@@ -164,8 +166,9 @@ private struct TapHandles: @unchecked Sendable {
     public func updatePlayback(isPlaying: Bool) {
         self.isPlaying = isPlaying
         if !isPlaying {
-            bands = Array(repeating: 0, count: AudioSpectrumMath.bandCount)
-            isUsingLiveTap = false
+            let zeros = Array(repeating: 0.0, count: AudioSpectrumMath.bandCount)
+            if bands != zeros { bands = zeros }
+            if isUsingLiveTap { isUsingLiveTap = false }
         } else if isActive {
             refreshBands()
         }
@@ -174,15 +177,17 @@ private struct TapHandles: @unchecked Sendable {
     public func start(liveTapAllowed: Bool, isPlaying: Bool = true) {
         self.isPlaying = isPlaying
         if liveTapAllowed {
-            let alreadyInstalled = handlesLock.withLock { $0.isInstalled }
-            if !alreadyInstalled {
-                installLiveTap()
+            let sampleBuffer = sampleLock
+            let handles = handlesLock
+            halQueue.async {
+                guard !handles.withLock({ $0.isInstalled }) else { return }
+                Self.installLiveTapOffMain(sampleBuffer: sampleBuffer, handlesLock: handles)
             }
         } else {
             teardownTapIfNeeded()
         }
 
-        isActive = true
+        if !isActive { isActive = true }
         refreshBands()
         if tickToken == nil {
             scheduleNextTick()
@@ -192,9 +197,10 @@ private struct TapHandles: @unchecked Sendable {
     public func stop() {
         tickToken?.cancel()
         tickToken = nil
-        isActive = false
-        isUsingLiveTap = false
-        bands = Array(repeating: 0, count: AudioSpectrumMath.bandCount)
+        if isActive { isActive = false }
+        if isUsingLiveTap { isUsingLiveTap = false }
+        let zeros = Array(repeating: 0.0, count: AudioSpectrumMath.bandCount)
+        if bands != zeros { bands = zeros }
         teardownTapIfNeeded()
         sampleLock.withLock { storage in
             for index in storage.indices {
@@ -216,8 +222,9 @@ private struct TapHandles: @unchecked Sendable {
 
     private func refreshBands() {
         guard isPlaying else {
-            bands = Array(repeating: 0, count: AudioSpectrumMath.bandCount)
-            isUsingLiveTap = false
+            let zeros = Array(repeating: 0.0, count: AudioSpectrumMath.bandCount)
+            if bands != zeros { bands = zeros }
+            if isUsingLiveTap { isUsingLiveTap = false }
             return
         }
 
@@ -242,7 +249,10 @@ private struct TapHandles: @unchecked Sendable {
 
     // MARK: - CoreAudio Process Tap
 
-    private func installLiveTap() {
+    private nonisolated static func installLiveTapOffMain(
+        sampleBuffer: OSAllocatedUnfairLock<[Float]>,
+        handlesLock: OSAllocatedUnfairLock<TapHandles>
+    ) {
         let tapDescription = CATapDescription(stereoGlobalTapButExcludeProcesses: [])
         tapDescription.name = "Lunula Spectrum Tap"
 
@@ -276,7 +286,6 @@ private struct TapHandles: @unchecked Sendable {
             return
         }
 
-        let sampleBuffer = sampleLock
         let capacity = Self.sampleCapacity
         var createdIOProcID: AudioDeviceIOProcID?
         let ioStatus = AudioDeviceCreateIOProcIDWithBlock(&createdIOProcID, createdAggregateID, nil) {
@@ -335,12 +344,15 @@ private struct TapHandles: @unchecked Sendable {
     }
 
     private func teardownTapIfNeeded() {
-        let handles = handlesLock.withLock { state -> TapHandles in
-            let current = state
-            state = TapHandles()
-            return current
+        let handles = handlesLock
+        halQueue.async {
+            let current = handles.withLock { state -> TapHandles in
+                let saved = state
+                state = TapHandles()
+                return saved
+            }
+            Self.teardownHandles(current)
         }
-        Self.teardownHandles(handles)
     }
 
     private nonisolated static func teardownHandles(_ handles: TapHandles) {
