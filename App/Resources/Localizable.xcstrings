@@ -222,6 +222,23 @@
         }
       }
     },
+    "alert.agent.completed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Task completed"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görev tamamlandı"
+          }
+        }
+      }
+    },
     "alert.agent.denied": {
       "extractionState": "manual",
       "localizations": {

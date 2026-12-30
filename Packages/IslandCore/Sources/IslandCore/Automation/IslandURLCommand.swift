@@ -21,10 +21,13 @@ public struct CustomActivityRequest: Equatable, Sendable {
     public var duration: TimeInterval?
     public var badge: String?
     public var sparkline: [Double]?
+    public var agentProvider: AIProviderKind?
+    public var agentPhase: AgentPhase?
 
     public init(
         id: String, title: String, subtitle: String?, symbol: String?, accent: RGBAColor?, progress: Double?,
-        duration: TimeInterval?, badge: String? = nil, sparkline: [Double]? = nil
+        duration: TimeInterval?, badge: String? = nil, sparkline: [Double]? = nil,
+        agentProvider: AIProviderKind? = nil, agentPhase: AgentPhase? = nil
     ) {
         self.id = id
         self.title = title
@@ -35,6 +38,8 @@ public struct CustomActivityRequest: Equatable, Sendable {
         self.duration = duration
         self.badge = badge
         self.sparkline = sparkline
+        self.agentProvider = agentProvider
+        self.agentPhase = agentPhase
     }
 }
 
@@ -85,7 +90,8 @@ extension CustomActivityRequest {
     /// Single validation point shared by the URL parser and App Intents.
     public static func make(
         id: String?, title: String?, subtitle: String?, symbol: String?, accentHex: String?, progress: Double?,
-        duration: Double?, badge: String? = nil, sparkline: [Double]? = nil
+        duration: Double?, badge: String? = nil, sparkline: [Double]? = nil,
+        agentProvider: AIProviderKind? = nil, agentPhase: AgentPhase? = nil
     ) -> Result<CustomActivityRequest, IslandURLError> {
         if let failure = validateID(id) { return .failure(failure) }
         guard let id else { return .failure(.missingParameter("id")) }
@@ -128,7 +134,9 @@ extension CustomActivityRequest {
                 badge: cleanBadge.flatMap {
                     $0.isEmpty ? nil : truncated($0, to: CustomActivityLimits.maxBadgeLength)
                 },
-                sparkline: cleanSpark))
+                sparkline: cleanSpark,
+                agentProvider: agentProvider,
+                agentPhase: agentPhase))
     }
 
     /// Returns the error for a missing or malformed id, nil when valid.

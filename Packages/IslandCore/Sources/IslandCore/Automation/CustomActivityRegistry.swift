@@ -14,13 +14,15 @@ public struct CustomActivityRegistry: Equatable, Sendable {
         let lifetime = request.duration ?? CustomActivityLimits.maxLifetime
         let expiresAt = min(
             now.addingTimeInterval(lifetime), startedAt.addingTimeInterval(CustomActivityLimits.maxLifetime))
+        let priority: ActivityPriority = request.agentPhase == .awaitingApproval ? .high : .normal
         let activity = Activity(
-            id: id, priority: .normal, startedAt: startedAt, updatedAt: now, expiresAt: expiresAt,
+            id: id, priority: priority, startedAt: startedAt, updatedAt: now, expiresAt: expiresAt,
             content: .custom(
                 CustomActivitySnapshot(
                     title: request.title, subtitle: request.subtitle, symbol: request.symbol,
                     progress: request.progress, endsAt: request.duration == nil ? nil : expiresAt,
-                    badge: request.badge, sparkline: request.sparkline)),
+                    badge: request.badge, sparkline: request.sparkline,
+                    agentProvider: request.agentProvider, agentPhase: request.agentPhase)),
             accent: request.accent)
         if let existing {
             activities[existing] = activity

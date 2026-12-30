@@ -86,6 +86,8 @@ public enum AgentBridgeError: Error, Sendable {
     @ObservationIgnored public var onActivityCommand: (@MainActor (CustomActivityRequest) -> Void)?
     @ObservationIgnored public var onActivityEnd: (@MainActor (String) -> Void)?
     @ObservationIgnored public var onUsageUpdate: (@MainActor (String, Int, Double, Int, String?) -> Void)?
+    @ObservationIgnored public var onRichUsageUpdate: (@MainActor (AgentUsagePayload) -> Void)?
+    @ObservationIgnored public var onAgentStateUpdate: (@MainActor (AgentStatePayload) -> Void)?
     @ObservationIgnored public var onBrowserMediaUpdate: (@MainActor (BrowserMediaUpdate?) -> Void)?
     @ObservationIgnored public var onStartTimer: (@MainActor (Double, String?) -> Void)?
     @ObservationIgnored public var onStageFile: (@MainActor (URL) -> Bool)?
@@ -357,6 +359,21 @@ public enum AgentBridgeError: Error, Sendable {
                 connection: connection, status: 200, reason: "OK", body: Data(#"{"ok":true}"#.utf8),
                 releaseSlot: releaseSlot)
 
+        case ("POST", "/v1/agent/state"):
+            guard let payload = try? JSONDecoder().decode(AgentStatePayload.self, from: request.body),
+                !payload.id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            else {
+                sendAndClose(
+                    connection: connection, status: 400, reason: "Bad Request",
+                    body: Data(#"{"error":"invalid_agent_state"}"#.utf8),
+                    releaseSlot: releaseSlot)
+                return
+            }
+            onAgentStateUpdate?(payload)
+            sendAndClose(
+                connection: connection, status: 200, reason: "OK", body: Data(#"{"ok":true}"#.utf8),
+                releaseSlot: releaseSlot)
+
         case ("POST", "/v1/usage"):
             guard let payload = try? JSONDecoder().decode(AgentUsagePayload.self, from: request.body) else {
                 sendAndClose(
@@ -371,6 +388,7 @@ public enum AgentBridgeError: Error, Sendable {
                 payload.costUSD,
                 payload.windowLimitPercent,
                 payload.resetLabel.map { String($0.prefix(32)) })
+            onRichUsageUpdate?(payload)
             sendAndClose(
                 connection: connection, status: 200, reason: "OK", body: Data(#"{"ok":true}"#.utf8),
                 releaseSlot: releaseSlot)

@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Forward Cursor agent lifecycle hooks (beforeShellExecution, stop, afterAgentResponse) to Lunula.
-# Supports interactive Allow/Deny on the notch when Lunula's loopback bridge (127.0.0.1) is running.
+# Forward Cursor agent lifecycle hooks to Lunula (v4.2 rich agent state + interactive Allow/Deny).
 set -euo pipefail
 
 PAYLOAD="$(cat || true)"
@@ -24,6 +23,7 @@ event = str(data.get("hook_event_name") or data.get("event") or "beforeShellExec
 conv = re.sub(r"[^A-Za-z0-9._-]", "", str(data.get("conversation_id") or "default"))[:24] or "default"
 activity_id = f"cursor-{conv}"
 command = str(data.get("command") or data.get("file_path") or data.get("status") or "").strip()
+cwd = os.path.basename(str(data.get("cwd") or os.getcwd()).rstrip("/"))
 
 
 def post_bridge(path, body, timeout=10):
@@ -49,8 +49,36 @@ def post_bridge(path, body, timeout=10):
 
 
 if event == "stop":
+    if post_bridge(
+        "/v1/agent/state",
+        {
+            "id": activity_id,
+            "provider": "cursor",
+            "agent": "Cursor",
+            "phase": "done",
+            "project": cwd or None,
+            "sourceAppBundleID": "com.todesktop.230313mzl4w4u92",
+        },
+        timeout=2,
+    ):
+        raise SystemExit(0)
     print(f"URL:lunula://activity/end?id={urllib.parse.quote(activity_id)}")
 elif event == "beforeShellExecution" and command:
+    post_bridge(
+        "/v1/agent/state",
+        {
+            "id": activity_id,
+            "provider": "cursor",
+            "agent": "Cursor",
+            "phase": "awaitingApproval",
+            "project": cwd or None,
+            "tool": "Shell",
+            "command": command[:120],
+            "sourceAppBundleID": "com.todesktop.230313mzl4w4u92",
+            "duration": 120,
+        },
+        timeout=2,
+    )
     resp = post_bridge(
         "/v1/approval",
         {
@@ -68,16 +96,17 @@ elif event == "beforeShellExecution" and command:
     params = urllib.parse.urlencode({"id": f"{activity_id}-shell", "agent": "Cursor", "command": command[:100]})
     print(f"URL:lunula://agent/approval?{params}")
 else:
-    subtitle = command or "Working"
     if post_bridge(
-        "/v1/activity",
+        "/v1/agent/state",
         {
             "id": activity_id,
-            "title": "Cursor",
-            "subtitle": subtitle[:100],
-            "symbol": "cursorarrow.rays",
-            "accentHex": "7C5CFF",
-            "duration": 180,
+            "provider": "cursor",
+            "agent": "Cursor",
+            "phase": "toolUse" if command else "thinking",
+            "project": cwd or None,
+            "command": command[:100] or None,
+            "sourceAppBundleID": "com.todesktop.230313mzl4w4u92",
+            "duration": 240,
         },
         timeout=2,
     ):
@@ -85,9 +114,9 @@ else:
     params = urllib.parse.urlencode({
         "id": activity_id,
         "title": "Cursor",
-        "subtitle": subtitle[:100],
+        "subtitle": (command or "Working")[:100],
         "symbol": "cursorarrow.rays",
-        "accent": "7C5CFF",
+        "accent": "A78BFA",
         "duration": "180",
     })
     print(f"URL:lunula://activity/show?{params}")

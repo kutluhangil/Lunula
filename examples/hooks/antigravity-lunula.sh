@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Forward Antigravity CLI (`agy`) hook events & approval requests to Lunula.
+# Forward Antigravity CLI (`agy`) hook events & approval requests to Lunula (v4.2 rich agent state).
 # Uses Lunula's local 127.0.0.1 loopback bridge when running, falling back to `open -g lunula://`.
 set -euo pipefail
 
@@ -7,7 +7,7 @@ PAYLOAD="$(cat || true)"
 BRIDGE_FILE="$HOME/Library/Containers/com.kutluhangul.lunula/Data/Library/Application Support/Lunula/agent-bridge.json"
 
 RESULT="$(
-    PAYLOAD="$PAYLOAD" BRIDGE_FILE="$BRIDGE_FILE" python3 - <<'PY'
+    PAYLOAD="$PAYLOAD" BRIDGE_FILE="$BRIDGE_FILE" TERM_PROGRAM="${TERM_PROGRAM:-}" python3 - <<'PY'
 import json
 import os
 import re
@@ -29,6 +29,16 @@ tool_input = data.get("tool_input") or {}
 cmd = ""
 if isinstance(tool_input, dict):
     cmd = str(tool_input.get("command") or tool_input.get("CommandLine") or tool_input.get("Path") or "").strip()
+cwd = os.path.basename(str(data.get("cwd") or os.getcwd()).rstrip("/"))
+
+TERM_MAP = {
+    "Apple_Terminal": "com.apple.Terminal",
+    "iTerm.app": "com.googlecode.iterm2",
+    "WarpTerminal": "dev.warp.Warp-Stable",
+    "ghostty": "com.mitchellh.ghostty",
+    "vscode": "com.microsoft.VSCode",
+}
+source_bundle = TERM_MAP.get(os.environ.get("TERM_PROGRAM", ""), "com.google.antigravity")
 
 
 def post_bridge(path, body, timeout=5):
@@ -55,6 +65,21 @@ def post_bridge(path, body, timeout=5):
 
 if event in ("PermissionRequest", "ApprovalRequest"):
     summary = cmd or message or (f"Approve {tool}" if tool else "Needs approval")
+    post_bridge(
+        "/v1/agent/state",
+        {
+            "id": activity_id,
+            "provider": "antigravity",
+            "agent": "Antigravity",
+            "phase": "awaitingApproval",
+            "project": cwd or None,
+            "tool": tool or None,
+            "command": summary[:120],
+            "sourceAppBundleID": source_bundle,
+            "duration": 120,
+        },
+        timeout=2,
+    )
     resp = post_bridge(
         "/v1/approval",
         {
@@ -71,24 +96,41 @@ if event in ("PermissionRequest", "ApprovalRequest"):
         raise SystemExit(0)
 
 if event in ("SessionEnd", "Stop"):
+    if post_bridge(
+        "/v1/agent/state",
+        {
+            "id": activity_id,
+            "provider": "antigravity",
+            "agent": "Antigravity",
+            "phase": "done",
+            "project": cwd or None,
+            "sourceAppBundleID": source_bundle,
+        },
+        timeout=2,
+    ):
+        raise SystemExit(0)
     print(f"URL:lunula://activity/end?id={urllib.parse.quote(activity_id)}")
     raise SystemExit(0)
 
-subtitle = f"{tool}: {cmd}" if (tool and cmd) else (message or tool or "Working")
+phase = "toolUse" if tool else "thinking"
 if post_bridge(
-    "/v1/activity",
+    "/v1/agent/state",
     {
         "id": activity_id,
-        "title": "Antigravity",
-        "subtitle": subtitle[:100],
-        "symbol": "sparkles",
-        "accentHex": "F5D27A",
-        "duration": 180,
+        "provider": "antigravity",
+        "agent": "Antigravity",
+        "phase": phase,
+        "project": cwd or None,
+        "tool": tool or None,
+        "command": (cmd or message)[:100] or None,
+        "sourceAppBundleID": source_bundle,
+        "duration": 240,
     },
     timeout=2,
 ):
     raise SystemExit(0)
 
+subtitle = f"{tool}: {cmd}" if (tool and cmd) else (message or tool or "Working")
 params = urllib.parse.urlencode({
     "id": activity_id,
     "title": "Antigravity",

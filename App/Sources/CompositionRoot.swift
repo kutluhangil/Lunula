@@ -112,6 +112,8 @@ final class CompositionRoot {
     var lastAutoProfile: WorkspaceProfile?
     var basketWasShakenInDrag = false
     lazy var agentBridge = AgentBridgeService()
+    lazy var agentLogWatcher = AgentLogWatcherService(
+        bookmarks: SecurityScopedBookmarkCoding(), defaults: .standard)
     lazy var router = URLRouter(
         custom: custom, timer: timer,
         aiUsage: aiUsageStore,
@@ -410,6 +412,26 @@ final class CompositionRoot {
                 provider: provider, tokensUsed: tokens, costUSD: cost, windowLimitPercent: limit,
                 resetLabel: resetLabel)
         }
+        agentBridge.onRichUsageUpdate = { [weak self] payload in
+            self?.handleRichAgentUsage(payload)
+        }
+        agentBridge.onAgentStateUpdate = { [weak self] payload in
+            self?.handleAgentStateUpdate(payload)
+        }
+        agentLogWatcher.onEvents = { [weak self] events in
+            self?.aiUsageStore.recordUsageEvents(events)
+        }
+        agentLogWatcher.onQuota = { [weak self] quota in
+            self?.aiUsageStore.updateQuota(
+                provider: quota.provider,
+                fiveHourPercent: quota.fiveHourPercent,
+                fiveHourResetLabel: quota.fiveHourResetLabel,
+                fiveHourResetsAt: quota.fiveHourResetsAt,
+                sevenDayPercent: quota.sevenDayPercent,
+                sevenDayResetLabel: quota.sevenDayResetLabel,
+                sevenDayResetsAt: quota.sevenDayResetsAt)
+        }
+        agentLogWatcher.start()
         agentBridge.onBrowserMediaUpdate = { [weak self] update in
             self?.nowPlaying.updateBrowserMedia(update)
         }

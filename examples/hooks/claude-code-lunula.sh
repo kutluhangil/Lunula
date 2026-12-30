@@ -1,19 +1,17 @@
 #!/usr/bin/env bash
-# Forward Claude Code hook events to Lunula.
-# - On PermissionRequest, if Lunula's loopback bridge (127.0.0.1) is running, waits for the
-#   user's real Allow/Deny click in the notch and prints Claude Code's hookSpecificOutput JSON.
-# - Otherwise falls back cleanly to the sandbox-safe `lunula://` URL scheme (`open -g`, no focus steal).
+# Forward Claude Code hook events to Lunula (v4.2 rich agent state + interactive approval bridge).
+# - On PermissionRequest, waits for Allow/Deny click right inside the notch via 127.0.0.1 bridge.
+# - Emits live provider/phase/tool/project/terminal state to POST /v1/agent/state for animated notch icons.
 set -euo pipefail
 
 PAYLOAD="$(cat || true)"
 BRIDGE_FILE="$HOME/Library/Containers/com.kutluhangul.lunula/Data/Library/Application Support/Lunula/agent-bridge.json"
 
 RESULT="$(
-    PAYLOAD="$PAYLOAD" BRIDGE_FILE="$BRIDGE_FILE" python3 - <<'PY'
+    PAYLOAD="$PAYLOAD" BRIDGE_FILE="$BRIDGE_FILE" TERM_PROGRAM="${TERM_PROGRAM:-}" python3 - <<'PY'
 import json
 import os
 import re
-import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -33,6 +31,16 @@ cmd = ""
 if isinstance(tool_input, dict):
     cmd = str(tool_input.get("command") or tool_input.get("file_path") or tool_input.get("pattern") or "").strip()
 cwd = os.path.basename(str(data.get("cwd") or "").rstrip("/"))
+
+TERM_MAP = {
+    "Apple_Terminal": "com.apple.Terminal",
+    "iTerm.app": "com.googlecode.iterm2",
+    "WarpTerminal": "dev.warp.Warp-Stable",
+    "ghostty": "com.mitchellh.ghostty",
+    "vscode": "com.microsoft.VSCode",
+    "cursor": "com.todesktop.230313mzl4w4u92",
+}
+source_bundle = TERM_MAP.get(os.environ.get("TERM_PROGRAM", ""), None)
 
 
 def load_bridge():
@@ -59,10 +67,7 @@ def post_bridge(path, body, timeout=10):
     req = urllib.request.Request(
         f"http://127.0.0.1:{port}{path}",
         data=json.dumps(body).encode("utf-8"),
-        headers={
-            "Authorization": f"Bearer {token}",
-            "Content-Type": "application/json",
-        },
+        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
         method="POST",
     )
     try:
@@ -74,6 +79,21 @@ def post_bridge(path, body, timeout=10):
 
 if event == "PermissionRequest":
     summary = cmd or message or (f"Approve {tool}" if tool else "Needs approval")
+    post_bridge(
+        "/v1/agent/state",
+        {
+            "id": activity_id,
+            "provider": "claude",
+            "agent": "Claude Code",
+            "phase": "awaitingApproval",
+            "project": cwd or None,
+            "tool": tool or None,
+            "command": summary[:120],
+            "sourceAppBundleID": source_bundle,
+            "duration": 120,
+        },
+        timeout=2,
+    )
     resp = post_bridge(
         "/v1/approval",
         {
@@ -96,6 +116,19 @@ if event == "PermissionRequest":
         raise SystemExit(0)
 
 if event in ("Stop", "SessionEnd"):
+    if post_bridge(
+        "/v1/agent/state",
+        {
+            "id": activity_id,
+            "provider": "claude",
+            "agent": "Claude Code",
+            "phase": "done",
+            "project": cwd or None,
+            "sourceAppBundleID": source_bundle,
+        },
+        timeout=2,
+    ):
+        raise SystemExit(0)
     print(f"URL:lunula://activity/end?id={urllib.parse.quote(activity_id)}")
 elif event in ("Notification", "PermissionRequest"):
     summary = cmd or message or (f"Approve {tool}" if tool else "Needs input")
@@ -106,22 +139,24 @@ elif event in ("Notification", "PermissionRequest"):
     })
     print(f"URL:lunula://agent/approval?{params}")
 else:
-    subtitle = f"{tool}: {cmd}" if (tool and cmd) else (tool or cwd or "Working")
-    if event == "PostToolUse" and tool:
-        subtitle = f"{tool} completed"
+    phase = "compacting" if "Compact" in event else ("toolUse" if tool else "thinking")
     if post_bridge(
-        "/v1/activity",
+        "/v1/agent/state",
         {
             "id": activity_id,
-            "title": "Claude Code",
-            "subtitle": subtitle[:100],
-            "symbol": "sparkles",
-            "accentHex": "D97757",
-            "duration": 180,
+            "provider": "claude",
+            "agent": "Claude Code",
+            "phase": phase,
+            "project": cwd or None,
+            "tool": tool or None,
+            "command": (cmd or message)[:100] or None,
+            "sourceAppBundleID": source_bundle,
+            "duration": 240,
         },
         timeout=2,
     ):
         raise SystemExit(0)
+    subtitle = f"{tool}: {cmd}" if (tool and cmd) else (tool or cwd or "Working")
     params = urllib.parse.urlencode({
         "id": activity_id,
         "title": "Claude Code",

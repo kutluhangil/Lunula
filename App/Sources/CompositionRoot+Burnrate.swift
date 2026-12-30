@@ -1,0 +1,144 @@
+import AppKit
+import Foundation
+import IslandCore
+import IslandServices
+
+extension CompositionRoot {
+    func handleRichAgentUsage(_ payload: AgentUsagePayload) {
+        let provider = AIProviderKind.canonical(from: payload.provider)
+        if payload.fiveHourPercent != nil || payload.sevenDayPercent != nil {
+            aiUsageStore.updateQuota(
+                provider: provider,
+                fiveHourPercent: payload.fiveHourPercent,
+                fiveHourResetLabel: payload.fiveHourResetLabel.map { String($0.prefix(32)) },
+                sevenDayPercent: payload.sevenDayPercent,
+                sevenDayResetLabel: payload.sevenDayResetLabel.map { String($0.prefix(32)) })
+        }
+        let usage = AITokenUsage(
+            input: payload.inputTokens ?? 0,
+            output: payload.outputTokens ?? 0,
+            cacheRead: payload.cacheReadTokens ?? 0,
+            cacheWrite: payload.cacheWriteTokens ?? 0)
+        if usage.total > 0 {
+            let model = payload.model ?? provider.displayName
+            let cost =
+                payload.costUSD > 0
+                ? payload.costUSD
+                : AIPricingCatalog.estimatedCostUSD(for: usage, model: model, provider: provider)
+            let eventID = payload.eventID ?? "\(provider.rawValue)-hook-\(Int(time.now.timeIntervalSince1970 * 1000))"
+            aiUsageStore.recordUsageEvent(
+                AIUsageEvent(
+                    id: eventID,
+                    provider: provider,
+                    model: model,
+                    usage: usage,
+                    costUSD: cost,
+                    projectName: payload.projectName,
+                    timestamp: time.now))
+        }
+    }
+
+    func handleAgentStateUpdate(_ payload: AgentStatePayload) {
+        let provider = AIProviderKind.canonical(from: payload.provider)
+        let phase = AgentPhase.parse(payload.phase)
+        let sessionID = String(payload.id.prefix(CustomActivityLimits.maxIDLength))
+        let previousPhase = aiUsageStore.activeSessions.first(where: { $0.id == sessionID })?.phase
+
+        if !phase.isActive {
+            aiUsageStore.endSession(id: sessionID)
+            if phase == .done || phase == .error {
+                if settings.settings.agentSoundCuesEnabled && previousPhase?.isActive == true {
+                    feedback.play(.generic)
+                }
+                if phase == .done,
+                    case .success(let doneReq) = CustomActivityRequest.make(
+                        id: sessionID,
+                        title: payload.agent ?? provider.displayName,
+                        subtitle: payload.project ?? String(localized: "alert.agent.completed"),
+                        symbol: "checkmark.circle.fill",
+                        accentHex: provider.accentHex,
+                        progress: 1.0,
+                        duration: 4.0,
+                        badge: formattedCompactAgentBadge(for: provider),
+                        agentProvider: provider,
+                        agentPhase: .done)
+                {
+                    custom.show(doneReq)
+                } else {
+                    custom.end(id: sessionID)
+                }
+            } else {
+                custom.end(id: sessionID)
+            }
+            return
+        }
+
+        let session = AgentSessionState(
+            id: sessionID,
+            provider: provider,
+            agentName: payload.agent ?? provider.displayName,
+            phase: phase,
+            projectName: payload.project?.trimmingCharacters(in: .whitespacesAndNewlines),
+            activeTool: payload.tool?.trimmingCharacters(in: .whitespacesAndNewlines),
+            commandPreview: payload.command?.trimmingCharacters(in: .whitespacesAndNewlines),
+            sourceAppBundleID: payload.sourceAppBundleID,
+            sessionTokens: payload.tokens ?? 0,
+            sessionCostUSD: payload.costUSD ?? 0,
+            startedAt: time.now,
+            updatedAt: time.now)
+        aiUsageStore.upsertSession(session)
+
+        if phase == .awaitingApproval && previousPhase != .awaitingApproval && settings.settings.agentSoundCuesEnabled {
+            feedback.play(.alignment)
+        }
+
+        let subtitleParts = [session.projectName, session.activeTool, session.commandPreview]
+            .compactMap { $0?.isEmpty == false ? $0 : nil }
+        let subtitle = subtitleParts.isEmpty ? nil : subtitleParts.joined(separator: " · ")
+
+        if case .success(let req) = CustomActivityRequest.make(
+            id: sessionID,
+            title: session.agentName,
+            subtitle: subtitle,
+            symbol: "sparkles",
+            accentHex: provider.accentHex,
+            progress: nil,
+            duration: min(max(payload.duration ?? 240, 15), 3600),
+            badge: formattedCompactAgentBadge(for: provider),
+            agentProvider: provider,
+            agentPhase: phase)
+        {
+            custom.show(req)
+        }
+    }
+
+    func formattedCompactAgentBadge(for provider: AIProviderKind) -> String? {
+        let current = settings.settings
+        let activeCount = aiUsageStore.activeSessions.count
+        let summary = aiUsageStore.burnSummary(provider: provider, period: .today, plan: current.aiPlanPreset)
+
+        let base: String? =
+            switch current.agentCompactMetric {
+            case .apiCost:
+                summary.costUSD > 0
+                    ? current.aiCurrency.format(usd: summary.costUSD, rates: current.aiExchangeRates, compact: true)
+                    : nil
+            case .quotaPercent:
+                summary.fiveHourWindow.map { "5h \($0.usedPercent)%" }
+            case .elapsed:
+                nil
+            }
+
+        if activeCount > 1 {
+            return base.map { "\($0) ×\(activeCount)" } ?? "×\(activeCount)"
+        }
+        return base
+    }
+
+    func activateSourceApp(bundleID: String?) {
+        guard let bundleID, !bundleID.isEmpty else { return }
+        if let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first {
+            app.activate(options: [.activateAllWindows])
+        }
+    }
+}

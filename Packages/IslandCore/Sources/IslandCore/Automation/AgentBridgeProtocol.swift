@@ -53,6 +53,93 @@ public struct AgentUsagePayload: Codable, Equatable, Sendable {
     public var costUSD: Double
     public var windowLimitPercent: Int
     public var resetLabel: String?
+    public var model: String?
+    public var inputTokens: Int?
+    public var outputTokens: Int?
+    public var cacheReadTokens: Int?
+    public var cacheWriteTokens: Int?
+    public var fiveHourPercent: Int?
+    public var sevenDayPercent: Int?
+    public var fiveHourResetLabel: String?
+    public var sevenDayResetLabel: String?
+    public var projectName: String?
+    public var eventID: String?
+
+    public init(
+        provider: String,
+        tokensUsed: Int,
+        costUSD: Double,
+        windowLimitPercent: Int,
+        resetLabel: String? = nil,
+        model: String? = nil,
+        inputTokens: Int? = nil,
+        outputTokens: Int? = nil,
+        cacheReadTokens: Int? = nil,
+        cacheWriteTokens: Int? = nil,
+        fiveHourPercent: Int? = nil,
+        sevenDayPercent: Int? = nil,
+        fiveHourResetLabel: String? = nil,
+        sevenDayResetLabel: String? = nil,
+        projectName: String? = nil,
+        eventID: String? = nil
+    ) {
+        self.provider = provider
+        self.tokensUsed = tokensUsed
+        self.costUSD = costUSD
+        self.windowLimitPercent = windowLimitPercent
+        self.resetLabel = resetLabel
+        self.model = model
+        self.inputTokens = inputTokens
+        self.outputTokens = outputTokens
+        self.cacheReadTokens = cacheReadTokens
+        self.cacheWriteTokens = cacheWriteTokens
+        self.fiveHourPercent = fiveHourPercent
+        self.sevenDayPercent = sevenDayPercent
+        self.fiveHourResetLabel = fiveHourResetLabel
+        self.sevenDayResetLabel = sevenDayResetLabel
+        self.projectName = projectName
+        self.eventID = eventID
+    }
+}
+
+public struct AgentStatePayload: Codable, Equatable, Sendable {
+    public var id: String
+    public var provider: String
+    public var agent: String?
+    public var phase: String
+    public var project: String?
+    public var tool: String?
+    public var command: String?
+    public var sourceAppBundleID: String?
+    public var tokens: Int?
+    public var costUSD: Double?
+    public var duration: Double?
+
+    public init(
+        id: String,
+        provider: String,
+        agent: String? = nil,
+        phase: String,
+        project: String? = nil,
+        tool: String? = nil,
+        command: String? = nil,
+        sourceAppBundleID: String? = nil,
+        tokens: Int? = nil,
+        costUSD: Double? = nil,
+        duration: Double? = nil
+    ) {
+        self.id = id
+        self.provider = provider
+        self.agent = agent
+        self.phase = phase
+        self.project = project
+        self.tool = tool
+        self.command = command
+        self.sourceAppBundleID = sourceAppBundleID
+        self.tokens = tokens
+        self.costUSD = costUSD
+        self.duration = duration
+    }
 }
 
 public struct BrowserMediaCommandPayload: Codable, Equatable, Sendable {

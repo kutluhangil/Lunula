@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# Forward GitHub Copilot CLI (`copilot`) hook / approval events to Lunula.
-# Uses Lunula's local 127.0.0.1 loopback bridge when running, falling back to `open -g lunula://`.
+# Forward GitHub Copilot CLI (`copilot`) hook / approval events to Lunula (v4.2 rich agent state).
 set -euo pipefail
 
 PAYLOAD="$(cat || true)"
 BRIDGE_FILE="$HOME/Library/Containers/com.kutluhangul.lunula/Data/Library/Application Support/Lunula/agent-bridge.json"
 
 RESULT="$(
-    PAYLOAD="$PAYLOAD" BRIDGE_FILE="$BRIDGE_FILE" python3 - <<'PY'
+    PAYLOAD="$PAYLOAD" BRIDGE_FILE="$BRIDGE_FILE" TERM_PROGRAM="${TERM_PROGRAM:-}" python3 - <<'PY'
 import json
 import os
 import re
@@ -25,6 +24,16 @@ session = re.sub(r"[^A-Za-z0-9._-]", "", str(data.get("sessionId") or data.get("
 activity_id = f"copilot-{session}"
 tool = str(data.get("toolName") or data.get("tool_name") or "").strip()
 cmd = str(data.get("command") or data.get("toolArgs") or data.get("message") or "").strip()
+cwd = os.path.basename(str(data.get("cwd") or os.getcwd()).rstrip("/"))
+
+TERM_MAP = {
+    "Apple_Terminal": "com.apple.Terminal",
+    "iTerm.app": "com.googlecode.iterm2",
+    "WarpTerminal": "dev.warp.Warp-Stable",
+    "ghostty": "com.mitchellh.ghostty",
+    "vscode": "com.microsoft.VSCode",
+}
+source_bundle = TERM_MAP.get(os.environ.get("TERM_PROGRAM", ""), None)
 
 
 def post_bridge(path, body, timeout=5):
@@ -51,6 +60,21 @@ def post_bridge(path, body, timeout=5):
 
 if event in ("permissionRequest", "PermissionRequest", "approval"):
     summary = cmd or (f"Approve {tool}" if tool else "Needs approval")
+    post_bridge(
+        "/v1/agent/state",
+        {
+            "id": activity_id,
+            "provider": "copilot",
+            "agent": "Copilot CLI",
+            "phase": "awaitingApproval",
+            "project": cwd or None,
+            "tool": tool or None,
+            "command": summary[:120],
+            "sourceAppBundleID": source_bundle,
+            "duration": 120,
+        },
+        timeout=2,
+    )
     resp = post_bridge(
         "/v1/approval",
         {
@@ -68,24 +92,33 @@ if event in ("permissionRequest", "PermissionRequest", "approval"):
         raise SystemExit(0)
 
 if event in ("sessionEnd", "SessionEnd", "stop", "Stop"):
+    if post_bridge(
+        "/v1/agent/state",
+        {"id": activity_id, "provider": "copilot", "agent": "Copilot CLI", "phase": "done", "project": cwd or None},
+        timeout=2,
+    ):
+        raise SystemExit(0)
     print(f"URL:lunula://activity/end?id={urllib.parse.quote(activity_id)}")
     raise SystemExit(0)
 
-subtitle = f"{tool}: {cmd}" if (tool and cmd) else (tool or cmd or "Working")
 if post_bridge(
-    "/v1/activity",
+    "/v1/agent/state",
     {
         "id": activity_id,
-        "title": "Copilot CLI",
-        "subtitle": subtitle[:100],
-        "symbol": "terminal.fill",
-        "accentHex": "A371F7",
-        "duration": 180,
+        "provider": "copilot",
+        "agent": "Copilot CLI",
+        "phase": "toolUse" if tool else "thinking",
+        "project": cwd or None,
+        "tool": tool or None,
+        "command": cmd[:100] or None,
+        "sourceAppBundleID": source_bundle,
+        "duration": 240,
     },
     timeout=2,
 ):
     raise SystemExit(0)
 
+subtitle = f"{tool}: {cmd}" if (tool and cmd) else (tool or cmd or "Working")
 params = urllib.parse.urlencode({
     "id": activity_id,
     "title": "Copilot CLI",
