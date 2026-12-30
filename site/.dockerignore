@@ -1,0 +1,5 @@
+node_modules
+test-results
+playwright-report
+deploy/tunnel.env
+.DS_Store

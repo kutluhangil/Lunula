@@ -1,0 +1,732 @@
+export type Lang = "tr" | "en"
+
+export interface TourChapter {
+  id:
+    | "music"
+    | "burnrate"
+    | "pocket"
+    | "teleprompter"
+    | "timer"
+    | "clipboard"
+    | "totp"
+    | "sandbox"
+  name: string
+  line: string
+  duration: number
+  shellBg: string
+}
+
+export interface SiteCopy {
+  nav: {
+    links: { label: string; href: string; dot?: boolean }[]
+    themeLight: string
+    themeDark: string
+    langSwitch: string
+    githubLabel: string
+  }
+  hero: {
+    line1: string
+    line2: string
+    sub: string
+    primaryCta: string
+    secondaryCta: string
+    tags: [string, string, string, string]
+  }
+  show: {
+    eyebrow: string
+    line1: string
+    accentLine: string
+    line3: string
+    body: string
+    primaryCta: string
+    secondaryCta: string
+  }
+  gate: {
+    eyebrow: string
+    line1: string
+    line2: string
+    tag: string
+    tryHint: string
+    play: string
+    pause: string
+    prev: string
+    next: string
+    of: string
+    notchMode: string
+    pillMode: string
+    styleLabel: string
+    materialLabel: string
+    obsidian: string
+    glass: string
+    chapters: TourChapter[]
+  }
+  trust: {
+    headingLead: string
+    headingAccent: string
+    sub: string
+    items: string[]
+  }
+  vision: {
+    whetherA: string
+    whetherB: string
+    whetherMint: string
+    whetherMid: string
+    whetherBrand: string
+    whetherC: string
+    whetherEnd: string
+    folderTop: string
+    folderAction: string
+    folderBottom: string
+    infoTitle1: string
+    infoTitle2: string
+    infoBadge: string
+    infoBody: string
+    heading1: string
+    heading2: string
+    sub: string
+    cta: string
+    tags: [string, string, string]
+  }
+  bands: {
+    heading1: string
+    heading2: string
+    sub: string
+  }
+  story: {
+    eyebrowLead: string
+    eyebrowAccent: string
+    heading1: string
+    heading2: string
+    cards: {
+      playLabel: string
+      c1Title: string
+      c1Body: string
+      c1Cta: string
+      c2Title: string
+      c2Body: string
+      c2Cta: string
+      c3Title: string
+      c3Body: string
+      c3Cta: string
+      phoneKicker: string
+      phoneTop: string
+      phoneBold: string
+      phoneSub: string
+      phoneFoot: string
+    }
+  }
+  archive: {
+    eyebrowLead: string
+    eyebrowAccent: string
+    heading1: string
+    heading2: string
+    sub: string
+    viewAll: string
+    prev: string
+    next: string
+    items: { id: string; title: string }[]
+  }
+  mosaic: {
+    eyebrowLead: string
+    eyebrowAccent: string
+    heading1: string
+    heading2: string
+    sub: string
+    like: string
+    liked: string
+    byTitle: string
+    bySub: string
+  }
+  install: {
+    heading: string
+    sub: string
+    copied: string
+    cards: [
+      { label: string; badge?: string; price: string; unit: string; sub: string; cmd: string },
+      { label: string; badge: string; price: string; unit: string; sub: string; cmd: string },
+      { label: string; badge?: string; price: string; unit: string; sub: string; cmd: string },
+    ]
+  }
+  lime: {
+    watermark: string
+    marqueeLead: string
+    marqueeMid: string
+    marqueeEnd: string
+    dragHint: string
+  }
+  duo: {
+    leftTitle1: string
+    leftTitle2: string
+    leftBody: string
+    leftCta: string
+    rightTitle1: string
+    rightTitle2: string
+    rightBody: string
+    rightCta: string
+  }
+  footer: {
+    headline: string
+    desc: string
+    col1: { label: string; href: string; badge?: "new" | "soon" }[]
+    col2: { label: string; href: string; badge?: "new" | "soon" }[]
+    col3: { label: string; href: string; badge?: "new" | "soon" }[]
+    copyright: string
+  }
+}
+
+export const COPY: Record<Lang, SiteCopy> = {
+  tr: {
+    nav: {
+      links: [
+        { label: "Canlı Deneme", href: "#canli-tur" },
+        { label: "Özellikler", href: "#hikaye", dot: true },
+        { label: "AI & Burnrate", href: "#vizyon" },
+        { label: "Kurulum", href: "#kurulum" },
+        { label: "Arşiv", href: "#arsiv" },
+        { label: "İletişim", href: "mailto:destek@kutluhangil.dev" },
+      ],
+      themeLight: "Aydınlık tema",
+      themeDark: "Karanlık tema",
+      langSwitch: "EN",
+      githubLabel: "GitHub deposunu aç",
+    },
+    hero: {
+      line1: "Çentiğinizde yaşayan",
+      line2: "küçük ay.",
+      sub: "App Sandbox açık, sıfır özel API, boştayken %0.00 CPU. Müzik, Burnrate AI ajan animasyonları, 5-cep raf ve teleprompter tek adada.",
+      primaryCta: "Canlı Dene",
+      secondaryCta: "Ücretsiz İndir",
+      tags: ["@claude", "@antigravity", "@codex", "@sandbox"],
+    },
+    show: {
+      eyebrow: "MACOS 26 TAHOE · SWIFT 6",
+      line1: "Hız, gizlilik,",
+      accentLine: "& AI ajanları",
+      line3: "tek çentikte.",
+      body: "Özel API olmadan, arka plan yoklaması olmadan; MacBook çentiğini ve harici ekranları yaşayan bir kontrol merkezine çevirir.",
+      primaryCta: "Canlı Denemeyi Aç",
+      secondaryCta: "Nasıl çalışır?",
+    },
+    gate: {
+      eyebrow: "CANLI UYGULAMA DENEMESİ · LUNULA v4.2",
+      line1: "İndirmeden önce",
+      line2: "çentiği dene.",
+      tag: "@lunula",
+      tryHint: "Üstteki çentiğe dokun, stil ve yüzeyi değiştir veya bölümleri gez.",
+      play: "Turu oynat",
+      pause: "Turu duraklat",
+      prev: "Önceki bölüm",
+      next: "Sonraki bölüm",
+      of: "/",
+      notchMode: "MacBook Çentiği",
+      pillMode: "Hap Modu",
+      styleLabel: "Stil",
+      materialLabel: "Yüzey",
+      obsidian: "Obsidyen",
+      glass: "Liquid Glass",
+      chapters: [
+        {
+          id: "music",
+          name: "Şimdi Çalıyor & Spektrum",
+          line: "İki parmak yatay kaydırmayla şarkı değiştir, 8-bant canlı spektrum ve Apple Music Sıradaki listesini gör.",
+          duration: 6200,
+          shellBg: "#ee6a4b",
+        },
+        {
+          id: "burnrate",
+          name: "Burnrate AI & Ajan Animasyonları",
+          line: "Claude, Antigravity ve Codex çalışırken Marka Vektör veya Piksel Maskot animasyonları, USD/TRY/EUR maliyet ve 5h/7d limitler.",
+          duration: 7200,
+          shellBg: "#25211e",
+        },
+        {
+          id: "pocket",
+          name: "Salla-Aç Pocket & 5-Cep Raf",
+          line: "Dosya sürüklerken imleci salla: Raf, AirDrop, Vision Arka Plan Sil, Sıkıştır ve OCR cepleri anında açılır.",
+          duration: 6400,
+          shellBg: "#2f5bff",
+        },
+        {
+          id: "teleprompter",
+          name: "Ses Takipli Teleprompter",
+          line: "Konuştukça kelimeleri altın vurguyla takip eden kamera-altı akıllı prompter ve çoklu senaryo kitaplığı.",
+          duration: 6400,
+          shellBg: "#1b2838",
+        },
+        {
+          id: "timer",
+          name: "Odak Zamanlayıcı & Ortam Sesi",
+          line: "Haptik dakika tekerleği, 7 günlük seri grafiği ve 0 KB prosedürel AVAudioEngine yağmur / kahve gürültüsü.",
+          duration: 6200,
+          shellBg: "#9b2c1f",
+        },
+        {
+          id: "clipboard",
+          name: "Kategorili Pano & Hızlı Notlar",
+          line: "Parola yöneticilerini gizleyen pano geçmişi, 2FA kod algılama, JSON/HEX dönüştürücü ve çok satırlı not editörü.",
+          duration: 6200,
+          shellBg: "#16382b",
+        },
+        {
+          id: "totp",
+          name: "Touch ID 2FA & Apple Intelligence",
+          line: "Anahtarsız cihaz içi FoundationModels Mini AI ve yalnız Keychain'de saklanan yerel CryptoKit TOTP kodları.",
+          duration: 6400,
+          shellBg: "#2e1f47",
+        },
+        {
+          id: "sandbox",
+          name: "App Sandbox & %0.00 Boşta CPU",
+          line: "Sıfır özel API, sıfır telemetri, Hardened Runtime ve 60 sn Release ölçümüyle doğrulanan %0.00 boşta işlemci.",
+          duration: 6000,
+          shellBg: "#141416",
+        },
+      ],
+    },
+    trust: {
+      headingLead: "Kullandığın araçlarla",
+      headingAccent: "doğrudan konuşur.",
+      sub: "Tek satır loopback köprü veya kqueue log izleyiciyle tüm AI ajanları, medya oynatıcılar ve macOS servisleri çentikte.",
+      items: [
+        "Claude Code",
+        "Antigravity",
+        "OpenAI Codex",
+        "Gemini CLI",
+        "Cursor",
+        "Copilot CLI",
+        "Apple Music",
+        "Spotify",
+        "Apple Intelligence",
+        "Ollama",
+        "EventKit",
+        "Open-Meteo",
+      ],
+    },
+    vision: {
+      whetherA: "İster kod yazarken Claude, Antigravity ve Codex limitlerini izle",
+      whetherB: "/ ister dosya ve müziği",
+      whetherMint: "akışkan",
+      whetherMid: "bir yüzeyde topla",
+      whetherBrand: "Lunula",
+      whetherC: "macOS çentiğini sıfır gürültü ve",
+      whetherEnd: "sıfır özel API ile dönüştürür.",
+      folderTop: "Liquid Glass",
+      folderAction: "v4.2 Canlı",
+      folderBottom: "Obsidyen #000",
+      infoTitle1: "Tasarım ve",
+      infoTitle2: "Sandbox Birlikte",
+      infoBadge: "Sürüm 4.2 · Swift 6",
+      infoBody: "App Sandbox ilk commit'ten beri açık. Boşta %0.00 CPU, 0 uyanma ve tek 3. parti bağımlılık.",
+      heading1: "macOS için",
+      heading2: "yerli ve akışkan vizyon.",
+      sub: "Su damlası fiziği, Obsidyen ve macOS 26 Liquid Glass çift yüzeyi, 3 görsel stil (Lunula, Alcove, Boring) ve her ekran için ayrı pencere.",
+      cta: "Özelliklere bak",
+      tags: ["@burnrate", "@mcp", "@liquidglass"],
+    },
+    bands: {
+      heading1: "Tüm iş akışın",
+      heading2: "çentiğin etrafında",
+      sub: "Müzik, AI ajan onayları, dosya dönüştürme, 2FA ve takvim tek bir sakin yüzeyde birleşir.",
+    },
+    story: {
+      eyebrowLead: "HER MODÜL",
+      eyebrowAccent: "BİR HİKÂYE",
+      heading1: "Tek çentikte",
+      heading2: "tam kontrol",
+      cards: {
+        playLabel: "Canlı Köprü · 127.0.0.1",
+        c1Title: "01 — Burnrate AI & Ajan Onayları",
+        c1Body: "Claude, Antigravity ve Codex çalışırken canlı Marka Vektör animasyonları, USD/TRY/EUR API karşılığı, 5h/7d kota çubukları ve ⌘↩/⌘⌫ ile çentikten onay.",
+        c1Cta: "Canlı dene",
+        c2Title: "03 — Salla-Aç Pocket & Dosya Laboratuvarı",
+        c2Body: "Dosya sürüklerken imleci salla: Vision arka plan silme, PDF birleştirme, 720p video/görsel sıkıştırma, M4A ses ayırma, OCR ve AirDrop tek bırakışta.",
+        c2Cta: "Pocket'ı gör",
+        c3Title: "02 — Liquid Glass, Alcove & Boring",
+        c3Body: "Saf #000000 Obsidyen ya da macOS 26 Liquid Glass seç; su damlası fiziği ve kopuk metaball baloncuklarla masaüstünle doğal bütünleşsin.",
+        c3Cta: "Stilleri dene",
+        phoneKicker: "04 · GİZLİLİK & SES",
+        phoneTop: "Kamera altında göz teması",
+        phoneBold: "Ses Takipli Teleprompter",
+        phoneSub: "ve Touch ID korumalı yerel TOTP 2FA",
+        phoneFoot: "Cihaz içi Speech · sıfır bulut",
+      },
+    },
+    archive: {
+      eyebrowLead: "DAHA YAKINDAN",
+      eyebrowAccent: "KEŞFET",
+      heading1: "Modül",
+      heading2: "Arşivi",
+      sub: "v1.0'dan v4.2'ye kadar tek bir hafif Swift uygulamasında toplanan tüm çentik araçları.",
+      viewAll: "Canlı Tur",
+      prev: "Önceki modül",
+      next: "Sonraki modül",
+      items: [
+        { id: "ai-burn", title: "Burnrate AI & Limitler" },
+        { id: "music", title: "Şimdi Çalıyor & Spektrum" },
+        { id: "pocket", title: "5-Cep Salla-Aç Pocket" },
+        { id: "teleprompter", title: "Ses Takipli Teleprompter" },
+        { id: "totp", title: "Touch ID TOTP 2FA" },
+        { id: "ambient", title: "0 KB Odak Sesleri" },
+        { id: "clipboard", title: "Kategorili Pano & QR" },
+        { id: "mcp", title: "Dahili MCP Sunucusu" },
+      ],
+    },
+    mosaic: {
+      eyebrowLead: "ÖNE ÇIKAN",
+      eyebrowAccent: "SÜRÜM v4.2",
+      heading1: "Lunula v4.2,",
+      heading2: "yakından.",
+      sub: "Burnrate AI komut merkezi, sağlayıcıya özel çentik animasyonları ve %0.00 boşta CPU disiplini.",
+      like: "Beğen",
+      liked: "Beğenildi",
+      byTitle: "Lunula v4.2",
+      bySub: "Kutluhan Gül · MIT Açık Kaynak",
+    },
+    install: {
+      heading: "Ücretsiz & Açık Kaynak",
+      sub: "Abonelik yok, reklam yok, telemetri yok. GitHub'dan indir, Homebrew ile kur ya da Swift 6 ile kendin derle.",
+      copied: "Komut kopyalandı",
+      cards: [
+        {
+          label: "Doğrudan DMG",
+          price: "0",
+          unit: "MIT",
+          sub: "Notarized evrensel macOS 26+",
+          cmd: "https://github.com/kutluhangil/Lunula/releases",
+        },
+        {
+          label: "Homebrew Cask",
+          badge: "Önerilen",
+          price: "0",
+          unit: "brew",
+          sub: "Tek komutla kur ve güncelle",
+          cmd: "brew install --cask ./Casks/lunula.rb",
+        },
+        {
+          label: "Kaynak Kod",
+          price: "0",
+          unit: "Swift 6",
+          sub: "XcodeGen + 468 test yeşil",
+          cmd: "git clone https://github.com/kutluhangil/Lunula.git && cd Lunula && ./Scripts/bootstrap.sh",
+        },
+      ],
+    },
+    lime: {
+      watermark: "LNL",
+      marqueeLead: "Çentikte yaşayan her araç",
+      marqueeMid: "boşta %0.00 CPU",
+      marqueeEnd: "ile sessizce bekler · ",
+      dragHint: "Fareni topların üstünden geçir",
+    },
+    duo: {
+      leftTitle1: "GitHub'da",
+      leftTitle2: "açık kaynak",
+      leftBody: "4 yerel Swift paketi, mimari bekçisi, 468 otomatik test ve ilk commit'ten beri açık App Sandbox.",
+      leftCta: "Depoyu İncele",
+      rightTitle1: "AI Kancaları",
+      rightTitle2: "& MCP Rehberi",
+      rightBody: "Claude Code, Antigravity, Codex, Gemini CLI, Cursor ve Copilot CLI için hazır tek-tık kanca betikleri.",
+      rightCta: "Kancaları Gör",
+    },
+    footer: {
+      headline: "Çentiğiniz, kontrolünüzde.",
+      desc: "Lunula, macOS 26 Tahoe için App Sandbox'lı ve ücretsiz olarak geliştirilen yerel çentik adasıdır. Sorularınız için:",
+      col1: [
+        { label: "Canlı Deneme", href: "#canli-tur", badge: "new" },
+        { label: "Özellikler", href: "#hikaye" },
+        { label: "AI & Burnrate", href: "#vizyon" },
+        { label: "Modül Arşivi", href: "#arsiv" },
+        { label: "Kurulum", href: "#kurulum" },
+      ],
+      col2: [
+        { label: "GitHub Deposu", href: "https://github.com/kutluhangil/Lunula" },
+        { label: "Otomasyon & MCP", href: "https://github.com/kutluhangil/Lunula/blob/main/docs/automation.md", badge: "new" },
+        { label: "Burnrate Kardeş App", href: "https://burnrate.kutluhangil.dev" },
+        { label: "Mac App Store", href: "#kurulum", badge: "soon" },
+      ],
+      col3: [
+        { label: "MIT Lisansı", href: "https://github.com/kutluhangil/Lunula/blob/main/LICENSE" },
+        { label: "Sürüm Günlüğü", href: "https://github.com/kutluhangil/Lunula/blob/main/CHANGELOG.md" },
+        { label: "Destek", href: "mailto:destek@kutluhangil.dev" },
+      ],
+      copyright: "© 2026 Kutluhan Gül · MIT Lisansı · macOS 26+",
+    },
+  },
+  en: {
+    nav: {
+      links: [
+        { label: "Live Demo", href: "#canli-tur" },
+        { label: "Features", href: "#hikaye", dot: true },
+        { label: "AI & Burnrate", href: "#vizyon" },
+        { label: "Install", href: "#kurulum" },
+        { label: "Archive", href: "#arsiv" },
+        { label: "Contact", href: "mailto:destek@kutluhangil.dev" },
+      ],
+      themeLight: "Light theme",
+      themeDark: "Dark theme",
+      langSwitch: "TR",
+      githubLabel: "Open GitHub repository",
+    },
+    hero: {
+      line1: "The little moon",
+      line2: "beside your notch.",
+      sub: "App Sandbox on from day one, zero private APIs, 0.00% idle CPU. Music, Burnrate AI agent animations, 5-pocket shelf and teleprompter in one island.",
+      primaryCta: "Try Live Demo",
+      secondaryCta: "Download Free",
+      tags: ["@claude", "@antigravity", "@codex", "@sandbox"],
+    },
+    show: {
+      eyebrow: "MACOS 26 TAHOE · SWIFT 6",
+      line1: "Speed, privacy,",
+      accentLine: "& AI agents",
+      line3: "in one notch.",
+      body: "No private APIs, no background polling — turns your MacBook notch and external displays into a living command center.",
+      primaryCta: "Launch Live Demo",
+      secondaryCta: "How it works?",
+    },
+    gate: {
+      eyebrow: "INTERACTIVE LIVE TOUR · LUNULA v4.2",
+      line1: "Try the island",
+      line2: "before you install.",
+      tag: "@lunula",
+      tryHint: "Hover or click the notch above, switch styles & glass, or step through chapters.",
+      play: "Play tour",
+      pause: "Pause tour",
+      prev: "Previous chapter",
+      next: "Next chapter",
+      of: "of",
+      notchMode: "MacBook Notch",
+      pillMode: "Pill Mode",
+      styleLabel: "Style",
+      materialLabel: "Surface",
+      obsidian: "Obsidian",
+      glass: "Liquid Glass",
+      chapters: [
+        {
+          id: "music",
+          name: "Now Playing & Spectrum",
+          line: "Two-finger horizontal track swipe, 8-band live audio spectrum, synced lyrics and Apple Music Playing Next.",
+          duration: 6200,
+          shellBg: "#ee6a4b",
+        },
+        {
+          id: "burnrate",
+          name: "Burnrate AI & Agent Animations",
+          line: "Provider-branded Vector or Pixel Mascot notch animations for Claude, Antigravity & Codex with USD/TRY/EUR API costs and 5h/7d limits.",
+          duration: 7200,
+          shellBg: "#25211e",
+        },
+        {
+          id: "pocket",
+          name: "Shake-to-Summon 5-Pocket Shelf",
+          line: "Shake cursor while dragging files to summon Shelf, AirDrop, Vision Remove BG, Compress and OCR pockets.",
+          duration: 6400,
+          shellBg: "#2f5bff",
+        },
+        {
+          id: "teleprompter",
+          name: "Voice-Tracked Teleprompter",
+          line: "Keep eye contact under the camera while on-device speech highlights your script word by word.",
+          duration: 6400,
+          shellBg: "#1b2838",
+        },
+        {
+          id: "timer",
+          name: "Focus Timer & Ambient Audio",
+          line: "Haptic minute wheel, 7-day streak chart and zero-asset procedural AVAudioEngine rain & brown noise.",
+          duration: 6200,
+          shellBg: "#9b2c1f",
+        },
+        {
+          id: "clipboard",
+          name: "Categorized Clipboard & Notes",
+          line: "Password-manager-proof clipboard history, 2FA OTP badge, JSON/HEX transforms and multi-line Quick Notes.",
+          duration: 6200,
+          shellBg: "#16382b",
+        },
+        {
+          id: "totp",
+          name: "Touch ID 2FA & Apple Intelligence",
+          line: "Zero-key on-device FoundationModels Mini AI and Keychain-only RFC 6238 TOTP authenticator.",
+          duration: 6400,
+          shellBg: "#2e1f47",
+        },
+        {
+          id: "sandbox",
+          name: "App Sandbox & 0.00% Idle CPU",
+          line: "Zero private APIs, zero telemetry, Hardened Runtime and verified 0.00% median idle CPU over 60 seconds.",
+          duration: 6000,
+          shellBg: "#141416",
+        },
+      ],
+    },
+    trust: {
+      headingLead: "Speaks natively with",
+      headingAccent: "your daily stack.",
+      sub: "Loopback 127.0.0.1 bridge and sandboxed kqueue log watcher keep every AI agent, player and macOS service in sync.",
+      items: [
+        "Claude Code",
+        "Antigravity",
+        "OpenAI Codex",
+        "Gemini CLI",
+        "Cursor",
+        "Copilot CLI",
+        "Apple Music",
+        "Spotify",
+        "Apple Intelligence",
+        "Ollama",
+        "EventKit",
+        "Open-Meteo",
+      ],
+    },
+    vision: {
+      whetherA: "Whether you track Claude, Antigravity and Codex limits while shipping",
+      whetherB: "/ or drop files and media onto",
+      whetherMint: "fluid",
+      whetherMid: "glass surfaces",
+      whetherBrand: "Lunula",
+      whetherC: "turns the MacBook notch into craft with",
+      whetherEnd: "zero private APIs.",
+      folderTop: "Liquid Glass",
+      folderAction: "v4.2 Live",
+      folderBottom: "Obsidian #000",
+      infoTitle1: "Where Craft",
+      infoTitle2: "Meets Sandbox",
+      infoBadge: "Release 4.2 · Swift 6",
+      infoBody: "App Sandbox enabled since commit one. 0.00% idle CPU, zero wake-ups, and one small dependency.",
+      heading1: "A native vision",
+      heading2: "for the MacBook notch.",
+      sub: "Water-droplet pointer physics, Obsidian and macOS 26 Liquid Glass materials, three visual styles (Lunula, Alcove, Boring) and per-display windows.",
+      cta: "Explore features",
+      tags: ["@burnrate", "@mcp", "@liquidglass"],
+    },
+    bands: {
+      heading1: "Every workflow",
+      heading2: "around the notch",
+      sub: "Music, AI approvals, file transforms, 2FA and calendar live calmly at the top of your screen.",
+    },
+    story: {
+      eyebrowLead: "EVERY MODULE",
+      eyebrowAccent: "TELLS A STORY",
+      heading1: "One notch,",
+      heading2: "total control",
+      cards: {
+        playLabel: "Loopback Bridge · 127.0.0.1",
+        c1Title: "01 — Burnrate AI & Agent Approvals",
+        c1Body: "Provider-branded animations for Claude, Antigravity and Codex, USD/TRY/EUR API equivalents, 5h/7d quota bars and ⌘↩/⌘⌫ approvals right in the notch.",
+        c1Cta: "Try it live",
+        c2Title: "03 — Shake-to-Summon Pocket & File Lab",
+        c2Body: "Shake while dragging files for instant Vision background removal, PDF merge, 720p video/image compression, M4A extract, OCR and AirDrop.",
+        c2Cta: "See Pocket",
+        c3Title: "02 — Liquid Glass, Alcove & Boring",
+        c3Body: "Switch between pure #000000 Obsidian and macOS 26 Liquid Glass with water-droplet elasticity and metaball detached bubbles.",
+        c3Cta: "Switch styles",
+        phoneKicker: "04 · VOICE & SECURITY",
+        phoneTop: "Natural eye contact under the camera",
+        phoneBold: "Voice-Tracked Teleprompter",
+        phoneSub: "plus Touch ID local TOTP 2FA",
+        phoneFoot: "On-device Speech · zero cloud",
+      },
+    },
+    archive: {
+      eyebrowLead: "GET MORE",
+      eyebrowAccent: "CLOSER",
+      heading1: "Module",
+      heading2: "Archive",
+      sub: "Every tool crafted from v1.0 to v4.2 inside one lightweight native Swift app.",
+      viewAll: "Live Tour",
+      prev: "Previous module",
+      next: "Next module",
+      items: [
+        { id: "ai-burn", title: "Burnrate AI & Limits" },
+        { id: "music", title: "Now Playing & Spectrum" },
+        { id: "pocket", title: "5-Pocket Shake Shelf" },
+        { id: "teleprompter", title: "Voice Teleprompter" },
+        { id: "totp", title: "Touch ID TOTP 2FA" },
+        { id: "ambient", title: "0 KB Focus Audio" },
+        { id: "clipboard", title: "Categorized Clipboard" },
+        { id: "mcp", title: "Built-in MCP Server" },
+      ],
+    },
+    mosaic: {
+      eyebrowLead: "FEATURED",
+      eyebrowAccent: "RELEASE v4.2",
+      heading1: "Lunula v4.2,",
+      heading2: "up close.",
+      sub: "Burnrate AI command center, provider-branded notch animations and 0.00% idle CPU discipline.",
+      like: "Like",
+      liked: "Liked",
+      byTitle: "Lunula v4.2",
+      bySub: "by Kutluhan Gül · MIT Open Source",
+    },
+    install: {
+      heading: "Free & Open Source",
+      sub: "No subscription, no ads, no telemetry. Download from GitHub, install via Homebrew Cask, or build with Swift 6.",
+      copied: "Command copied",
+      cards: [
+        {
+          label: "Direct DMG",
+          price: "0",
+          unit: "MIT",
+          sub: "Universal macOS 26+ build",
+          cmd: "https://github.com/kutluhangil/Lunula/releases",
+        },
+        {
+          label: "Homebrew Cask",
+          badge: "Popular",
+          price: "0",
+          unit: "brew",
+          sub: "Install & update in one line",
+          cmd: "brew install --cask ./Casks/lunula.rb",
+        },
+        {
+          label: "Build from Source",
+          price: "0",
+          unit: "Swift 6",
+          sub: "XcodeGen + 468 passing tests",
+          cmd: "git clone https://github.com/kutluhangil/Lunula.git && cd Lunula && ./Scripts/bootstrap.sh",
+        },
+      ],
+    },
+    lime: {
+      watermark: "LNL",
+      marqueeLead: "Every notch utility",
+      marqueeMid: "0.00% idle CPU",
+      marqueeEnd: "quiet until you reach for it · ",
+      dragHint: "Move cursor through the physics orbs",
+    },
+    duo: {
+      leftTitle1: "Open source",
+      leftTitle2: "on GitHub",
+      leftBody: "Four local Swift packages, mechanical architecture guard, 468 automated tests and App Sandbox from commit one.",
+      leftCta: "View Repository",
+      rightTitle1: "AI Hooks",
+      rightTitle2: "& MCP Guide",
+      rightBody: "Ready-to-use bidirectional hook scripts for Claude Code, Antigravity, Codex, Gemini CLI, Cursor and Copilot CLI.",
+      rightCta: "Read Automation Docs",
+    },
+    footer: {
+      headline: "Your notch, your control.",
+      desc: "Lunula is a free, App Sandboxed native notch island for macOS 26 Tahoe. Write any time:",
+      col1: [
+        { label: "Live Demo", href: "#canli-tur", badge: "new" },
+        { label: "Features", href: "#hikaye" },
+        { label: "AI & Burnrate", href: "#vizyon" },
+        { label: "Module Archive", href: "#arsiv" },
+        { label: "Install", href: "#kurulum" },
+      ],
+      col2: [
+        { label: "GitHub Repo", href: "https://github.com/kutluhangil/Lunula" },
+        { label: "Automation & MCP", href: "https://github.com/kutluhangil/Lunula/blob/main/docs/automation.md", badge: "new" },
+        { label: "Burnrate Companion", href: "https://burnrate.kutluhangil.dev" },
+        { label: "Mac App Store", href: "#kurulum", badge: "soon" },
+      ],
+      col3: [
+        { label: "MIT License", href: "https://github.com/kutluhangil/Lunula/blob/main/LICENSE" },
+        { label: "Changelog", href: "https://github.com/kutluhangil/Lunula/blob/main/CHANGELOG.md" },
+        { label: "Support", href: "mailto:destek@kutluhangil.dev" },
+      ],
+      copyright: "© 2026 Kutluhan Gül · MIT License · macOS 26+",
+    },
+  },
+}

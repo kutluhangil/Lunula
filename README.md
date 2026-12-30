@@ -10,7 +10,8 @@
 </p>
 
 <p><em>A premium "island" around the MacBook notch, built natively with SwiftUI and AppKit.<br>
-Fast, quiet when idle, sandboxed, and designed to feel like it shipped with the Mac.</em></p>
+Fast, quiet when idle, sandboxed, and designed to feel like it shipped with the Mac.<br>
+<strong>Live Website & Interactive Notch Demo:</strong> <a href="https://lunula.kutluhangil.dev">lunula.kutluhangil.dev</a> (<a href="https://lunula.kutluhangil.dev/en/">EN</a>)</em></p>
 
 <img src="docs/qa/shots/island-expanded-offscreen.png" alt="The expanded island under the notch" width="100%">
 
