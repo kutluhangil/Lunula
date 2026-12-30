@@ -12,7 +12,7 @@ public enum IslandReducer {
             case .idle, .compact:
                 s.pointerInside = true
                 if s.options.hoverToPeekEnabled {
-                    fx = [.schedule(.dwell, after: IslandTiming.dwell)]
+                    fx = [.schedule(.dwell, after: s.options.dwellDuration)]
                 }
             case .peek, .expanded, .transient:
                 s.pointerInside = true
@@ -26,7 +26,7 @@ public enum IslandReducer {
                 s.phase = .peek
                 fx = [.setMouseEventsIgnored(false)]
             } else {
-                fx = [.schedule(.dwell, after: IslandTiming.dwell)]
+                fx = [.schedule(.dwell, after: s.options.dwellDuration)]
             }
 
         case .pointerExitedIsland:
@@ -36,7 +36,7 @@ public enum IslandReducer {
                 fx = [.cancel(.dwell)]
             case .peek, .expanded:
                 s.pointerInside = false
-                fx = [.schedule(.exitGrace, after: IslandTiming.exitGrace)]
+                fx = [.schedule(.exitGrace, after: s.options.exitGraceDuration)]
             case .transient, .hidden:
                 s.pointerInside = false
             }

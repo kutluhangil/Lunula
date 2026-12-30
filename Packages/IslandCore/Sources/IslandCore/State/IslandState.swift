@@ -32,6 +32,8 @@ public struct IslandOptions: Equatable, Sendable {
     public var criticalAlertsInFullscreen = true
     public var hoverToPeekEnabled = true
     public var swipeGesturesEnabled = true
+    public var dwellDuration: TimeInterval = IslandTiming.dwell
+    public var exitGraceDuration: TimeInterval = IslandTiming.exitGrace
 
     public init() {}
 }

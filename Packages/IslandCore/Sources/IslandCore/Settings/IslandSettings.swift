@@ -121,6 +121,14 @@ public struct IslandSettings: Codable, Equatable, Sendable {
     public var ambientSoundscape: AmbientSoundscape = .off
     /// When true, the selected ambient soundscape plays automatically during active focus timers.
     public var ambientFollowsPomodoro = true
+    /// Trigger mode for the floating edge drop basket ("Pocket"): always on drag, shake while dragging, or off.
+    public var floatingBasketTrigger: FloatingBasketTrigger = .always
+    /// Hover dwell duration in milliseconds before opening peek (50...500 ms).
+    public var hoverDwellMs: Int = 100
+    /// Pointer exit grace duration in milliseconds before collapsing (150...1000 ms).
+    public var exitGraceMs: Int = 250
+    /// Shows compact SF Symbol icons instead of text labels for Home / Shelf / Tools tabs.
+    public var compactIconTabs = false
 
     /// Enabled quick tools ordered according to `quickToolOrder`.
     public var orderedEnabledQuickTools: [String] {
@@ -137,6 +145,8 @@ public struct IslandSettings: Codable, Equatable, Sendable {
         options.criticalAlertsInFullscreen = criticalAlertsInFullscreen
         options.hoverToPeekEnabled = hoverToPeekEnabled
         options.swipeGesturesEnabled = swipeGesturesEnabled
+        options.dwellDuration = Double(min(max(hoverDwellMs, 50), 500)) / 1000.0
+        options.exitGraceDuration = Double(min(max(exitGraceMs, 150), 1000)) / 1000.0
         return options
     }
 
@@ -150,7 +160,8 @@ public struct IslandSettings: Codable, Equatable, Sendable {
         case enabledQuickTools, quickToolOrder
         case waterDropletEffect, dropletSensitivity, visualStyle, surfaceMaterial, compactWingLyrics,
             floatingShelfBasket, liveAudioSpectrumEnabled, quickAIConfig, excludedClipboardBundleIDs,
-            autoProfileEnabled, eyeRestEnabled, ambientSoundscape, ambientFollowsPomodoro
+            autoProfileEnabled, eyeRestEnabled, ambientSoundscape, ambientFollowsPomodoro,
+            floatingBasketTrigger, hoverDwellMs, exitGraceMs, compactIconTabs
     }
 
     /// Missing, unknown or malformed keys fall back to the default per key, so old or future data never breaks.
@@ -215,6 +226,10 @@ public struct IslandSettings: Codable, Equatable, Sendable {
         eyeRestEnabled = value(.eyeRestEnabled, d.eyeRestEnabled)
         ambientSoundscape = value(.ambientSoundscape, d.ambientSoundscape)
         ambientFollowsPomodoro = value(.ambientFollowsPomodoro, d.ambientFollowsPomodoro)
+        floatingBasketTrigger = value(.floatingBasketTrigger, floatingShelfBasket ? .always : .off)
+        hoverDwellMs = min(max(value(.hoverDwellMs, d.hoverDwellMs), 50), 500)
+        exitGraceMs = min(max(value(.exitGraceMs, d.exitGraceMs), 150), 1000)
+        compactIconTabs = value(.compactIconTabs, d.compactIconTabs)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -263,5 +278,9 @@ public struct IslandSettings: Codable, Equatable, Sendable {
         try c.encode(eyeRestEnabled, forKey: .eyeRestEnabled)
         try c.encode(ambientSoundscape, forKey: .ambientSoundscape)
         try c.encode(ambientFollowsPomodoro, forKey: .ambientFollowsPomodoro)
+        try c.encode(floatingBasketTrigger, forKey: .floatingBasketTrigger)
+        try c.encode(hoverDwellMs, forKey: .hoverDwellMs)
+        try c.encode(exitGraceMs, forKey: .exitGraceMs)
+        try c.encode(compactIconTabs, forKey: .compactIconTabs)
     }
 }

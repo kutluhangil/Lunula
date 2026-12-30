@@ -74,7 +74,7 @@ extension CompositionRoot {
                 island.dropletTension = .zero
             }
         }
-        if !new.floatingShelfBasket || !new.enabledFeatures.contains(.shelf) {
+        if new.floatingBasketTrigger == .off || !new.floatingShelfBasket || !new.enabledFeatures.contains(.shelf) {
             shelfBasket.update(isDragging: false, mouse: .zero, screens: screens, enabled: false)
         }
         if old.eyeRestEnabled != new.eyeRestEnabled

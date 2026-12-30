@@ -299,7 +299,8 @@ extension CompositionRoot {
             },
             removeTOTPAccount: { [unowned self] id in
                 totp.removeAccount(id: id)
-            })
+            },
+            compactIconTabs: { [unowned self] in settings.settings.compactIconTabs })
     }
 
     func syncAudioSpectrum() {

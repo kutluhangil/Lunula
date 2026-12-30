@@ -68,9 +68,13 @@ struct ExpandedView: View {
 
                 HStack(spacing: 2) {
                     if !isAlcoveMinimal {
-                        tab("island.tab.home", .home)
-                        tab("island.tab.shelf", .shelf)
-                        tab("island.tab.tools", .tools)
+                        tab("island.tab.home", symbol: "house.fill", .home)
+                        tab(
+                            "island.tab.shelf",
+                            symbol: "tray.fill",
+                            badgeCount: shelf.items().count,
+                            .shelf)
+                        tab("island.tab.tools", symbol: "wrench.and.screwdriver.fill", .tools)
 
                         if style == .boring {
                             Button {
@@ -915,28 +919,49 @@ struct ExpandedView: View {
         }
     }
 
-    private func tab(_ key: LocalizedStringKey, _ target: IslandPage) -> some View {
+    private func tab(
+        _ key: LocalizedStringKey,
+        symbol: String,
+        badgeCount: Int = 0,
+        _ target: IslandPage
+    ) -> some View {
         let isActive = page == target
+        let iconOnly = quickTools.compactIconTabs()
         return Button {
             withAnimation(MotionToken.animation(.content, reduceMotion: reduceMotion)) {
                 send(.pageSelected(target))
             }
         } label: {
-            Text(key, bundle: .module)
-                .font(TypeToken.caption.font)
-                .foregroundStyle(isActive ? Palette.textPrimary : Palette.textSecondary)
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
-                .padding(.horizontal, 5)
-                .frame(height: 22)
-                .background {
-                    if isActive {
-                        Capsule()
-                            .fill(Palette.inkPressed)
-                            .matchedGeometryEffect(id: "expandedTabCapsule", in: tabCapsuleNamespace)
-                    }
+            HStack(spacing: 3) {
+                if iconOnly {
+                    Image(systemName: symbol)
+                        .font(.system(size: 11, weight: .medium))
+                        .symbolRenderingMode(.hierarchical)
+                } else {
+                    Text(key, bundle: .module)
+                        .font(TypeToken.caption.font)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
+                if badgeCount > 0 {
+                    Text("\(badgeCount)")
+                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        .monospacedDigit()
+                        .foregroundStyle(Palette.amberGold)
+                }
+            }
+            .foregroundStyle(isActive ? Palette.textPrimary : Palette.textSecondary)
+            .padding(.horizontal, iconOnly ? 6 : 5)
+            .frame(height: 22)
+            .background {
+                if isActive {
+                    Capsule()
+                        .fill(Palette.inkPressed)
+                        .matchedGeometryEffect(id: "expandedTabCapsule", in: tabCapsuleNamespace)
+                }
+            }
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(Text(key, bundle: .module))
     }
 }

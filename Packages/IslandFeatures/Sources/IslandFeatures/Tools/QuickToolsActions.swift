@@ -212,6 +212,7 @@ public struct QuickToolsActions {
     public var addTOTPAccountURI: @MainActor (String) -> Bool = { _ in false }
     public var addTOTPAccountManual: @MainActor (String, String, String) -> Bool = { _, _, _ in false }
     public var removeTOTPAccount: @MainActor (UUID) -> Void = { _ in }
+    public var compactIconTabs: @MainActor () -> Bool = { false }
 
     public init(
         isKeepAwakeActive: @escaping @MainActor () -> Bool = { false },
@@ -330,7 +331,8 @@ public struct QuickToolsActions {
         unlockTOTP: @escaping @MainActor () -> Void = {},
         addTOTPAccountURI: @escaping @MainActor (String) -> Bool = { _ in false },
         addTOTPAccountManual: @escaping @MainActor (String, String, String) -> Bool = { _, _, _ in false },
-        removeTOTPAccount: @escaping @MainActor (UUID) -> Void = { _ in }
+        removeTOTPAccount: @escaping @MainActor (UUID) -> Void = { _ in },
+        compactIconTabs: @escaping @MainActor () -> Bool = { false }
     ) {
         self.isKeepAwakeActive = isKeepAwakeActive
         self.toggleKeepAwake = toggleKeepAwake
@@ -449,6 +451,7 @@ public struct QuickToolsActions {
         self.addTOTPAccountURI = addTOTPAccountURI
         self.addTOTPAccountManual = addTOTPAccountManual
         self.removeTOTPAccount = removeTOTPAccount
+        self.compactIconTabs = compactIconTabs
     }
 }
 

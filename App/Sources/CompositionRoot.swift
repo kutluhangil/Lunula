@@ -110,6 +110,7 @@ final class CompositionRoot {
     lazy var custom = CustomActivityController(time: time)
     lazy var eyeRest = EyeRestController(time: time)
     var lastAutoProfile: WorkspaceProfile?
+    var basketWasShakenInDrag = false
     lazy var agentBridge = AgentBridgeService()
     lazy var router = URLRouter(
         custom: custom, timer: timer,
@@ -164,12 +165,31 @@ final class CompositionRoot {
             syncAmbientAudio()
             broadcast(.activitiesChanged(layout))
         }
-        fileDrags.onDragSessionChange = { [unowned self] isDragging, point in
+        fileDrags.onDragSessionChange = { [unowned self] isDragging, point, didShake in
+            if !isDragging {
+                basketWasShakenInDrag = false
+            }
+            let trigger = settings.settings.floatingBasketTrigger
+            let basketAllowed: Bool
+            switch trigger {
+            case .always:
+                basketAllowed = true
+            case .shake:
+                basketAllowed = didShake
+                if didShake && !basketWasShakenInDrag {
+                    basketWasShakenInDrag = true
+                    feedback.play(.alignment)
+                }
+            case .off:
+                basketAllowed = false
+            }
             shelfBasket.update(
                 isDragging: isDragging,
                 mouse: point,
                 screens: screens,
-                enabled: settings.settings.enabledFeatures.contains(.shelf) && settings.settings.floatingShelfBasket,
+                enabled: settings.settings.enabledFeatures.contains(.shelf)
+                    && settings.settings.floatingShelfBasket
+                    && basketAllowed,
                 surfaceMaterial: settings.settings.surfaceMaterial,
                 shelfItemCount: shelf.items.count)
         }

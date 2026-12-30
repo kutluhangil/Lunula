@@ -299,6 +299,48 @@ public struct GeneralSettingsView: View {
                     }
                     .padding(.horizontal, 12)
                     .frame(minHeight: 44)
+
+                    Divider()
+                        .background(Palette.hairline)
+
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("settings.general.hoverDwell")
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundColor(Palette.textPrimary)
+                            Text("settings.general.hoverDwell.subtitle")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundColor(Palette.textSecondary)
+                        }
+                        Spacer()
+                        LunulaSegmentPicker(
+                            selection: binding(\.hoverDwellMs),
+                            items: [50, 100, 200, 350].map { (value: $0, label: "\($0) ms") }
+                        )
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
+
+                    Divider()
+                        .background(Palette.hairline)
+
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("settings.general.exitGrace")
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundColor(Palette.textPrimary)
+                            Text("settings.general.exitGrace.subtitle")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundColor(Palette.textSecondary)
+                        }
+                        Spacer()
+                        LunulaSegmentPicker(
+                            selection: binding(\.exitGraceMs),
+                            items: [150, 250, 450, 700].map { (value: $0, label: "\($0) ms") }
+                        )
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
                 }
                 .background(Palette.inkRaised)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))

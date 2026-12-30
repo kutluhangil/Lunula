@@ -333,9 +333,31 @@ public struct ActivitiesSettingsView: View {
                                 .font(.system(size: 13, weight: .medium))
                                 .foregroundColor(Palette.textSecondary)
                             Spacer()
-                            Toggle("", isOn: valueBinding(\.floatingShelfBasket))
-                                .toggleStyle(.lunulaSwitch)
-                                .fixedSize()
+                            LunulaSegmentPicker(
+                                selection: Binding(
+                                    get: { settings.settings.floatingBasketTrigger },
+                                    set: { mode in
+                                        settings.update {
+                                            $0.floatingBasketTrigger = mode
+                                            $0.floatingShelfBasket = (mode != .off)
+                                        }
+                                    }
+                                ),
+                                items: [
+                                    (
+                                        value: FloatingBasketTrigger.always,
+                                        label: String(localized: "settings.shelf.floatingBasket.always")
+                                    ),
+                                    (
+                                        value: FloatingBasketTrigger.shake,
+                                        label: String(localized: "settings.shelf.floatingBasket.shake")
+                                    ),
+                                    (
+                                        value: FloatingBasketTrigger.off,
+                                        label: String(localized: "settings.shelf.floatingBasket.off")
+                                    ),
+                                ]
+                            )
                         }
 
                         HStack(spacing: 12) {

@@ -1514,6 +1514,40 @@
         }
       }
     },
+    "settings.appearance.compactIconTabs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icon-only workspace tabs"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca simge sekmeler"
+          }
+        }
+      }
+    },
+    "settings.appearance.compactIconTabs.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show compact icons with file count badge instead of tab titles"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sekme başlıkları yerine dosya rozetli küçük simgeler göster"
+          }
+        }
+      }
+    },
     "settings.appearance.compactWingLyrics": {
       "extractionState": "manual",
       "localizations": {
@@ -3486,6 +3520,74 @@
         }
       }
     },
+    "settings.general.exitGrace": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close grace delay"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapanma bekleme süresi"
+          }
+        }
+      }
+    },
+    "settings.general.exitGrace.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How long the island stays open after the pointer leaves"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İmleç ayrıldıktan sonra adanın açık kalma süresi"
+          }
+        }
+      }
+    },
+    "settings.general.hoverDwell": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hover open delay"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Üzerine gelince açılma gecikmesi"
+          }
+        }
+      }
+    },
+    "settings.general.hoverDwell.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wait time before opening peek when resting on the notch"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İmleç çentikte durduğunda önizlemenin açılma süresi"
+          }
+        }
+      }
+    },
     "settings.general.swipeGestures.subtitle": {
       "extractionState": "manual",
       "localizations": {
@@ -4162,6 +4264,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dosyaları rafa kopyala"
+          }
+        }
+      }
+    },
+    "settings.shelf.floatingBasket.always": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her zaman"
+          }
+        }
+      }
+    },
+    "settings.shelf.floatingBasket.off": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapalı"
+          }
+        }
+      }
+    },
+    "settings.shelf.floatingBasket.shake": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On shake"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sallayınca"
           }
         }
       }
