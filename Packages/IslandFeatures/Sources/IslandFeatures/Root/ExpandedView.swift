@@ -112,6 +112,8 @@ struct ExpandedView: View {
             .frame(height: notch.size.height)
 
             let approvals = quickTools.pendingApprovals()
+            let questions = quickTools.pendingQuestions()
+            let plans = quickTools.pendingPlans()
             let activeAgents = quickTools.activeAgentSessions()
             if let nextApproval = approvals.first {
                 AgentApprovalBannerView(
@@ -120,6 +122,20 @@ struct ExpandedView: View {
                     isPrivacyMode: quickTools.agentPrivacyMode(),
                     onApprove: { quickTools.resolveApproval(nextApproval.id, true) },
                     onDeny: { quickTools.resolveApproval(nextApproval.id, false) }
+                )
+                .padding(.top, 6)
+            } else if let nextQuestion = questions.first {
+                AgentQuestionBannerView(
+                    request: nextQuestion,
+                    onSelect: { choice in quickTools.answerQuestion(nextQuestion.id, choice) },
+                    onCancel: { quickTools.answerQuestion(nextQuestion.id, nil) }
+                )
+                .padding(.top, 6)
+            } else if let nextPlan = plans.first {
+                AgentPlanReviewBannerView(
+                    request: nextPlan,
+                    onApprove: { quickTools.resolvePlanReview(nextPlan.id, true) },
+                    onRevise: { quickTools.resolvePlanReview(nextPlan.id, false) }
                 )
                 .padding(.top, 6)
             } else if !activeAgents.isEmpty {

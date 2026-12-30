@@ -35,6 +35,75 @@ public struct AgentApprovalPayload: Codable, Equatable, Sendable {
     }
 }
 
+public struct AgentQuestionPayload: Codable, Equatable, Sendable {
+    public var id: String
+    public var agent: String
+    public var question: String
+    public var options: [String]
+    public var timeoutSeconds: Int?
+
+    public init(id: String, agent: String, question: String, options: [String], timeoutSeconds: Int? = nil) {
+        self.id = id
+        self.agent = agent
+        self.question = question
+        self.options = options
+        self.timeoutSeconds = timeoutSeconds
+    }
+
+    public var effectiveTimeoutSeconds: Int {
+        min(max(timeoutSeconds ?? 120, 5), 300)
+    }
+}
+
+public struct AgentQuestionResponse: Codable, Equatable, Sendable {
+    public var choice: String?
+    public var cancelled: Bool
+
+    public init(choice: String?, cancelled: Bool) {
+        self.choice = choice
+        self.cancelled = cancelled
+    }
+}
+
+public struct AgentPlanPayload: Codable, Equatable, Sendable {
+    public var id: String
+    public var agent: String
+    public var title: String
+    public var markdownSummary: String
+    public var fileCount: Int?
+    public var timeoutSeconds: Int?
+
+    public init(
+        id: String,
+        agent: String,
+        title: String,
+        markdownSummary: String,
+        fileCount: Int? = nil,
+        timeoutSeconds: Int? = nil
+    ) {
+        self.id = id
+        self.agent = agent
+        self.title = title
+        self.markdownSummary = markdownSummary
+        self.fileCount = fileCount
+        self.timeoutSeconds = timeoutSeconds
+    }
+
+    public var effectiveTimeoutSeconds: Int {
+        min(max(timeoutSeconds ?? 180, 5), 300)
+    }
+}
+
+public struct AgentPlanDecisionResponse: Codable, Equatable, Sendable {
+    public var approved: Bool
+    public var decision: AgentBridgeDecision
+
+    public init(approved: Bool, decision: AgentBridgeDecision) {
+        self.approved = approved
+        self.decision = decision
+    }
+}
+
 public struct AgentActivityPayload: Codable, Equatable, Sendable {
     public var id: String
     public var title: String

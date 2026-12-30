@@ -260,6 +260,11 @@ public struct QuickToolsActions {
     public var worldClocks: @MainActor () -> [WorldClockReading] = { [] }
     public var worldClockPresets: @MainActor () -> [WorldClockCity] = { WorldClockCity.presets }
     public var toggleWorldClock: @MainActor (WorldClockCity) -> Void = { _ in }
+    public var pendingQuestions: @MainActor () -> [AgentQuestionRequest] = { [] }
+    public var answerQuestion: @MainActor (String, String?) -> Void = { _, _ in }
+    public var pendingPlans: @MainActor () -> [AgentPlanReviewRequest] = { [] }
+    public var resolvePlanReview: @MainActor (String, Bool) -> Void = { _, _ in }
+    public var quickAIPrivacyBadge: @MainActor () -> (isLocal: Bool, label: String) = { (true, "On-Device") }
 
     public init(
         isKeepAwakeActive: @escaping @MainActor () -> Bool = { false },
@@ -416,7 +421,12 @@ public struct QuickToolsActions {
         setPodcastSkipMode: @escaping @MainActor (Bool) -> Void = { _ in },
         worldClocks: @escaping @MainActor () -> [WorldClockReading] = { [] },
         worldClockPresets: @escaping @MainActor () -> [WorldClockCity] = { WorldClockCity.presets },
-        toggleWorldClock: @escaping @MainActor (WorldClockCity) -> Void = { _ in }
+        toggleWorldClock: @escaping @MainActor (WorldClockCity) -> Void = { _ in },
+        pendingQuestions: @escaping @MainActor () -> [AgentQuestionRequest] = { [] },
+        answerQuestion: @escaping @MainActor (String, String?) -> Void = { _, _ in },
+        pendingPlans: @escaping @MainActor () -> [AgentPlanReviewRequest] = { [] },
+        resolvePlanReview: @escaping @MainActor (String, Bool) -> Void = { _, _ in },
+        quickAIPrivacyBadge: @escaping @MainActor () -> (isLocal: Bool, label: String) = { (true, "On-Device") }
     ) {
         self.isKeepAwakeActive = isKeepAwakeActive
         self.toggleKeepAwake = toggleKeepAwake
@@ -568,6 +578,11 @@ public struct QuickToolsActions {
         self.worldClocks = worldClocks
         self.worldClockPresets = worldClockPresets
         self.toggleWorldClock = toggleWorldClock
+        self.pendingQuestions = pendingQuestions
+        self.answerQuestion = answerQuestion
+        self.pendingPlans = pendingPlans
+        self.resolvePlanReview = resolvePlanReview
+        self.quickAIPrivacyBadge = quickAIPrivacyBadge
     }
 }
 

@@ -2058,6 +2058,23 @@
         }
       }
     },
+    "tools.agent.revise": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revise"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Düzenle"
+          }
+        }
+      }
+    },
     "tools.ai": {
       "extractionState": "manual",
       "localizations": {

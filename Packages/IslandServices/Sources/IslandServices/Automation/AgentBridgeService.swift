@@ -30,6 +30,23 @@ public enum AgentBridgeError: Error, Sendable {
         }
     }
 
+    private final class SingleShotQuestion: @unchecked Sendable {
+        private let lock = OSAllocatedUnfairLock<CheckedContinuation<AgentQuestionResponse, Never>?>(initialState: nil)
+
+        func install(_ continuation: CheckedContinuation<AgentQuestionResponse, Never>) {
+            lock.withLock { $0 = continuation }
+        }
+
+        func resolve(_ response: AgentQuestionResponse) {
+            let continuation = lock.withLock { current -> CheckedContinuation<AgentQuestionResponse, Never>? in
+                let saved = current
+                current = nil
+                return saved
+            }
+            continuation?.resume(returning: response)
+        }
+    }
+
     private final class StartWaiter: @unchecked Sendable {
         private let lock = OSAllocatedUnfairLock<CheckedContinuation<UInt16, Error>?>(initialState: nil)
 
@@ -78,11 +95,17 @@ public enum AgentBridgeError: Error, Sendable {
     @ObservationIgnored private var listener: NWListener?
     @ObservationIgnored private var sessionToken = ""
     @ObservationIgnored private var waiters: [String: SingleShotDecision] = [:]
+    @ObservationIgnored private var questionWaiters: [String: SingleShotQuestion] = [:]
+    @ObservationIgnored private var planWaiters: [String: SingleShotDecision] = [:]
     @ObservationIgnored private var pendingMediaCommands: [(command: BrowserMediaCommandPayload, enqueuedAt: Date)] = []
     @ObservationIgnored private var rateLimiter = RateLimiter(limit: 30, window: 10)
 
     @ObservationIgnored public var onApprovalRequested: (@MainActor (AgentApprovalRequest) -> Void)?
     @ObservationIgnored public var onApprovalCancelled: (@MainActor (String) -> Void)?
+    @ObservationIgnored public var onQuestionRequested: (@MainActor (AgentQuestionRequest) -> Void)?
+    @ObservationIgnored public var onQuestionCancelled: (@MainActor (String) -> Void)?
+    @ObservationIgnored public var onPlanRequested: (@MainActor (AgentPlanReviewRequest) -> Void)?
+    @ObservationIgnored public var onPlanCancelled: (@MainActor (String) -> Void)?
     @ObservationIgnored public var onActivityCommand: (@MainActor (CustomActivityRequest) -> Void)?
     @ObservationIgnored public var onActivityEnd: (@MainActor (String) -> Void)?
     @ObservationIgnored public var onUsageUpdate: (@MainActor (String, Int, Double, Int, String?) -> Void)?
@@ -167,12 +190,34 @@ public enum AgentBridgeError: Error, Sendable {
         for waiter in pending {
             waiter.resolve(.timeout)
         }
+        let pendingQ = Array(questionWaiters.values)
+        questionWaiters.removeAll()
+        for waiter in pendingQ {
+            waiter.resolve(AgentQuestionResponse(choice: nil, cancelled: true))
+        }
+        let pendingP = Array(planWaiters.values)
+        planWaiters.removeAll()
+        for waiter in pendingP {
+            waiter.resolve(.timeout)
+        }
         try? FileManager.default.removeItem(at: descriptorURL)
     }
 
     /// Resolves an active long-poll approval request with `.allow` or `.deny`.
     public func resolve(id: String, approved: Bool) {
         guard let waiter = waiters.removeValue(forKey: id) else { return }
+        waiter.resolve(approved ? .allow : .deny)
+    }
+
+    /// Resolves an active long-poll multiple-choice question request with the selected option (or nil if cancelled).
+    public func resolveQuestion(id: String, choice: String?) {
+        guard let waiter = questionWaiters.removeValue(forKey: id) else { return }
+        waiter.resolve(AgentQuestionResponse(choice: choice, cancelled: choice == nil))
+    }
+
+    /// Resolves an active long-poll Markdown plan review request with Approve or Revise.
+    public func resolvePlan(id: String, approved: Bool) {
+        guard let waiter = planWaiters.removeValue(forKey: id) else { return }
         waiter.resolve(approved ? .allow : .deny)
     }
 
@@ -335,6 +380,39 @@ public enum AgentBridgeError: Error, Sendable {
             let responseBody =
                 (try? JSONEncoder().encode(AgentBridgeDecisionResponse(decision: decision)))
                 ?? Data(#"{"decision":"timeout"}"#.utf8)
+            sendAndClose(
+                connection: connection, status: 200, reason: "OK", body: responseBody, releaseSlot: releaseSlot)
+
+        case ("POST", "/v1/question"):
+            guard let payload = try? JSONDecoder().decode(AgentQuestionPayload.self, from: request.body),
+                !payload.options.isEmpty
+            else {
+                sendAndClose(
+                    connection: connection, status: 400, reason: "Bad Request",
+                    body: Data(#"{"error":"invalid_question"}"#.utf8),
+                    releaseSlot: releaseSlot)
+                return
+            }
+            let answer = await awaitQuestionAnswer(payload: payload, on: connection, releaseSlot: releaseSlot)
+            let responseBody =
+                (try? JSONEncoder().encode(answer))
+                ?? Data(#"{"choice":null,"cancelled":true}"#.utf8)
+            sendAndClose(
+                connection: connection, status: 200, reason: "OK", body: responseBody, releaseSlot: releaseSlot)
+
+        case ("POST", "/v1/plan"):
+            guard let payload = try? JSONDecoder().decode(AgentPlanPayload.self, from: request.body) else {
+                sendAndClose(
+                    connection: connection, status: 400, reason: "Bad Request",
+                    body: Data(#"{"error":"invalid_plan"}"#.utf8),
+                    releaseSlot: releaseSlot)
+                return
+            }
+            let decision = await awaitPlanDecision(payload: payload, on: connection, releaseSlot: releaseSlot)
+            let responseBody =
+                (try? JSONEncoder().encode(
+                    AgentPlanDecisionResponse(approved: decision == .allow, decision: decision)))
+                ?? Data(#"{"approved":false,"decision":"timeout"}"#.utf8)
             sendAndClose(
                 connection: connection, status: 200, reason: "OK", body: responseBody, releaseSlot: releaseSlot)
 
@@ -508,6 +586,107 @@ public enum AgentBridgeError: Error, Sendable {
         let decision: AgentBridgeDecision = await withCheckedContinuation { continuation in
             waiter.install(continuation)
             onApprovalRequested?(approvalReq)
+        }
+        timeoutTask.cancel()
+        return decision
+    }
+
+    private func awaitQuestionAnswer(
+        payload: AgentQuestionPayload,
+        on connection: NWConnection,
+        releaseSlot: @escaping @Sendable () -> Void
+    ) async -> AgentQuestionResponse {
+        let req = AgentQuestionRequest(
+            id: payload.id,
+            agentName: payload.agent,
+            question: String(payload.question.prefix(160)),
+            options: Array(payload.options.prefix(4).map { String($0.prefix(48)) }),
+            requestedAt: Date())
+
+        let waiter = SingleShotQuestion()
+        questionWaiters[payload.id]?.resolve(AgentQuestionResponse(choice: nil, cancelled: true))
+        questionWaiters[payload.id] = waiter
+
+        let qid = payload.id
+        connection.stateUpdateHandler = { [weak self] state in
+            switch state {
+            case .cancelled, .failed:
+                releaseSlot()
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    if let active = self.questionWaiters.removeValue(forKey: qid) {
+                        active.resolve(AgentQuestionResponse(choice: nil, cancelled: true))
+                        self.onQuestionCancelled?(qid)
+                    }
+                }
+            default:
+                break
+            }
+        }
+        let timeoutSeconds = payload.effectiveTimeoutSeconds
+        let timeoutTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(timeoutSeconds))
+            guard !Task.isCancelled else { return }
+            if let active = self?.questionWaiters.removeValue(forKey: qid) {
+                active.resolve(AgentQuestionResponse(choice: nil, cancelled: true))
+                self?.onQuestionCancelled?(qid)
+            }
+        }
+
+        let answer: AgentQuestionResponse = await withCheckedContinuation { continuation in
+            waiter.install(continuation)
+            onQuestionRequested?(req)
+        }
+        timeoutTask.cancel()
+        return answer
+    }
+
+    private func awaitPlanDecision(
+        payload: AgentPlanPayload,
+        on connection: NWConnection,
+        releaseSlot: @escaping @Sendable () -> Void
+    ) async -> AgentBridgeDecision {
+        let req = AgentPlanReviewRequest(
+            id: payload.id,
+            agentName: payload.agent,
+            title: String(payload.title.prefix(80)),
+            markdownSummary: String(payload.markdownSummary.prefix(800)),
+            fileCount: payload.fileCount,
+            requestedAt: Date())
+
+        let waiter = SingleShotDecision()
+        planWaiters[payload.id]?.resolve(.timeout)
+        planWaiters[payload.id] = waiter
+
+        let pid = payload.id
+        connection.stateUpdateHandler = { [weak self] state in
+            switch state {
+            case .cancelled, .failed:
+                releaseSlot()
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    if let active = self.planWaiters.removeValue(forKey: pid) {
+                        active.resolve(.timeout)
+                        self.onPlanCancelled?(pid)
+                    }
+                }
+            default:
+                break
+            }
+        }
+        let timeoutSeconds = payload.effectiveTimeoutSeconds
+        let timeoutTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(timeoutSeconds))
+            guard !Task.isCancelled else { return }
+            if let active = self?.planWaiters.removeValue(forKey: pid) {
+                active.resolve(.timeout)
+                self?.onPlanCancelled?(pid)
+            }
+        }
+
+        let decision: AgentBridgeDecision = await withCheckedContinuation { continuation in
+            waiter.install(continuation)
+            onPlanRequested?(req)
         }
         timeoutTask.cancel()
         return decision

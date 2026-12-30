@@ -103,6 +103,36 @@ notify = ["/PATH/TO/Lunula/examples/hooks/codex-lunula.sh"]
 }
 ```
 
+## One-Command Hook Installer (Recommended)
+
+Automatically install Lunula hooks for Claude Code, Codex, Gemini CLI, Cursor, Antigravity CLI, or Copilot CLI in one command:
+
+```bash
+./examples/hooks/install-hooks.sh --all
+# or pick specific tools:
+./examples/hooks/install-hooks.sh claude codex gemini
+```
+
+## Remote SSH Agent Forwarding (`ssh-remote-bridge.sh`)
+
+Run AI agents on a remote Linux/macOS server and still receive live approval / question / plan banners inside your local MacBook's Lunula notch:
+
+```bash
+./examples/hooks/ssh-remote-bridge.sh user@your-server
+```
+
+This creates a reverse SSH tunnel (`127.0.0.1`) and mirrors `agent-bridge.json` (`0600`) to `~/.config/lunula/agent-bridge.json` on the remote host.
+
+## Interactive HTTP Bridge Endpoints (`v4.4+`)
+
+All endpoints require `Authorization: Bearer <token>` from `agent-bridge.json` and listen strictly on `127.0.0.1`:
+
+- `POST /v1/approval` — Long-poll permission approval (`Allow` / `Deny` right in the notch)
+- `POST /v1/question` — Long-poll interactive multiple-choice question (`{ id, provider, agent, prompt, options: [...] }`) → `{ id, selectedIndex, selectedOption, timedOut }`
+- `POST /v1/plan` — Long-poll Markdown plan review (`{ id, provider, agent, title, markdown }`) → `{ id, decision: "approve" | "revise" | "timeout" }`
+- `POST /v1/agent` — Live session phase (`thinking`, `tool`, `awaitingApproval`, `done`, `error`)
+- `POST /v1/usage` — Token, cost & `5h`/`7d` quota updates (triggers `%80` amber, `%95` red, and `Reset` green notch alerts)
+
 ## Long Command Islands (`~/.zshrc`)
 
 Automatically pop a completion/failure island whenever a shell command takes `>= 10s` (e.g. `xcodebuild`, `npm run build`, `docker compose`):

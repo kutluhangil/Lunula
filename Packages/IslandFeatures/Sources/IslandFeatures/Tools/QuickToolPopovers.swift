@@ -1663,6 +1663,7 @@ struct QuickAIPopover: View {
         let clip = quickTools.latestClipboardText() ?? quickTools.clipboardEntries().first?.text
 
         VStack(alignment: .leading, spacing: 8) {
+            let privacyBadge = quickTools.quickAIPrivacyBadge()
             HStack(spacing: 6) {
                 Label {
                     Text("tools.ai", bundle: .module)
@@ -1672,6 +1673,19 @@ struct QuickAIPopover: View {
                 }
                 .font(TypeToken.caption.font)
                 .foregroundStyle(Palette.textPrimary)
+
+                HStack(spacing: 3) {
+                    Image(systemName: privacyBadge.isLocal ? "lock.fill" : "cloud.fill")
+                        .font(.system(size: 9, weight: .semibold))
+                    Text(verbatim: privacyBadge.label)
+                        .font(.system(size: 9.5, weight: .semibold))
+                }
+                .foregroundStyle(privacyBadge.isLocal ? Palette.signalGreen : Palette.amberGold)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .background(
+                    (privacyBadge.isLocal ? Palette.signalGreen : Palette.amberGold).opacity(0.14),
+                    in: Capsule())
 
                 if isGenerating {
                     ProgressView()

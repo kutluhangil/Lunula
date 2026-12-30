@@ -394,6 +394,32 @@ extension CompositionRoot {
             toggleWorldClock: { [unowned self] city in
                 worldClock.toggle(city)
                 feedback.play(.alignment)
+            },
+            pendingQuestions: { [unowned self] in aiUsageStore.pendingQuestions },
+            answerQuestion: { [unowned self] id, choice in
+                aiUsageStore.resolveQuestion(id: id)
+                agentBridge.resolveQuestion(id: id, choice: choice)
+                feedback.play(.alignment)
+            },
+            pendingPlans: { [unowned self] in aiUsageStore.pendingPlans },
+            resolvePlanReview: { [unowned self] id, approved in
+                aiUsageStore.resolvePlanReview(id: id)
+                agentBridge.resolvePlan(id: id, approved: approved)
+                feedback.play(.alignment)
+            },
+            quickAIPrivacyBadge: { [unowned self] in
+                switch settings.settings.quickAIConfig.provider {
+                case .appleIntelligence:
+                    return (true, "Apple Intelligence")
+                case .ollama:
+                    return (true, "Ollama Local")
+                case .openAI:
+                    return (false, "OpenAI API")
+                case .anthropic:
+                    return (false, "Claude API")
+                case .gemini:
+                    return (false, "Gemini API")
+                }
             })
     }
 

@@ -406,6 +406,27 @@ final class CompositionRoot {
         agentBridge.onApprovalCancelled = { [weak self] id in
             self?.aiUsageStore.resolveApproval(id: id, approved: nil)
         }
+        agentBridge.onQuestionRequested = { [weak self] req in
+            guard let self else { return }
+            aiUsageStore.requestQuestion(
+                id: req.id, agentName: req.agentName, question: req.question, options: req.options)
+            if settings.settings.agentSoundCuesEnabled { feedback.play(.alignment) }
+            activeIsland()?.store.send(.expandRequested(nil))
+        }
+        agentBridge.onQuestionCancelled = { [weak self] id in
+            self?.aiUsageStore.resolveQuestion(id: id)
+        }
+        agentBridge.onPlanRequested = { [weak self] req in
+            guard let self else { return }
+            aiUsageStore.requestPlanReview(
+                id: req.id, agentName: req.agentName, title: req.title,
+                markdownSummary: req.markdownSummary, fileCount: req.fileCount)
+            if settings.settings.agentSoundCuesEnabled { feedback.play(.alignment) }
+            activeIsland()?.store.send(.expandRequested(nil))
+        }
+        agentBridge.onPlanCancelled = { [weak self] id in
+            self?.aiUsageStore.resolvePlanReview(id: id)
+        }
         agentBridge.onActivityCommand = { [weak self] request in
             self?.custom.show(request)
         }

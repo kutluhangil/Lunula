@@ -2891,6 +2891,23 @@
         }
       }
     },
+    "settings.customActivities.copyHookInstaller": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy CLI Hook Installer"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CLI Kanca Kurucusunu Kopyala"
+          }
+        }
+      }
+    },
     "settings.customActivities.hooksHint": {
       "extractionState": "manual",
       "localizations": {

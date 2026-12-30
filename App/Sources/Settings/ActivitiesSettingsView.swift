@@ -29,6 +29,7 @@ public struct ActivitiesSettingsView: View {
     @State private var isSearchingCity = false
     @State private var hasSearchedCity = false
     @State private var copiedClaudeHook = false
+    @State private var copiedInstaller = false
     @State private var isRefreshingFX = false
 
     public init(
@@ -718,6 +719,18 @@ public struct ActivitiesSettingsView: View {
                             .buttonStyle(.lunulaSecondary)
 
                             Button {
+                                NSPasteboard.general.clearContents()
+                                NSPasteboard.general.setString(Self.hookInstallerCommand, forType: .string)
+                                copiedInstaller = true
+                            } label: {
+                                Text(
+                                    copiedInstaller
+                                        ? "settings.customActivities.copied"
+                                        : "settings.customActivities.copyHookInstaller")
+                            }
+                            .buttonStyle(.lunulaSecondary)
+
+                            Button {
                                 if let url = Self.testActivityURL {
                                     NSWorkspace.shared.open(url)
                                 }
@@ -932,6 +945,9 @@ public struct ActivitiesSettingsView: View {
         string:
             "lunula://activity/show?id=lunula-test&title=Claude%20Code&subtitle=Build%20passing&symbol=sparkles&accent=32D74B&duration=12"
     )
+
+    public static let hookInstallerCommand =
+        "curl -fsSL https://raw.githubusercontent.com/kutluhangil/Lunula/main/examples/hooks/install-hooks.sh | bash -s -- --all"
 
     public static let claudeCodeHookSnippet = """
         {

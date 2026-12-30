@@ -45,6 +45,67 @@ public struct AgentApprovalRequest: Identifiable, Codable, Equatable, Sendable {
     }
 }
 
+public struct AgentQuestionRequest: Identifiable, Codable, Equatable, Sendable {
+    public var id: String
+    public var agentName: String
+    public var question: String
+    public var options: [String]
+    public var requestedAt: Date
+
+    public init(id: String, agentName: String, question: String, options: [String], requestedAt: Date) {
+        self.id = id
+        self.agentName = agentName
+        self.question = question
+        self.options = options
+        self.requestedAt = requestedAt
+    }
+}
+
+public struct AgentPlanReviewRequest: Identifiable, Codable, Equatable, Sendable {
+    public var id: String
+    public var agentName: String
+    public var title: String
+    public var markdownSummary: String
+    public var fileCount: Int?
+    public var requestedAt: Date
+
+    public init(
+        id: String,
+        agentName: String,
+        title: String,
+        markdownSummary: String,
+        fileCount: Int? = nil,
+        requestedAt: Date
+    ) {
+        self.id = id
+        self.agentName = agentName
+        self.title = title
+        self.markdownSummary = markdownSummary
+        self.fileCount = fileCount
+        self.requestedAt = requestedAt
+    }
+}
+
+public enum QuotaAlertLevel: String, Codable, Equatable, Sendable {
+    case warning80
+    case critical95
+    case reset
+}
+
+public struct QuotaAlertEvent: Equatable, Sendable {
+    public var provider: AIProviderKind
+    public var windowLabel: String
+    public var level: QuotaAlertLevel
+    public var usedPercent: Int
+
+    public init(provider: AIProviderKind, windowLabel: String, level: QuotaAlertLevel, usedPercent: Int) {
+        self.provider = provider
+        self.windowLabel = windowLabel
+        self.level = level
+        self.usedPercent = usedPercent
+    }
+}
+
 public struct AgentDecisionRecord: Identifiable, Codable, Equatable, Sendable {
     public var id: String
     public var agentName: String
@@ -68,20 +129,25 @@ public struct AgentDecisionRecord: Identifiable, Codable, Equatable, Sendable {
     static let decisionsKey = "ai.decisions.v1"
     static let eventsKey = "ai.events.v1"
     static let quotasKey = "ai.quotas.v1"
+    static let pendingApprovalsKey = "ai.pendingApprovals.v1"
     public static let maxCompletedDecisions = 15
     public static let maxStoredEvents = 4000
     public static let maxEventRetentionSeconds: TimeInterval = 35 * 86_400
+    public static let maxPendingApprovalAgeSeconds: TimeInterval = 600
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let time: IslandTime
     public private(set) var providers: [AIProviderUsage] = []
     public private(set) var pendingApprovals: [AgentApprovalRequest] = []
+    public private(set) var pendingQuestions: [AgentQuestionRequest] = []
+    public private(set) var pendingPlans: [AgentPlanReviewRequest] = []
     public private(set) var completedDecisions: [AgentDecisionRecord] = []
     public private(set) var lastDecisions: [String: Bool] = [:]
     public private(set) var activeSessions: [AgentSessionState] = []
     public private(set) var usageEvents: [AIUsageEvent] = []
     public private(set) var measuredQuotas: [AIProviderKind: MeasuredProviderQuota] = [:]
     @ObservationIgnored private var seenEventIDs: Set<String> = []
+    @ObservationIgnored private var lastNotifiedPercent: [String: Int] = [:]
 
     public init(defaults: UserDefaults, time: IslandTime) {
         self.defaults = defaults
@@ -117,6 +183,12 @@ public struct AgentDecisionRecord: Identifiable, Codable, Equatable, Sendable {
             let decodedQuotas = try? JSONDecoder().decode([MeasuredProviderQuota].self, from: quotasData)
         {
             measuredQuotas = Dictionary(uniqueKeysWithValues: decodedQuotas.map { ($0.provider, $0) })
+        }
+        if let pendingData = defaults.data(forKey: Self.pendingApprovalsKey),
+            let decodedPending = try? JSONDecoder().decode([AgentApprovalRequest].self, from: pendingData)
+        {
+            let cutoff = time.now.addingTimeInterval(-Self.maxPendingApprovalAgeSeconds)
+            pendingApprovals = decodedPending.filter { $0.requestedAt >= cutoff }
         }
     }
 
@@ -446,12 +518,100 @@ public struct AgentDecisionRecord: Identifiable, Codable, Equatable, Sendable {
         } else {
             pendingApprovals.insert(req, at: 0)
         }
+        persistPendingApprovals()
+    }
+
+    public func requestQuestion(id: String, agentName: String, question: String, options: [String]) {
+        let cleanedOptions = options.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        guard !cleanedOptions.isEmpty else { return }
+        let req = AgentQuestionRequest(
+            id: id,
+            agentName: agentName,
+            question: question.trimmingCharacters(in: .whitespacesAndNewlines),
+            options: Array(cleanedOptions.prefix(4)),
+            requestedAt: time.now)
+        if let idx = pendingQuestions.firstIndex(where: { $0.id == id }) {
+            pendingQuestions[idx] = req
+        } else {
+            pendingQuestions.insert(req, at: 0)
+        }
+    }
+
+    public func resolveQuestion(id: String) {
+        pendingQuestions.removeAll { $0.id == id }
+    }
+
+    public func requestPlanReview(
+        id: String, agentName: String, title: String, markdownSummary: String, fileCount: Int? = nil
+    ) {
+        let req = AgentPlanReviewRequest(
+            id: id,
+            agentName: agentName,
+            title: title.trimmingCharacters(in: .whitespacesAndNewlines),
+            markdownSummary: markdownSummary.trimmingCharacters(in: .whitespacesAndNewlines),
+            fileCount: fileCount,
+            requestedAt: time.now)
+        if let idx = pendingPlans.firstIndex(where: { $0.id == id }) {
+            pendingPlans[idx] = req
+        } else {
+            pendingPlans.insert(req, at: 0)
+        }
+    }
+
+    public func resolvePlanReview(id: String) {
+        pendingPlans.removeAll { $0.id == id }
+    }
+
+    /// Evaluates whether a provider's 5h or 7d quota crossed 80%, 95%, or freshly reset.
+    public func evaluateQuotaAlerts(for provider: AIProviderKind, fiveHourPercent: Int?, sevenDayPercent: Int?)
+        -> [QuotaAlertEvent]
+    {
+        var alerts: [QuotaAlertEvent] = []
+        let pairs: [(String, Int?)] = [("5h", fiveHourPercent), ("7d", sevenDayPercent)]
+        for (label, maybePct) in pairs {
+            guard let pct = maybePct else { continue }
+            let clamped = min(max(pct, 0), 100)
+            let key = "\(provider.rawValue):\(label)"
+            let prev = lastNotifiedPercent[key] ?? 0
+            if prev >= 50 && clamped < 15 {
+                alerts.append(
+                    QuotaAlertEvent(provider: provider, windowLabel: label, level: .reset, usedPercent: clamped))
+            } else if prev < 95 && clamped >= 95 {
+                alerts.append(
+                    QuotaAlertEvent(provider: provider, windowLabel: label, level: .critical95, usedPercent: clamped))
+            } else if prev < 80 && clamped >= 80 {
+                alerts.append(
+                    QuotaAlertEvent(provider: provider, windowLabel: label, level: .warning80, usedPercent: clamped))
+            }
+            lastNotifiedPercent[key] = clamped
+        }
+        return alerts
+    }
+
+    /// Formats a human-readable countdown until a rolling quota window resets (`1h 42m`, `18m`, `<1m`).
+    public nonisolated static func formatResetCountdown(until resetDate: Date, now: Date) -> String? {
+        let remaining = resetDate.timeIntervalSince(now)
+        guard remaining > 0 else { return nil }
+        let totalMinutes = Int(remaining / 60)
+        if totalMinutes < 1 { return "<1m" }
+        let hours = totalMinutes / 60
+        let mins = totalMinutes % 60
+        if hours >= 24 {
+            let days = hours / 24
+            let remHours = hours % 24
+            return remHours > 0 ? "\(days)d \(remHours)h" : "\(days)d"
+        }
+        if hours > 0 {
+            return mins > 0 ? "\(hours)h \(mins)m" : "\(hours)h"
+        }
+        return "\(mins)m"
     }
 
     /// Removes a pending approval. When `approved` is non-nil, records the user's decision in `completedDecisions`.
     public func resolveApproval(id: String, approved: Bool?) {
         let matched = pendingApprovals.first(where: { $0.id == id })
         pendingApprovals.removeAll { $0.id == id }
+        persistPendingApprovals()
         if let approved {
             lastDecisions[id] = approved
             if let matched {
@@ -497,6 +657,12 @@ public struct AgentDecisionRecord: Identifiable, Codable, Equatable, Sendable {
         let values = Array(measuredQuotas.values)
         if let data = try? JSONEncoder().encode(values) {
             defaults.set(data, forKey: Self.quotasKey)
+        }
+    }
+
+    private func persistPendingApprovals() {
+        if let data = try? JSONEncoder().encode(pendingApprovals) {
+            defaults.set(data, forKey: Self.pendingApprovalsKey)
         }
     }
 }

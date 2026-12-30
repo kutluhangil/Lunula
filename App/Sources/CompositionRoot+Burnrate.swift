@@ -13,6 +13,10 @@ extension CompositionRoot {
                 fiveHourResetLabel: payload.fiveHourResetLabel.map { String($0.prefix(32)) },
                 sevenDayPercent: payload.sevenDayPercent,
                 sevenDayResetLabel: payload.sevenDayResetLabel.map { String($0.prefix(32)) })
+            emitQuotaThresholdAlerts(
+                provider: provider,
+                fiveHourPercent: payload.fiveHourPercent,
+                sevenDayPercent: payload.sevenDayPercent)
         }
         let usage = AITokenUsage(
             input: payload.inputTokens ?? 0,
@@ -109,6 +113,39 @@ extension CompositionRoot {
             agentPhase: phase)
         {
             custom.show(req)
+        }
+    }
+
+    func emitQuotaThresholdAlerts(provider: AIProviderKind, fiveHourPercent: Int?, sevenDayPercent: Int?) {
+        let events = aiUsageStore.evaluateQuotaAlerts(
+            for: provider, fiveHourPercent: fiveHourPercent, sevenDayPercent: sevenDayPercent)
+        for event in events {
+            let title: String
+            let tint: SignalTint
+            let symbol: String
+            switch event.level {
+            case .warning80:
+                title = "\(provider.shortName) \(event.windowLabel) · \(event.usedPercent)%"
+                tint = .orange
+                symbol = "gauge.with.dots.needle.67percent"
+            case .critical95:
+                title = "\(provider.shortName) \(event.windowLabel) · \(event.usedPercent)%"
+                tint = .red
+                symbol = "exclamationmark.triangle.fill"
+            case .reset:
+                title = "\(provider.shortName) \(event.windowLabel) Reset"
+                tint = .green
+                symbol = "checkmark.circle.fill"
+            }
+            broadcast(
+                .alertRaised(
+                    TransientAlert(
+                        id: UUID(),
+                        kind: .custom,
+                        detail: .text(title: title, subtitle: provider.displayName, symbol: symbol),
+                        tint: tint,
+                        duration: 3.2,
+                        priority: event.level == .critical95 ? .high : .normal)))
         }
     }
 
