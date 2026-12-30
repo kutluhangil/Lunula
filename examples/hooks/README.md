@@ -102,3 +102,12 @@ notify = ["/PATH/TO/Lunula/examples/hooks/codex-lunula.sh"]
   }
 }
 ```
+
+## Long Command Islands (`~/.zshrc`)
+
+Automatically pop a completion/failure island whenever a shell command takes `>= 10s` (e.g. `xcodebuild`, `npm run build`, `docker compose`):
+
+```zsh
+# Add to ~/.zshrc (optional: export LUNULA_LONG_CMD_SECONDS=15)
+source /PATH/TO/Lunula/examples/hooks/long-command.sh
+```

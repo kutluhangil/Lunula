@@ -6,6 +6,7 @@ public enum ClipboardSmartTransformKind: String, Equatable, Sendable {
     case unixTimestamp
     case hexToRGB
     case rgbToHex
+    case cleanURL
 }
 
 public struct ClipboardSmartTransformResult: Identifiable, Equatable, Sendable {
@@ -28,6 +29,9 @@ public enum ClipboardSmartTransform {
         guard !trimmed.isEmpty, trimmed.count <= 32_768 else { return [] }
         var results: [ClipboardSmartTransformResult] = []
 
+        if let clean = cleanTrackingURL(trimmed) {
+            results.append(ClipboardSmartTransformResult(kind: .cleanURL, badge: "Clean URL", output: clean))
+        }
         if let pretty = prettyPrintJSON(trimmed) {
             results.append(ClipboardSmartTransformResult(kind: .prettyJSON, badge: "JSON", output: pretty))
         }
@@ -105,6 +109,35 @@ public enum ClipboardSmartTransform {
             let b = Int(parts[2]), (0...255).contains(b)
         else { return nil }
         return String(format: "#%02X%02X%02X", r, g, b)
+    }
+
+    private static let trackingQueryNames: Set<String> = [
+        "fbclid", "gclid", "dclid", "msclkid", "yclid", "gbraid", "wbraid",
+        "mc_cid", "mc_eid", "igshid", "si", "ref_src", "ref_url", "spm",
+        "_hsenc", "_hsmi", "mkt_tok", "vero_id", "oly_anon_id", "oly_enc_id",
+        "rb_clickid", "s_cid", "wickedid", "twclid",
+    ]
+
+    /// Strips tracking query parameters (`utm_*`, `fbclid`, `gclid`, `si`, etc.) from HTTP(S) URLs.
+    /// Returns `nil` if the input is not an HTTP(S) URL or contains no tracking parameters.
+    public static func cleanTrackingURL(_ text: String) -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.contains(where: \.isWhitespace),
+            var components = URLComponents(string: trimmed),
+            let scheme = components.scheme?.lowercased(),
+            scheme == "http" || scheme == "https",
+            components.host != nil,
+            let items = components.queryItems, !items.isEmpty
+        else { return nil }
+
+        let filtered = items.filter { item in
+            let lower = item.name.lowercased()
+            if lower.hasPrefix("utm_") { return false }
+            return !trackingQueryNames.contains(lower)
+        }
+        guard filtered.count < items.count else { return nil }
+        components.queryItems = filtered.isEmpty ? nil : filtered
+        return components.string
     }
 }
 

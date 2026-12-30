@@ -39,6 +39,23 @@ struct ClipboardAndSnippetsPopover: View {
 
                 Spacer()
                 if !showingSnippets {
+                    let cleanOn = quickTools.autoCleanTrackingLinks()
+                    Button {
+                        quickTools.setAutoCleanTrackingLinks(!cleanOn)
+                    } label: {
+                        HStack(spacing: 3) {
+                            Image(systemName: "link.badge.plus")
+                                .font(.system(size: 10))
+                            Text("tools.clipboard.cleanLinks", bundle: .module)
+                                .font(.system(size: 10, weight: .medium))
+                        }
+                        .foregroundStyle(cleanOn ? Palette.signalGreen : .secondary)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(cleanOn ? Palette.signalGreen.opacity(0.14) : Palette.inkPressed, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+
                     let excludedCount = quickTools.excludedClipboardCount()
                     if excludedCount > 0 {
                         HStack(spacing: 3) {
@@ -179,13 +196,23 @@ struct ClipboardAndSnippetsPopover: View {
                     .buttonStyle(.plain)
                     .help(String(localized: "tools.clipboard.qrHelp", bundle: .module))
                     Button {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(entry.text, forType: .string)
+                        quickTools.askQuickAI("Proofread and improve clarity concisely:\n\n\(entry.text)")
+                        ocrStatusText = String(localized: "tools.clipboard.aiSent", bundle: .module)
+                    } label: {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 11))
+                            .foregroundStyle(Palette.amberGold)
+                    }
+                    .buttonStyle(.plain)
+                    .help(String(localized: "tools.clipboard.aiHelp", bundle: .module))
+                    Button {
+                        quickTools.copyPlainText(entry.text)
                     } label: {
                         Image(systemName: "doc.on.doc")
                             .font(.system(size: 11))
                     }
                     .buttonStyle(.plain)
+                    .help(String(localized: "tools.clipboard.plainHelp", bundle: .module))
                 case .image(let fileName, let width, let height):
                     if let thumb = quickTools.clipboardImage(fileName) {
                         Image(nsImage: thumb)
@@ -231,6 +258,25 @@ struct ClipboardAndSnippetsPopover: View {
                     }
                     .buttonStyle(.plain)
                     .help(String(localized: "tools.clipboard.ocrHelp", bundle: .module))
+
+                    Button {
+                        guard ocrBusyID == nil else { return }
+                        ocrBusyID = entry.id
+                        ocrStatusText = nil
+                        Task { @MainActor in
+                            let payload = await quickTools.scanQRClipboardImage(fileName)
+                            ocrBusyID = nil
+                            ocrStatusText =
+                                payload != nil
+                                ? String(localized: "tools.clipboard.qrScanned", bundle: .module)
+                                : String(localized: "tools.clipboard.qrEmpty", bundle: .module)
+                        }
+                    } label: {
+                        Image(systemName: "qrcode.viewfinder")
+                            .font(.system(size: 11))
+                    }
+                    .buttonStyle(.plain)
+                    .help(String(localized: "tools.clipboard.qrScanHelp", bundle: .module))
 
                     Button {
                         quickTools.copyClipboardImage(fileName)
@@ -414,6 +460,8 @@ struct SearchAndPalettePopover: View {
 
     var body: some View {
         let evaluated = QuickExpressionEvaluator.evaluate(query)
+        let converted = QuickUnitConverter.convert(query, rates: quickTools.aiExchangeRates())
+        let emojis = QuickEmojiCatalog.search(query)
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass")
@@ -435,16 +483,19 @@ struct SearchAndPalettePopover: View {
                 .frame(width: 96)
             }
 
-            if let evaluated {
-                let formatted = QuickExpressionEvaluator.format(evaluated)
+            if let converted {
                 HStack {
-                    Text("= \(formatted)")
-                        .font(TypeToken.title.font)
-                        .monospacedDigit()
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(converted.formattedOutput)
+                            .font(TypeToken.title.font)
+                            .monospacedDigit()
+                        Text(converted.inputSummary)
+                            .font(.system(size: 10))
+                            .foregroundStyle(.secondary)
+                    }
                     Spacer()
                     Button {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(formatted, forType: .string)
+                        quickTools.copyPlainText(converted.formattedOutput)
                     } label: {
                         Image(systemName: "doc.on.doc")
                     }
@@ -452,6 +503,41 @@ struct SearchAndPalettePopover: View {
                 }
                 .padding(6)
                 .background(Palette.inkPressed, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            } else if let evaluated {
+                let formatted = QuickExpressionEvaluator.format(evaluated)
+                HStack {
+                    Text("= \(formatted)")
+                        .font(TypeToken.title.font)
+                        .monospacedDigit()
+                    Spacer()
+                    Button {
+                        quickTools.copyPlainText(formatted)
+                    } label: {
+                        Image(systemName: "doc.on.doc")
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(6)
+                .background(Palette.inkPressed, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            }
+
+            if !emojis.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 4) {
+                        ForEach(emojis.prefix(12)) { item in
+                            Button {
+                                quickTools.copyPlainText(item.glyph)
+                            } label: {
+                                Text(item.glyph)
+                                    .font(.system(size: 15))
+                                    .frame(width: 24, height: 24)
+                                    .background(
+                                        Palette.inkPressed, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
             }
 
             Divider()
@@ -850,6 +936,91 @@ struct SystemStatsPopover: View {
                 Text(verbatim: "↓ \(stats.downloadRateText) · ↑ \(stats.uploadRateText)")
                     .font(TypeToken.caption.font.monospacedDigit())
                     .foregroundStyle(Palette.textPrimary)
+            }
+
+            HStack(spacing: 6) {
+                Image(systemName: "chart.bar.fill")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(Palette.textSecondary)
+                Text("tools.stats.todayData", bundle: .module)
+                    .font(TypeToken.caption.font)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Text(verbatim: stats.todayDataTotalText)
+                    .font(TypeToken.caption.font.monospacedDigit())
+                    .foregroundStyle(Palette.textPrimary)
+            }
+
+            if let wifi = stats.wifiSummaryText {
+                HStack(spacing: 6) {
+                    Image(systemName: "wifi")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(Palette.signalGreen)
+                    Text("tools.stats.wifi", bundle: .module)
+                        .font(TypeToken.caption.font)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text(verbatim: wifi)
+                        .font(TypeToken.caption.font.monospacedDigit())
+                        .foregroundStyle(Palette.textPrimary)
+                        .lineLimit(1)
+                }
+            }
+
+            if let pct = stats.batteryHealthPercent, let cycles = stats.batteryCycleCount {
+                HStack(spacing: 6) {
+                    Image(systemName: "battery.100percent.bolt")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(pct >= 85 ? Palette.signalGreen : Palette.amberGold)
+                    Text("tools.stats.batteryHealth", bundle: .module)
+                        .font(TypeToken.caption.font)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text("tools.stats.batteryHealthValue \(pct) \(cycles)", bundle: .module)
+                        .font(TypeToken.caption.font.monospacedDigit())
+                        .foregroundStyle(Palette.textPrimary)
+                }
+            }
+
+            let clocks = quickTools.worldClocks()
+            if !clocks.isEmpty {
+                Divider()
+                HStack {
+                    Text("tools.worldClock.title", bundle: .module)
+                        .font(TypeToken.caption.font)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Menu {
+                        ForEach(quickTools.worldClockPresets()) { city in
+                            let pinned = clocks.contains(where: { $0.city.timeZoneID == city.timeZoneID })
+                            Button {
+                                quickTools.toggleWorldClock(city)
+                            } label: {
+                                Label(city.name, systemImage: pinned ? "checkmark" : "plus")
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "globe")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                    }
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+                }
+                ForEach(clocks) { clock in
+                    HStack(spacing: 6) {
+                        Image(systemName: clock.isDaytime ? "sun.max.fill" : "moon.stars.fill")
+                            .font(.system(size: 10))
+                            .foregroundStyle(clock.isDaytime ? Palette.amberGold : Palette.textSecondary)
+                        Text(clock.city.name)
+                            .font(TypeToken.caption.font)
+                            .lineLimit(1)
+                        Spacer()
+                        Text(verbatim: "\(clock.timeText) · \(clock.offsetText)")
+                            .font(TypeToken.caption.font.monospacedDigit())
+                            .foregroundStyle(Palette.textPrimary)
+                    }
+                }
             }
 
             if stats.diskTotalGB > 0 {

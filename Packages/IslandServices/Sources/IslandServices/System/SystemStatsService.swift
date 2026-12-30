@@ -1,9 +1,42 @@
+import CoreWLAN
 import Darwin
 import Foundation
 import IOKit
 import IOKit.ps
 import IslandCore
 import Observation
+
+public struct BatteryHealthSnapshot: Equatable, Sendable {
+    public var cycleCount: Int
+    public var maxCapacityPercent: Int
+    public var isCharging: Bool
+
+    public init(cycleCount: Int, maxCapacityPercent: Int, isCharging: Bool) {
+        self.cycleCount = max(0, cycleCount)
+        self.maxCapacityPercent = min(max(maxCapacityPercent, 0), 100)
+        self.isCharging = isCharging
+    }
+}
+
+public struct WiFiSignalSnapshot: Equatable, Sendable {
+    public var rssiDBm: Int
+    public var transmitRateMbps: Double
+    public var bandLabel: String
+
+    public init(rssiDBm: Int, transmitRateMbps: Double, bandLabel: String) {
+        self.rssiDBm = rssiDBm
+        self.transmitRateMbps = max(0, transmitRateMbps)
+        self.bandLabel = bandLabel
+    }
+
+    public var summaryText: String {
+        let rate = Int(transmitRateMbps.rounded())
+        if rate > 0 {
+            return "\(rssiDBm) dBm · \(bandLabel) · \(rate) Mbps"
+        }
+        return "\(rssiDBm) dBm · \(bandLabel)"
+    }
+}
 
 public struct WirelessDeviceBattery: Identifiable, Equatable, Sendable {
     public var id: String
@@ -45,6 +78,9 @@ public struct SystemStatsSnapshot: Equatable, Sendable {
     public var diskFreeGB: Double
     public var diskTotalGB: Double
     public var diskUsedPercent: Int
+    public var batteryHealth: BatteryHealthSnapshot?
+    public var wifiSignal: WiFiSignalSnapshot?
+    public var todayDataTotalText: String
 
     public init(
         cpuPercent: Int, memoryPercent: Int, memoryUsedGB: Double, memoryTotalGB: Double,
@@ -53,7 +89,10 @@ public struct SystemStatsSnapshot: Equatable, Sendable {
         uploadBytesPerSec: Double = 0,
         diskFreeGB: Double = 0,
         diskTotalGB: Double = 0,
-        diskUsedPercent: Int = 0
+        diskUsedPercent: Int = 0,
+        batteryHealth: BatteryHealthSnapshot? = nil,
+        wifiSignal: WiFiSignalSnapshot? = nil,
+        todayDataTotalText: String = "0 KB"
     ) {
         self.cpuPercent = cpuPercent
         self.memoryPercent = memoryPercent
@@ -65,6 +104,9 @@ public struct SystemStatsSnapshot: Equatable, Sendable {
         self.diskFreeGB = diskFreeGB
         self.diskTotalGB = diskTotalGB
         self.diskUsedPercent = diskUsedPercent
+        self.batteryHealth = batteryHealth
+        self.wifiSignal = wifiSignal
+        self.todayDataTotalText = todayDataTotalText
     }
 }
 
@@ -72,19 +114,27 @@ public struct SystemStatsSnapshot: Equatable, Sendable {
 @MainActor @Observable public final class SystemStatsService {
     @ObservationIgnored private var previousTicks: (user: UInt64, system: UInt64, idle: UInt64, nice: UInt64)?
     @ObservationIgnored private var previousNetSample: (timestamp: TimeInterval, rxBytes: UInt64, txBytes: UInt64)?
+    @ObservationIgnored private let dataUsageStore: DataUsageStore
 
     public private(set) var snapshot = SystemStatsSnapshot(
         cpuPercent: 0, memoryPercent: 0, memoryUsedGB: 0, memoryTotalGB: 0, wirelessBatteries: [])
 
-    public init() {}
+    public init(dataUsageStore: DataUsageStore = DataUsageStore()) {
+        self.dataUsageStore = dataUsageStore
+    }
 
     @discardableResult
     public func refresh() -> SystemStatsSnapshot {
         let cpu = readCPUPercent()
         let mem = Self.readMemory()
         let devices = Self.readWirelessBatteries()
-        let net = readNetworkRates()
+        let counters = Self.readNetworkCounters()
+        let net = readNetworkRates(current: counters)
+        let todayUsage = dataUsageStore.recordSample(
+            rxBytes: counters.rxBytes, txBytes: counters.txBytes, at: Date())
         let disk = Self.readDiskCapacity()
+        let health = Self.readBatteryHealth()
+        let wifi = Self.readWiFiSignal()
         let next = SystemStatsSnapshot(
             cpuPercent: cpu,
             memoryPercent: mem.percent,
@@ -95,7 +145,10 @@ public struct SystemStatsSnapshot: Equatable, Sendable {
             uploadBytesPerSec: net.upload,
             diskFreeGB: disk.freeGB,
             diskTotalGB: disk.totalGB,
-            diskUsedPercent: disk.usedPercent)
+            diskUsedPercent: disk.usedPercent,
+            batteryHealth: health,
+            wifiSignal: wifi,
+            todayDataTotalText: DataUsageStore.formatBytes(todayUsage.totalBytes))
         snapshot = next
         return next
     }
@@ -116,9 +169,8 @@ public struct SystemStatsSnapshot: Equatable, Sendable {
         return (freeGB, totalGB, Int((usedFraction * 100).rounded()))
     }
 
-    private func readNetworkRates() -> (download: Double, upload: Double) {
+    private func readNetworkRates(current: (rxBytes: UInt64, txBytes: UInt64)) -> (download: Double, upload: Double) {
         let now = ProcessInfo.processInfo.systemUptime
-        let current = Self.readNetworkCounters()
         guard let prev = previousNetSample else {
             previousNetSample = (now, current.rxBytes, current.txBytes)
             return (0, 0)
@@ -264,5 +316,46 @@ public struct SystemStatsSnapshot: Equatable, Sendable {
             }
         }
         return found
+    }
+
+    /// Reads read-only MacBook battery cycle count and health percentage via public IOKit (`AppleSmartBattery`).
+    /// Returns `nil` on desktop Macs without an internal battery.
+    nonisolated public static func readBatteryHealth() -> BatteryHealthSnapshot? {
+        let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
+        guard service != 0 else { return nil }
+        defer { IOObjectRelease(service) }
+        let cycles =
+            IORegistryEntryCreateCFProperty(service, "CycleCount" as CFString, kCFAllocatorDefault, 0)?
+            .takeRetainedValue() as? Int
+        let design =
+            IORegistryEntryCreateCFProperty(service, "DesignCapacity" as CFString, kCFAllocatorDefault, 0)?
+            .takeRetainedValue() as? Int
+        let rawMax =
+            (IORegistryEntryCreateCFProperty(service, "AppleRawMaxCapacity" as CFString, kCFAllocatorDefault, 0)?
+                .takeRetainedValue() as? Int)
+            ?? (IORegistryEntryCreateCFProperty(service, "MaxCapacity" as CFString, kCFAllocatorDefault, 0)?
+                .takeRetainedValue() as? Int)
+        let isCharging =
+            (IORegistryEntryCreateCFProperty(service, "IsCharging" as CFString, kCFAllocatorDefault, 0)?
+                .takeRetainedValue() as? Bool) ?? false
+        guard let cycles, let design, design > 0, let rawMax, rawMax > 0 else { return nil }
+        let pct = min(max(Int((Double(rawMax) / Double(design) * 100.0).rounded()), 1), 100)
+        return BatteryHealthSnapshot(cycleCount: cycles, maxCapacityPercent: pct, isCharging: isCharging)
+    }
+
+    /// Reads on-demand Wi-Fi RSSI, channel band, and link rate via public `CoreWLAN` (zero background polling).
+    nonisolated public static func readWiFiSignal() -> WiFiSignalSnapshot? {
+        guard let iface = CWWiFiClient.shared().interface(), iface.powerOn() else { return nil }
+        let rssi = iface.rssiValue()
+        guard rssi != 0 else { return nil }
+        let rate = iface.transmitRate()
+        let bandLabel: String =
+            switch iface.wlanChannel()?.channelBand {
+            case .band2GHz: "2.4 GHz"
+            case .band5GHz: "5 GHz"
+            case .band6GHz: "6 GHz"
+            default: "Wi-Fi"
+            }
+        return WiFiSignalSnapshot(rssiDBm: rssi, transmitRateMbps: rate, bandLabel: bandLabel)
     }
 }

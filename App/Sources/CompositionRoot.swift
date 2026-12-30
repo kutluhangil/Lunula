@@ -62,7 +62,11 @@ final class CompositionRoot {
         store: clipboardStore,
         excludedBundleIDsProvider: { [unowned self] in
             Set(settings.settings.excludedClipboardBundleIDs)
+        },
+        autoCleanTrackingLinksProvider: { [unowned self] in
+            settings.settings.autoCleanTrackingLinks
         })
+    lazy var worldClock = WorldClockStore(defaults: .standard)
     lazy var teleprompter = TeleprompterStore(defaults: .standard)
     lazy var appLauncher = AppLauncherStore(defaults: .standard)
     lazy var remindersStore = QuickRemindersStore(defaults: .standard, time: time)

@@ -149,6 +149,10 @@ public struct IslandSettings: Codable, Equatable, Sendable {
     public var agentSoundCuesEnabled = true
     /// Shows a quick Teleprompter nudge banner when the camera activates for a video call.
     public var meetingTeleprompterNudgeEnabled = false
+    /// Automatically strips `utm_*`, `fbclid`, `gclid`, and `si` tracking parameters when recording copied URLs.
+    public var autoCleanTrackingLinks = false
+    /// Switches Now Playing skip buttons between next/prev track and ±15s podcast/audiobook seek.
+    public var podcastSkipMode = false
 
     /// Enabled quick tools ordered according to `quickToolOrder`.
     public var orderedEnabledQuickTools: [String] {
@@ -184,7 +188,8 @@ public struct IslandSettings: Codable, Equatable, Sendable {
             floatingBasketTrigger, hoverDwellMs, exitGraceMs, compactIconTabs,
             horizontalTrackSwipeEnabled, hideNowPlayingWhenAppFrontmost, agentPrivacyMode,
             agentAnimationStyle, agentCompactMetric, aiCurrency, aiExchangeRates, aiPlanPreset,
-            agentSoundCuesEnabled, meetingTeleprompterNudgeEnabled
+            agentSoundCuesEnabled, meetingTeleprompterNudgeEnabled,
+            autoCleanTrackingLinks, podcastSkipMode
     }
 
     /// Missing, unknown or malformed keys fall back to the default per key, so old or future data never breaks.
@@ -263,6 +268,8 @@ public struct IslandSettings: Codable, Equatable, Sendable {
         aiPlanPreset = value(.aiPlanPreset, d.aiPlanPreset)
         agentSoundCuesEnabled = value(.agentSoundCuesEnabled, d.agentSoundCuesEnabled)
         meetingTeleprompterNudgeEnabled = value(.meetingTeleprompterNudgeEnabled, d.meetingTeleprompterNudgeEnabled)
+        autoCleanTrackingLinks = value(.autoCleanTrackingLinks, d.autoCleanTrackingLinks)
+        podcastSkipMode = value(.podcastSkipMode, d.podcastSkipMode)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -325,5 +332,7 @@ public struct IslandSettings: Codable, Equatable, Sendable {
         try c.encode(aiPlanPreset, forKey: .aiPlanPreset)
         try c.encode(agentSoundCuesEnabled, forKey: .agentSoundCuesEnabled)
         try c.encode(meetingTeleprompterNudgeEnabled, forKey: .meetingTeleprompterNudgeEnabled)
+        try c.encode(autoCleanTrackingLinks, forKey: .autoCleanTrackingLinks)
+        try c.encode(podcastSkipMode, forKey: .podcastSkipMode)
     }
 }

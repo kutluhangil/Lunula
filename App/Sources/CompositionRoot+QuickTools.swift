@@ -85,7 +85,11 @@ extension CompositionRoot {
                     uploadRateText: SystemStatsService.formatRate(s.uploadBytesPerSec),
                     diskFreeGB: s.diskFreeGB,
                     diskTotalGB: s.diskTotalGB,
-                    diskUsedPercent: s.diskUsedPercent)
+                    diskUsedPercent: s.diskUsedPercent,
+                    batteryCycleCount: s.batteryHealth?.cycleCount,
+                    batteryHealthPercent: s.batteryHealth?.maxCapacityPercent,
+                    wifiSummaryText: s.wifiSignal?.summaryText,
+                    todayDataTotalText: s.todayDataTotalText)
             },
             ejectDrive: { [unowned self] url in
                 externalDrives.eject(url, safeDisconnectMessage: String(localized: "alert.safeToDisconnect"))
@@ -352,6 +356,44 @@ extension CompositionRoot {
             },
             meetingTeleprompterNudgeEnabled: { [unowned self] in
                 settings.settings.meetingTeleprompterNudgeEnabled
+            },
+            scanQRClipboardImage: { [unowned self] fileName in
+                do {
+                    guard let payload = try await pasteboardMonitor.scanQRCodeFromImage(fileName: fileName) else {
+                        return nil
+                    }
+                    pasteboardMonitor.copyPlainText(payload)
+                    feedback.play(.alignment)
+                    return payload
+                } catch {
+                    return nil
+                }
+            },
+            copyPlainText: { [unowned self] text in
+                pasteboardMonitor.copyPlainText(text)
+                feedback.play(.alignment)
+            },
+            autoCleanTrackingLinks: { [unowned self] in
+                settings.settings.autoCleanTrackingLinks
+            },
+            setAutoCleanTrackingLinks: { [unowned self] enabled in
+                settings.update { $0.autoCleanTrackingLinks = enabled }
+                feedback.play(.alignment)
+            },
+            podcastSkipMode: { [unowned self] in
+                settings.settings.podcastSkipMode
+            },
+            setPodcastSkipMode: { [unowned self] enabled in
+                settings.update { $0.podcastSkipMode = enabled }
+                feedback.play(.alignment)
+            },
+            worldClocks: { [unowned self] in
+                worldClock.readings(at: time.now)
+            },
+            worldClockPresets: { WorldClockCity.presets },
+            toggleWorldClock: { [unowned self] city in
+                worldClock.toggle(city)
+                feedback.play(.alignment)
             })
     }
 

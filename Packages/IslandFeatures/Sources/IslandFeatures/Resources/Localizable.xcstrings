@@ -1021,6 +1021,23 @@
         }
       }
     },
+    "nowPlaying.podcastMode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podcast ±15s Skip"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podcast ±15 sn Atla"
+          }
+        }
+      }
+    },
     "nowPlaying.position": {
       "extractionState": "manual",
       "localizations": {
@@ -2500,6 +2517,40 @@
         }
       }
     },
+    "tools.clipboard.aiHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proofread & improve with on-device Mini AI"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cihaz içi Mini AI ile düzelt ve iyileştir"
+          }
+        }
+      }
+    },
+    "tools.clipboard.aiSent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent to Mini AI"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mini AI'ye gönderildi"
+          }
+        }
+      }
+    },
     "tools.clipboard.cat.all": {
       "extractionState": "manual",
       "localizations": {
@@ -2598,6 +2649,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Metin"
+          }
+        }
+      }
+    },
+    "tools.clipboard.cleanLinks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clean URLs"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temiz Link"
           }
         }
       }
@@ -2721,6 +2789,23 @@
         }
       }
     },
+    "tools.clipboard.plainHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy as plain text"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Düz metin olarak kopyala"
+          }
+        }
+      }
+    },
     "tools.clipboard.privacyShield": {
       "extractionState": "manual",
       "localizations": {
@@ -2755,6 +2840,23 @@
         }
       }
     },
+    "tools.clipboard.qrEmpty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No QR code found"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR kod bulunamadı"
+          }
+        }
+      }
+    },
     "tools.clipboard.qrHelp": {
       "extractionState": "manual",
       "localizations": {
@@ -2768,6 +2870,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "QR Kodu Göster"
+          }
+        }
+      }
+    },
+    "tools.clipboard.qrScanHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan QR / barcode from image"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görselden QR / barkod tara"
+          }
+        }
+      }
+    },
+    "tools.clipboard.qrScanned": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR code copied"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR kodu kopyalandı"
           }
         }
       }
@@ -3945,6 +4081,40 @@
         }
       }
     },
+    "tools.stats.batteryHealth": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battery Health"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pil Sağlığı"
+          }
+        }
+      }
+    },
+    "tools.stats.batteryHealthValue %lld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%% · %lld cycles"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%%%lld · %lld döngü"
+          }
+        }
+      }
+    },
     "tools.stats.devices": {
       "extractionState": "manual",
       "localizations": {
@@ -4026,6 +4196,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ağ"
+          }
+        }
+      }
+    },
+    "tools.stats.todayData": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today Data"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugünkü Veri"
+          }
+        }
+      }
+    },
+    "tools.stats.wifi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi"
           }
         }
       }
@@ -4519,6 +4723,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Çevrimdışı çeviri için Sistem Ayarları'ndan dil paketini indirin"
+          }
+        }
+      }
+    },
+    "tools.worldClock.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "World Clock"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dünya Saatleri"
           }
         }
       }

@@ -191,6 +191,18 @@ public enum AIPricingCatalog {
         // DeepSeek
         "deepseek-chat": AIModelPrice(input: 0.27, output: 1.1, cacheRead: 0.07, cacheWrite: 0),
         "deepseek-reasoner": AIModelPrice(input: 0.55, output: 2.19, cacheRead: 0.14, cacheWrite: 0),
+
+        // Mistral
+        "mistral-large-3": AIModelPrice(input: 2.0, output: 6.0, cacheRead: 0, cacheWrite: 0),
+        "mistral-medium-3": AIModelPrice(input: 0.4, output: 2.0, cacheRead: 0, cacheWrite: 0),
+        "codestral-2501": AIModelPrice(input: 0.3, output: 0.9, cacheRead: 0, cacheWrite: 0),
+        "devstral-small": AIModelPrice(input: 0.1, output: 0.3, cacheRead: 0, cacheWrite: 0),
+
+        // xAI Grok
+        "grok-4": AIModelPrice(input: 3.0, output: 15.0, cacheRead: 0.75, cacheWrite: 0),
+        "grok-3": AIModelPrice(input: 3.0, output: 15.0, cacheRead: 0.75, cacheWrite: 0),
+        "grok-3-mini": AIModelPrice(input: 0.3, output: 0.5, cacheRead: 0.075, cacheWrite: 0),
+        "grok-code-fast-1": AIModelPrice(input: 0.2, output: 1.5, cacheRead: 0.02, cacheWrite: 0),
     ]
 
     public static func normalizeModelID(_ raw: String) -> String {
@@ -270,6 +282,16 @@ public enum AIPricingCatalog {
         }
         if normalized.contains("gemini") && normalized.contains("pro") {
             return exactPrices["gemini-3.1-pro"]
+        }
+        if normalized.contains("deepseek") {
+            return exactPrices[
+                normalized.contains("reasoner") || normalized.contains("r1") ? "deepseek-reasoner" : "deepseek-chat"]
+        }
+        if normalized.contains("mistral") || normalized.contains("codestral") || normalized.contains("devstral") {
+            return exactPrices[normalized.contains("codestral") ? "codestral-2501" : "mistral-large-3"]
+        }
+        if normalized.contains("grok") {
+            return exactPrices[normalized.contains("mini") ? "grok-3-mini" : "grok-4"]
         }
         return nil
     }

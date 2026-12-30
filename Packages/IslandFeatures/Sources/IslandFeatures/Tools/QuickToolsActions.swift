@@ -72,12 +72,18 @@ public struct SystemStatsItem: Equatable, Sendable {
     public var diskFreeGB: Double
     public var diskTotalGB: Double
     public var diskUsedPercent: Int
+    public var batteryCycleCount: Int?
+    public var batteryHealthPercent: Int?
+    public var wifiSummaryText: String?
+    public var todayDataTotalText: String
 
     public init(
         cpuPercent: Int = 0, memoryPercent: Int = 0, memoryUsedGB: Double = 0, memoryTotalGB: Double = 0,
         wirelessBatteries: [WirelessBatteryItem] = [], mountedDrives: [MountedDriveItem] = [],
         downloadRateText: String = "0 KB/s", uploadRateText: String = "0 KB/s",
-        diskFreeGB: Double = 0, diskTotalGB: Double = 0, diskUsedPercent: Int = 0
+        diskFreeGB: Double = 0, diskTotalGB: Double = 0, diskUsedPercent: Int = 0,
+        batteryCycleCount: Int? = nil, batteryHealthPercent: Int? = nil,
+        wifiSummaryText: String? = nil, todayDataTotalText: String = "0 KB"
     ) {
         self.cpuPercent = cpuPercent
         self.memoryPercent = memoryPercent
@@ -90,6 +96,10 @@ public struct SystemStatsItem: Equatable, Sendable {
         self.diskFreeGB = diskFreeGB
         self.diskTotalGB = diskTotalGB
         self.diskUsedPercent = diskUsedPercent
+        self.batteryCycleCount = batteryCycleCount
+        self.batteryHealthPercent = batteryHealthPercent
+        self.wifiSummaryText = wifiSummaryText
+        self.todayDataTotalText = todayDataTotalText
     }
 }
 
@@ -241,6 +251,15 @@ public struct QuickToolsActions {
     public var scanAgentLogsNow: @MainActor () -> Void = {}
     public var connectedAgentLogCount: @MainActor () -> Int = { 0 }
     public var meetingTeleprompterNudgeEnabled: @MainActor () -> Bool = { false }
+    public var scanQRClipboardImage: @MainActor (String) async -> String? = { _ in nil }
+    public var copyPlainText: @MainActor (String) -> Void = { _ in }
+    public var autoCleanTrackingLinks: @MainActor () -> Bool = { false }
+    public var setAutoCleanTrackingLinks: @MainActor (Bool) -> Void = { _ in }
+    public var podcastSkipMode: @MainActor () -> Bool = { false }
+    public var setPodcastSkipMode: @MainActor (Bool) -> Void = { _ in }
+    public var worldClocks: @MainActor () -> [WorldClockReading] = { [] }
+    public var worldClockPresets: @MainActor () -> [WorldClockCity] = { WorldClockCity.presets }
+    public var toggleWorldClock: @MainActor (WorldClockCity) -> Void = { _ in }
 
     public init(
         isKeepAwakeActive: @escaping @MainActor () -> Bool = { false },
@@ -388,7 +407,16 @@ public struct QuickToolsActions {
         activateSourceApp: @escaping @MainActor (String?) -> Void = { _ in },
         scanAgentLogsNow: @escaping @MainActor () -> Void = {},
         connectedAgentLogCount: @escaping @MainActor () -> Int = { 0 },
-        meetingTeleprompterNudgeEnabled: @escaping @MainActor () -> Bool = { false }
+        meetingTeleprompterNudgeEnabled: @escaping @MainActor () -> Bool = { false },
+        scanQRClipboardImage: @escaping @MainActor (String) async -> String? = { _ in nil },
+        copyPlainText: @escaping @MainActor (String) -> Void = { _ in },
+        autoCleanTrackingLinks: @escaping @MainActor () -> Bool = { false },
+        setAutoCleanTrackingLinks: @escaping @MainActor (Bool) -> Void = { _ in },
+        podcastSkipMode: @escaping @MainActor () -> Bool = { false },
+        setPodcastSkipMode: @escaping @MainActor (Bool) -> Void = { _ in },
+        worldClocks: @escaping @MainActor () -> [WorldClockReading] = { [] },
+        worldClockPresets: @escaping @MainActor () -> [WorldClockCity] = { WorldClockCity.presets },
+        toggleWorldClock: @escaping @MainActor (WorldClockCity) -> Void = { _ in }
     ) {
         self.isKeepAwakeActive = isKeepAwakeActive
         self.toggleKeepAwake = toggleKeepAwake
@@ -531,6 +559,15 @@ public struct QuickToolsActions {
         self.scanAgentLogsNow = scanAgentLogsNow
         self.connectedAgentLogCount = connectedAgentLogCount
         self.meetingTeleprompterNudgeEnabled = meetingTeleprompterNudgeEnabled
+        self.scanQRClipboardImage = scanQRClipboardImage
+        self.copyPlainText = copyPlainText
+        self.autoCleanTrackingLinks = autoCleanTrackingLinks
+        self.setAutoCleanTrackingLinks = setAutoCleanTrackingLinks
+        self.podcastSkipMode = podcastSkipMode
+        self.setPodcastSkipMode = setPodcastSkipMode
+        self.worldClocks = worldClocks
+        self.worldClockPresets = worldClockPresets
+        self.toggleWorldClock = toggleWorldClock
     }
 }
 

@@ -12,6 +12,7 @@ import UniformTypeIdentifiers
     @ObservationIgnored private let store: ClipboardHistoryStore
     @ObservationIgnored public let imageStorageDirectory: URL
     @ObservationIgnored public var excludedBundleIDsProvider: @MainActor () -> Set<String>
+    @ObservationIgnored public var autoCleanTrackingLinksProvider: @MainActor () -> Bool
     @ObservationIgnored public var onOTPDetected: (@MainActor (String) -> Void)?
     @ObservationIgnored private var lastChangeCount: Int
     @ObservationIgnored private var workspaceObserver: NSObjectProtocol?
@@ -22,7 +23,8 @@ import UniformTypeIdentifiers
         imageStorageDirectory: URL? = nil,
         excludedBundleIDsProvider: @escaping @MainActor () -> Set<String> = {
             ClipboardPrivacyFilter.defaultExcludedBundleIDs
-        }
+        },
+        autoCleanTrackingLinksProvider: @escaping @MainActor () -> Bool = { false }
     ) {
         self.store = store
         self.imageStorageDirectory =
@@ -30,6 +32,7 @@ import UniformTypeIdentifiers
             ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Lunula/ClipboardImages", isDirectory: true)
         self.excludedBundleIDsProvider = excludedBundleIDsProvider
+        self.autoCleanTrackingLinksProvider = autoCleanTrackingLinksProvider
         self.lastChangeCount = NSPasteboard.general.changeCount
         store.onImageRemoved = { [weak self] fileName in
             self?.deleteImageFile(fileName)
@@ -84,8 +87,21 @@ import UniformTypeIdentifiers
         if let copied = pb.string(forType: .string),
             !copied.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         {
-            store.record(copied)
-            if let otp = ClipboardOTPDetector.extractCode(from: copied) {
+            let recorded: String
+            if autoCleanTrackingLinksProvider(),
+                let cleaned = ClipboardSmartTransform.cleanTrackingURL(copied)
+            {
+                recorded = cleaned
+                if pb === NSPasteboard.general {
+                    pb.clearContents()
+                    pb.setString(cleaned, forType: .string)
+                    lastChangeCount = pb.changeCount
+                }
+            } else {
+                recorded = copied
+            }
+            store.record(recorded)
+            if let otp = ClipboardOTPDetector.extractCode(from: recorded) {
                 onOTPDetected?(otp)
             }
             return
@@ -138,6 +154,21 @@ import UniformTypeIdentifiers
         return try await Task.detached(priority: .userInitiated) {
             try ShelfConverter.extractText(from: url)
         }.value
+    }
+
+    public func scanQRCodeFromImage(fileName: String) async throws -> String? {
+        let url = imageURL(forFileName: fileName)
+        return try await Task.detached(priority: .userInitiated) {
+            try ShelfConverter.detectBarcodes(in: url).first
+        }.value
+    }
+
+    public func copyPlainText(_ text: String, pasteboard pb: NSPasteboard = .general) {
+        pb.clearContents()
+        pb.setString(text, forType: .string)
+        if pb === NSPasteboard.general {
+            lastChangeCount = pb.changeCount
+        }
     }
 
     private nonisolated static func saveImageSnapshot(

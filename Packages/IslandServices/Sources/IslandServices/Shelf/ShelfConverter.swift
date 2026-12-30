@@ -158,6 +158,21 @@ public enum ShelfConverter {
         return outputURL
     }
 
+    /// Scans QR codes and barcodes from an image file using on-device Vision (`VNDetectBarcodesRequest`).
+    public static func detectBarcodes(in url: URL) throws -> [String] {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+            let cgImage = CGImageSourceCreateImageAtIndex(source, 0, nil)
+        else { throw ShelfConverterError.unreadableSource }
+        let request = VNDetectBarcodesRequest()
+        let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+        try handler.perform([request])
+        let payloads = (request.results ?? []).compactMap { obs -> String? in
+            let text = obs.payloadStringValue?.trimmingCharacters(in: .whitespacesAndNewlines)
+            return (text?.isEmpty == false) ? text : nil
+        }
+        return payloads
+    }
+
     /// Merges multiple PDF documents and/or image files into a single multi-page PDF document.
     public static func mergePDFs(urls: [URL], in directory: URL) throws -> URL {
         guard !urls.isEmpty else { throw ShelfConverterError.unreadableSource }

@@ -118,6 +118,11 @@ struct NowPlayingExpandedCard: View {
                     Text("nowPlaying.favorite", bundle: .module)
                 }
             }
+            Button {
+                quickTools.setPodcastSkipMode(!quickTools.podcastSkipMode())
+            } label: {
+                Text("nowPlaying.podcastMode", bundle: .module)
+            }
             Button(action: actions.toggleShuffle) {
                 Text("nowPlaying.shuffle", bundle: .module)
             }
@@ -137,16 +142,25 @@ struct NowPlayingExpandedCard: View {
     }
 
     private var boringInlineTransportRow: some View {
-        HStack(spacing: 4) {
+        let podcast = quickTools.podcastSkipMode()
+        return HStack(spacing: 4) {
             HStack(spacing: 2) {
                 if snapshot.source == .music {
                     favoriteButton(side: 24)
                     upNextButton(side: 24)
                 }
-                secondaryControl("shuffle", "nowPlaying.shuffle", side: 24, actions.toggleShuffle)
-                control("backward.fill", AccessibilityLabels.previous, side: 28, actions.previous)
+                podcastToggleButton(side: 24, active: podcast)
+                control(
+                    podcast ? "gobackward.15" : "backward.fill",
+                    AccessibilityLabels.previous,
+                    side: 28,
+                    podcast ? { @MainActor in seekRelative(-15) } : actions.previous)
                 playPauseFilledButton(side: 30)
-                control("forward.fill", AccessibilityLabels.next, side: 28, actions.next)
+                control(
+                    podcast ? "goforward.15" : "forward.fill",
+                    AccessibilityLabels.next,
+                    side: 28,
+                    podcast ? { @MainActor in seekRelative(15) } : actions.next)
                 secondaryControl("repeat", "nowPlaying.repeat", side: 24, actions.cycleRepeat)
             }
             if let volume = snapshot.soundVolume {
@@ -157,13 +171,18 @@ struct NowPlayingExpandedCard: View {
     }
 
     private func trailingTransportColumn(style: IslandVisualStyle) -> some View {
-        VStack(alignment: .trailing, spacing: 6) {
+        let podcast = quickTools.podcastSkipMode()
+        return VStack(alignment: .trailing, spacing: 6) {
             HStack(spacing: 4) {
                 if snapshot.source == .music {
                     favoriteButton(side: 26)
                     upNextButton(side: 26)
                 }
-                control("backward.fill", AccessibilityLabels.previous, actions.previous)
+                podcastToggleButton(side: 24, active: podcast)
+                control(
+                    podcast ? "gobackward.15" : "backward.fill",
+                    AccessibilityLabels.previous,
+                    podcast ? { @MainActor in seekRelative(-15) } : actions.previous)
                 if style == .lunula {
                     playPauseFilledButton(side: 32)
                 } else {
@@ -171,12 +190,43 @@ struct NowPlayingExpandedCard: View {
                         snapshot.isPlaying ? "pause.fill" : "play.fill",
                         AccessibilityLabels.playPause(isPlaying: snapshot.isPlaying), actions.playPause)
                 }
-                control("forward.fill", AccessibilityLabels.next, actions.next)
+                control(
+                    podcast ? "goforward.15" : "forward.fill",
+                    AccessibilityLabels.next,
+                    podcast ? { @MainActor in seekRelative(15) } : actions.next)
             }
             if let volume = snapshot.soundVolume {
                 NowPlayingVolumeSlider(volume: volume, accent: accent)
             }
         }
+    }
+
+    private func seekRelative(_ delta: TimeInterval) {
+        let current = snapshot.position(at: Date())
+        let target = max(0, current + delta)
+        let clamped: TimeInterval
+        if let dur = snapshot.duration, dur > 0 {
+            clamped = min(dur, target)
+        } else {
+            clamped = target
+        }
+        actions.seek(clamped)
+    }
+
+    private func podcastToggleButton(side: CGFloat, active: Bool) -> some View {
+        Button {
+            quickTools.setPodcastSkipMode(!active)
+        } label: {
+            Text("15s")
+                .font(.system(size: 10, weight: active ? .bold : .medium, design: .monospaced))
+                .frame(width: side, height: side)
+                .background(
+                    active ? Palette.amberGold.opacity(0.22) : Color.clear,
+                    in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(active ? Palette.amberGold : Palette.textSecondary)
+        .accessibilityLabel(Text("nowPlaying.podcastMode", bundle: .module))
     }
 
     private func favoriteButton(side: CGFloat) -> some View {
