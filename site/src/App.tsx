@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  CloudRain,
   Cpu,
   Eye,
   Github,
@@ -15,6 +16,7 @@ import {
   Moon,
   PenTool,
   Play,
+  Snowflake,
   Sparkles,
   Sun,
 } from "lucide-react"
@@ -23,6 +25,8 @@ import { LunulaCardArt, type ArtCardId } from "@/components/artwork/LunulaCardAr
 import { DOODLE_PATHS, LunulaCrescent, PathIcon } from "@/components/Icons"
 import { WordReveal } from "@/components/WordReveal"
 import { LiveNotchTour } from "@/components/live-tour/LiveNotchTour"
+import { SeasonalAtmosphere, type AtmosphereMode } from "@/components/SeasonalAtmosphere"
+import { DynamicMiniNotch } from "@/components/DynamicMiniNotch"
 import {
   ballsAtRest,
   clamp,
@@ -52,23 +56,23 @@ import {
 
 const HERO_CARDS: ArtCardId[] = [
   "claude-burn",
+  "antigravity",
+  "mcp",
   "glass",
-  "pocket",
-  "teleprompter",
   "codex",
   "music",
+  "pocket",
   "totp",
-  "antigravity",
 ]
 
 const VISION_CARDS: (ArtCardId | null)[] = [
-  "glass",
-  null,
   "claude-burn",
+  null,
+  "mcp",
   "antigravity",
+  "glass",
   "codex",
-  "pocket",
-  "timer",
+  "music",
 ]
 
 const BAND_A: ArtCardId[] = [
@@ -141,10 +145,24 @@ const ARCHIVE_CARDS: { art: ArtCardId; chapter: TourChapter["id"] }[] = [
 export function App({ initialLang }: { initialLang: Lang }) {
   const [lang, setLang] = useState<Lang>(initialLang)
   const [dark, setDark] = useState(false)
+  const [atmosphere, setAtmosphere] = useState<AtmosphereMode>("snow")
   const [archiveIdx, setArchiveIdx] = useState(0)
   const [liked, setLiked] = useState(false)
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null)
   const [tourJump, setTourJump] = useState<TourChapter["id"] | null>(null)
+
+  const cycleAtmosphere = () => {
+    const order: AtmosphereMode[] = ["snow", "rain", "stardust", "off"]
+    setAtmosphere((prev) => order[(order.indexOf(prev) + 1) % order.length])
+  }
+
+  const handleMagneticMove = (e: React.PointerEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    const x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 100
+    const y = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 100
+    e.currentTarget.style.setProperty("--mx", `${x.toFixed(1)}%`)
+    e.currentTarget.style.setProperty("--my", `${y.toFixed(1)}%`)
+  }
 
   const rootRef = useRef<HTMLDivElement | null>(null)
   const navRef = useRef<HTMLElement | null>(null)
@@ -294,7 +312,7 @@ export function App({ initialLang }: { initialLang: Lang }) {
           } else if (i < HERO_DECK_COUNT - 1) {
             cardT.o = invLerp(elapsed, 0.85, 1.05)
           }
-          applyCard(heroCardRefs.current[i], cardT, 260, 282)
+          applyCard(heroCardRefs.current[i], cardT, 310, 140)
         }
 
         const heroEl = heroRef.current
@@ -302,7 +320,11 @@ export function App({ initialLang }: { initialLang: Lang }) {
           const foot = heroEl.querySelector<HTMLElement>(".ea-hero-foot")
           if (foot) {
             const c0 = heroFanLayout(0, HERO_DECK_COUNT, vw, ph)
-            foot.style.top = `${(heroFanLayout(3, HERO_DECK_COUNT, vw, ph).y + 141 * c0.s + 26 - heroEl.offsetTop).toFixed(1)}px`
+            const bottomY = Math.max(
+              heroFanLayout(5, HERO_DECK_COUNT, vw, ph).y,
+              heroFanLayout(7, HERO_DECK_COUNT, vw, ph).y,
+            )
+            foot.style.top = `${(bottomY + 62 * c0.s + 26 - heroEl.offsetTop).toFixed(1)}px`
             foot.style.opacity = (1 - invLerp(p, 0.03, 0.12)).toFixed(3)
           }
           const lift = easeInOutCubic(invLerp(p, 0.04, 0.3))
@@ -325,18 +347,22 @@ export function App({ initialLang }: { initialLang: Lang }) {
         const p = stageProgress(s2.getBoundingClientRect().top, s2.offsetHeight, ph)
         const readP = invLerp(p, 0, 0.32)
         const sc = stageScale(vw, ph)
-        const ox = vw < 768 ? vw * 0.5 : vw * 0.52
-        const oy = vw < 768 ? ph * 0.3 : ph * 0.33
+        const ox = vw * 0.5
+        const oy = vw < 768 ? ph * 0.19 : ph * 0.21
 
         for (let i = 0; i < VISION_DECK_COUNT; i++) {
-          const d = i - (VISION_DECK_COUNT - 1) / 2
           const hop = Math.max(0, Math.sin(clamp(readP * 6 - (VISION_DECK_COUNT - 1 - i) * 0.7, 0, 1) * Math.PI))
+          const visIdx = i > 1 ? i - 1 : i
+          const col = visIdx % 3
+          const row = Math.floor(visIdx / 3)
+          const spreadX = vw < 768 ? (col - 1) * 112 * sc : (col - 1) * 265 * sc
+          const spreadY = vw < 768 ? (row - 0.5) * 52 * sc : (row - 0.5) * 76 * sc
           let cardT = {
-            x: ox + d * 7 * sc + hop * 40 * sc * (i % 2 ? 1 : -1),
-            y: oy - d * 3 * sc - hop * 70 * sc,
-            s: (vw < 768 ? 0.62 : 1.05) * sc,
-            r: d * 5 + Math.sin(readP * 7 + i) * 5 + hop * 12,
-            ry: -6,
+            x: ox + spreadX + hop * 16 * sc * (i % 2 ? 1 : -1),
+            y: oy + spreadY - hop * 18 * sc,
+            s: (vw < 768 ? 0.48 : 0.76) * sc,
+            r: (col - 1) * 2 + (row === 0 ? -1 : 1) + Math.sin(readP * 6 + i) * 1.6,
+            ry: -3,
             o: i === 1 ? 0 : 1,
           }
           const lineT = easeInOutCubic(invLerp(p, 0.34 + i * 0.015, 0.52 + i * 0.015))
@@ -345,7 +371,7 @@ export function App({ initialLang }: { initialLang: Lang }) {
           const slot = Math.max(0, FOLDER_SLOTS[i])
           const folderT = easeInOutCubic(invLerp(p, 0.6 + slot * 0.015, 0.78 + slot * 0.015))
           if (folderT > 0 && i !== 1) cardT = mixCard(cardT, visionFolderCardLayout(i, vw, ph), folderT)
-          applyCard(visionCardRefs.current[i], cardT, 230, i === 1 ? 280 : 230)
+          applyCard(visionCardRefs.current[i], cardT, i === 1 ? 260 : 280, i === 1 ? 186 : 120)
         }
 
         const sw = s2Pin.querySelectorAll<HTMLElement>(".ea-sw")
@@ -368,7 +394,7 @@ export function App({ initialLang }: { initialLang: Lang }) {
           fl.style.left = `${box.x.toFixed(1)}px`
           fl.style.top = `${box.y.toFixed(1)}px`
           fl.style.width = `${box.w.toFixed(1)}px`
-          fl.style.height = `${(box.head + 2 * box.cell + box.gap + (vw < 768 ? 10 : 28 * sc)).toFixed(1)}px`
+          fl.style.height = `${(box.head + 3 * box.cellH + 2 * box.gap + (vw < 768 ? 16 : 24 * sc)).toFixed(1)}px`
           fl.style.opacity = show.toFixed(3)
           fl.style.transform = `translate3d(0,${((1 - show) * 40).toFixed(1)}px,0)`
         }
@@ -401,8 +427,8 @@ export function App({ initialLang }: { initialLang: Lang }) {
         }
 
         const sc = stageScale(vw, ph)
-        const tw = vw < 768 ? vw * 0.27 : 195 * sc
-        const th = tw * (210 / 195)
+        const tw = vw < 768 ? vw * 0.44 : 256 * sc
+        const th = vw < 768 ? 72 : 108 * sc
         wallRefs.current.forEach((tile, idx) => {
           if (!tile) return
           const pos = mosaicTilePos(idx, vw, ph)
@@ -543,8 +569,27 @@ export function App({ initialLang }: { initialLang: Lang }) {
 
   const trustIcons = [Cpu, Sparkles, LayoutGrid, Eye, Heart, PenTool, Globe, Cpu, Sparkles, LayoutGrid, Eye, Globe]
 
+  const atmoTitle =
+    atmosphere === "snow"
+      ? lang === "tr"
+        ? "Atmosfer: Kar"
+        : "Atmosphere: Snow"
+      : atmosphere === "rain"
+        ? lang === "tr"
+          ? "Atmosfer: Yağmur"
+          : "Atmosphere: Rain"
+        : atmosphere === "stardust"
+          ? lang === "tr"
+            ? "Atmosfer: Yıldız Tozu"
+            : "Atmosphere: Stardust"
+          : lang === "tr"
+            ? "Atmosfer: Kapalı"
+            : "Atmosphere: Off"
+
   return (
-    <div ref={rootRef} className={`ea-root${dark ? " ea-dark" : ""}`}>
+    <div ref={rootRef} className={`ea-root${dark ? " ea-dark" : ""}${atmosphere === "snow" ? " ea-snow-on" : ""}`}>
+      <SeasonalAtmosphere mode={atmosphere} dark={dark} />
+      <DynamicMiniNotch lang={lang} snowOn={atmosphere === "snow"} />
       {/* Header (identical Easel layout) */}
       <header ref={navRef} className="ea-nav">
         <a className="ea-brand" href="#top" aria-label="Lunula">
@@ -564,6 +609,23 @@ export function App({ initialLang }: { initialLang: Lang }) {
         </nav>
 
         <div className="ea-tools">
+          <button
+            type="button"
+            className={`ea-round ea-atmo-btn${atmosphere !== "off" ? " is-active" : ""}`}
+            aria-label={atmoTitle}
+            title={atmoTitle}
+            onClick={cycleAtmosphere}
+          >
+            {atmosphere === "snow" ? (
+              <Snowflake size={14} />
+            ) : atmosphere === "rain" ? (
+              <CloudRain size={14} />
+            ) : atmosphere === "stardust" ? (
+              <Sparkles size={14} />
+            ) : (
+              <span className="text-[10px] opacity-50">○</span>
+            )}
+          </button>
           <button
             type="button"
             className="ea-round"
@@ -676,7 +738,7 @@ export function App({ initialLang }: { initialLang: Lang }) {
             <span className="ea-tag ea-ink ea-pop ea-t5">{copy.gate.tag}</span>
           </div>
 
-          <LiveNotchTour copy={copy.gate} lang={lang} externalChapter={tourJump} />
+          <LiveNotchTour copy={copy.gate} lang={lang} externalChapter={tourJump} snowOn={atmosphere === "snow"} />
         </div>
       </section>
 
@@ -724,6 +786,14 @@ export function App({ initialLang }: { initialLang: Lang }) {
                   {w}{" "}
                 </span>
               ))}
+              <span className="ea-chip ea-sw">
+                <LunulaCardArt id="claude-burn" inline />
+              </span>{" "}
+              {copy.vision.whetherBrand.split(" ").map((w, i) => (
+                <span key={`br-${i}`} className="ea-sw">
+                  {w}{" "}
+                </span>
+              ))}
               <br />
               {copy.vision.whetherB.split(" ").map((w, i) => (
                 <span key={`b-${i}`} className="ea-sw">
@@ -731,11 +801,11 @@ export function App({ initialLang }: { initialLang: Lang }) {
                 </span>
               ))}
               <span className="ea-sw ea-mintw">{copy.vision.whetherMint} </span>
-              <span className="ea-sw">{copy.vision.whetherMid} </span>
-              <span className="ea-chip ea-sw">
-                <LunulaCardArt id="claude-burn" compact />
-              </span>{" "}
-              <span className="ea-sw">{copy.vision.whetherBrand} </span>
+              {copy.vision.whetherMid.split(" ").map((w, i) => (
+                <span key={`m-${i}`} className="ea-sw">
+                  {w}{" "}
+                </span>
+              ))}
               <br />
               {copy.vision.whetherC.split(" ").map((w, i) => (
                 <span key={`c-${i}`} className="ea-sw">
@@ -743,7 +813,7 @@ export function App({ initialLang }: { initialLang: Lang }) {
                 </span>
               ))}
               <span className="ea-chip ea-sw">
-                <LunulaCardArt id="antigravity" compact />
+                <LunulaCardArt id="antigravity" inline />
               </span>{" "}
               {copy.vision.whetherEnd.split(" ").map((w, i) => (
                 <span key={`d-${i}`} className="ea-sw">
@@ -891,7 +961,7 @@ export function App({ initialLang }: { initialLang: Lang }) {
                     <LunulaCardArt id="claude-burn" />
                   </div>
                   <div className="ea-pile-item">
-                    <LunulaCardArt id="antigravity" />
+                    <LunulaCardArt id="mcp" />
                   </div>
                   <div className="ea-pile-item">
                     <LunulaCardArt id="codex" />
@@ -906,8 +976,14 @@ export function App({ initialLang }: { initialLang: Lang }) {
               </article>
 
               <article className="ea-bcard ea-img" data-rv>
-                <div className="ea-photo">
-                  <LunulaCardArt id="pocket" />
+                <div className="ea-photo ea-capsule-stage">
+                  <div className="flex flex-col items-center gap-3.5">
+                    <LunulaCardArt id="pocket" />
+                    <div className="flex flex-wrap items-center justify-center gap-3">
+                      <LunulaCardArt id="clipboard" compact />
+                      <LunulaCardArt id="timer" compact />
+                    </div>
+                  </div>
                 </div>
                 <h3 className="ea-h4">{copy.story.cards.c2Title}</h3>
                 <p className="ea-small">{copy.story.cards.c2Body}</p>
@@ -919,8 +995,11 @@ export function App({ initialLang }: { initialLang: Lang }) {
 
             <div className="ea-col ea-col-r">
               <article className="ea-bcard ea-img" data-rv>
-                <div className="ea-photo ea-blueph">
-                  <LunulaCardArt id="glass" />
+                <div className="ea-photo ea-capsule-stage ea-capsule-stage-cool">
+                  <div className="flex flex-col items-center gap-3.5">
+                    <LunulaCardArt id="glass" />
+                    <LunulaCardArt id="music" />
+                  </div>
                 </div>
                 <h3 className="ea-h4">{copy.story.cards.c3Title}</h3>
                 <p className="ea-small">{copy.story.cards.c3Body}</p>
@@ -941,7 +1020,10 @@ export function App({ initialLang }: { initialLang: Lang }) {
                   onKeyDown={(e) => e.key === "Enter" && openTourChapter("teleprompter")}
                 >
                   <small>{copy.story.cards.phoneKicker}</small>
-                  <em>{copy.story.cards.phoneTop}</em>
+                  <div className="my-2 flex flex-col items-center gap-3">
+                    <LunulaCardArt id="teleprompter" compact />
+                    <LunulaCardArt id="totp" compact />
+                  </div>
                   <b>{copy.story.cards.phoneBold}</b>
                   <em>{copy.story.cards.phoneSub}</em>
                   <small>{copy.story.cards.phoneFoot}</small>
@@ -978,8 +1060,8 @@ export function App({ initialLang }: { initialLang: Lang }) {
                 <button
                   type="button"
                   aria-label={copy.archive.next}
-                  onClick={() => setArchiveIdx((i) => Math.min(ARCHIVE_CARDS.length - 4, i + 1))}
-                  disabled={archiveIdx >= ARCHIVE_CARDS.length - 4}
+                  onClick={() => setArchiveIdx((i) => Math.min(ARCHIVE_CARDS.length - 3, i + 1))}
+                  disabled={archiveIdx >= ARCHIVE_CARDS.length - 3}
                 >
                   <ChevronRight size={16} />
                 </button>
@@ -999,7 +1081,7 @@ export function App({ initialLang }: { initialLang: Lang }) {
                       style={{ ["--i" as string]: idx }}
                       onClick={() => openTourChapter(ARCHIVE_CARDS[idx].chapter)}
                     >
-                      <div>
+                      <div className="ea-droplet-glare" onPointerMove={handleMagneticMove}>
                         <LunulaCardArt id={ARCHIVE_CARDS[idx].art} />
                       </div>
                       <figcaption>{item.title}</figcaption>
@@ -1040,27 +1122,19 @@ export function App({ initialLang }: { initialLang: Lang }) {
                 className="ea-wall"
                 aria-hidden="true"
               >
-                <LunulaCardArt id={id} />
+                <LunulaCardArt id={id} compact />
               </div>
             ) : null,
           )}
 
           <div ref={orangeRef} className="ea-orange-card">
             <div
-              className="flex h-full w-full flex-col items-center justify-center gap-4 p-8 text-center text-white"
-              style={{ background: "linear-gradient(155deg,#f26a1b 0%,#c93b14 58%,#141416 145%)" }}
+              className="flex h-full w-full flex-col items-center justify-center gap-3.5 p-6 text-center"
+              style={{ background: "radial-gradient(circle at 25% 18%, #f87b33 0%, #ea4b17 58%, #9b2209 125%)" }}
             >
-              <LunulaCrescent size={48} />
-              <div className="w-full max-w-[300px] rounded-2xl border border-white/20 bg-black/75 p-4 text-left shadow-2xl backdrop-blur-md">
-                <div className="flex items-center justify-between text-[11px] font-semibold">
-                  <span className="text-[#f5d27a]">Claude · Antigravity · Codex</span>
-                  <span className="font-mono text-[#32d74b]">0.00% CPU</span>
-                </div>
-                <div className="mt-2 font-mono text-[22px] font-bold text-white">$14.20 · 5h 64%</div>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/15">
-                  <div className="h-full w-[64%] rounded-full bg-[#f5a623]" />
-                </div>
-              </div>
+              <LunulaCardArt id="claude-burn" compact />
+              <LunulaCardArt id="mcp" compact />
+              <LunulaCardArt id="glass" compact />
             </div>
             <div className="ea-orange-ui">
               <span className="ea-tag ea-redtag ea-t10">@lunula</span>
@@ -1143,17 +1217,17 @@ export function App({ initialLang }: { initialLang: Lang }) {
                   <span className="ea-mthumbs">
                     <i style={{ background: "#e8203a" }} />
                     <span className="ea-mthumb-box">
-                      <LunulaCardArt id="claude-burn" compact />
+                      <LunulaCardArt id="claude-burn" inline />
                     </span>
                     <span className="ea-mthumb-box">
-                      <LunulaCardArt id="antigravity" compact />
+                      <LunulaCardArt id="antigravity" inline />
                     </span>
                   </span>
                   {copy.lime.marqueeMid}
                   <span className="ea-mthumbs">
                     <i style={{ background: "#141414" }} />
                     <span className="ea-mthumb-box">
-                      <LunulaCardArt id="codex" compact />
+                      <LunulaCardArt id="codex" inline />
                     </span>
                   </span>
                   {copy.lime.marqueeEnd}
@@ -1183,12 +1257,11 @@ export function App({ initialLang }: { initialLang: Lang }) {
       <section className="ea-sec ea-duo" aria-label="Open source and hooks">
         <div className="ea-duo-grid">
           <article className="ea-meet" data-rv>
-            <div className="pointer-events-none absolute inset-x-8 top-8 grid grid-cols-2 gap-3 opacity-90">
-              <div className="h-32 overflow-hidden rounded-2xl shadow-2xl">
-                <LunulaCardArt id="sandbox" />
-              </div>
-              <div className="h-32 overflow-hidden rounded-2xl shadow-2xl">
-                <LunulaCardArt id="spectrum" />
+            <div className="pointer-events-none absolute inset-x-6 top-8 flex flex-col items-center gap-3.5">
+              <LunulaCardArt id="sandbox" />
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <LunulaCardArt id="spectrum" compact />
+                <LunulaCardArt id="glass" compact />
               </div>
             </div>
             <div className="ea-duo-copy">
@@ -1211,19 +1284,13 @@ export function App({ initialLang }: { initialLang: Lang }) {
           </article>
 
           <article className="ea-arch" data-rv>
-            <div className="pointer-events-none absolute right-6 top-8 grid w-[72%] grid-cols-2 gap-3">
-              <div className="h-28 overflow-hidden rounded-xl shadow-lg">
-                <LunulaCardArt id="claude-burn" />
+            <div className="pointer-events-none absolute inset-x-6 top-8 flex flex-col items-center gap-3">
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <LunulaCardArt id="claude-burn" compact />
+                <LunulaCardArt id="antigravity" compact />
               </div>
-              <div className="h-28 overflow-hidden rounded-xl shadow-lg">
-                <LunulaCardArt id="antigravity" />
-              </div>
-              <div className="h-28 overflow-hidden rounded-xl shadow-lg">
-                <LunulaCardArt id="codex" />
-              </div>
-              <div className="h-28 overflow-hidden rounded-xl shadow-lg">
-                <LunulaCardArt id="mcp" />
-              </div>
+              <LunulaCardArt id="mcp" compact />
+              <LunulaCardArt id="codex" compact />
             </div>
             <div className="ea-duo-copy">
               <Sparkles size={16} />

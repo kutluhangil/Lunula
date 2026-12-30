@@ -39,16 +39,40 @@ export const stageScale = (w: number, h: number) => Math.min(widthScale(w), Math
 
 export const HERO_DECK_COUNT = 8
 
-export function heroFanLayout(i: number, count: number, w: number, h: number): CardTransform {
+// Two-tier floating constellation of organic notch capsules & metaball orbs
+export function heroFanLayout(i: number, _count: number, w: number, h: number): CardTransform {
   const sc = stageScale(w, h)
-  const d = i - (count - 1) / 2
-  const step = w < 768 ? Math.min(40, (w - 150) / (count - 1)) : 120 * sc
+  if (w < 768) {
+    // 2 staggered horizontal rows of 4 floating capsules on mobile
+    const col = i % 2
+    const row = Math.floor(i / 2)
+    return {
+      x: w * (col === 0 ? 0.3 : 0.7) + (row % 2 ? 12 : -12),
+      y: h * (0.47 + row * 0.085),
+      s: 0.56 * sc,
+      r: (col === 0 ? -2.5 : 2.5) + (row - 1.5),
+      ry: -4,
+      o: 1,
+    }
+  }
+  // Desktop: airy 2-row floating constellation below the headline, zero overlap
+  const slots: { dx: number; dy: number; r: number; s: number }[] = [
+    { dx: -445, dy: -46, r: -2.5, s: 1.02 }, // Claude Code pill
+    { dx: -165, dy: -66, r: 1.5, s: 1.04 },  // Antigravity orb + pill
+    { dx: 135, dy: -52, r: -1.8, s: 1.02 },  // PermissionRequest capsule
+    { dx: 445, dy: -36, r: 2.2, s: 1.0 },    // Liquid Glass 0.00% CPU capsule
+    { dx: -355, dy: 52, r: 2.0, s: 0.98 },   // Codex emerald pill
+    { dx: -85, dy: 64, r: -1.5, s: 1.0 },    // Midnight music orb + pill
+    { dx: 205, dy: 58, r: 1.8, s: 0.98 },    // 5-Cep pocket bar
+    { dx: 450, dy: 68, r: -2.0, s: 0.96 },   // Touch ID 2FA orb + pill
+  ]
+  const slot = slots[i] ?? { dx: 0, dy: 0, r: 0, s: 1 }
   return {
-    x: w / 2 + d * step,
-    y: h * (w < 768 ? 0.6 : 0.65) + d * d * 1.2 * sc,
-    s: 0.92 * sc,
-    r: d * 2.4,
-    ry: -18,
+    x: w / 2 + slot.dx * sc,
+    y: h * 0.58 + slot.dy * sc,
+    s: slot.s * sc,
+    r: slot.r,
+    ry: -6,
     o: 1,
   }
 }
@@ -57,20 +81,40 @@ export function heroStackLayout(i: number, count: number, cx: number, cy: number
   const sc = stageScale(w, h)
   const d = i - (count - 1) / 2
   return {
-    x: cx + d * 2.5 * sc,
-    y: cy - d * 1.8 * sc,
-    s: 0.84 * sc,
-    r: d * 1.6 - 5,
-    ry: -10,
+    x: cx + d * 4 * sc,
+    y: cy - d * 6 * sc,
+    s: 0.86 * sc,
+    r: d * 1.4 - 2,
+    ry: -5,
     o: 1,
   }
 }
 
 export function heroShowcaseLayout(i: number, w: number, h: number): CardTransform {
   const sc = stageScale(w, h)
-  return w < 768
-    ? { x: w * 0.27 + i * w * 0.13, y: h * 0.66 + i * h * 0.035, s: 0.62 * sc, r: 0, ry: -8, o: 1 }
-    : { x: w * 0.473 + i * 155 * sc, y: h * 0.62 + i * 40 * sc, s: sc, r: 0, ry: -12, o: 1 }
+  if (w < 768) {
+    const col = i % 2
+    const row = Math.floor(i / 2)
+    return {
+      x: w * (col === 0 ? 0.3 : 0.72),
+      y: h * (0.58 + row * 0.085),
+      s: 0.55 * sc,
+      r: 0,
+      ry: -4,
+      o: 1,
+    }
+  }
+  // Right-side diagonal floating ribbon alongside the left editorial headline
+  const col = i % 2
+  const row = Math.floor(i / 2)
+  return {
+    x: w * (col === 0 ? 0.62 : 0.84) + (row % 2 ? 14 : -14) * sc,
+    y: h * (0.24 + row * 0.175),
+    s: 0.94 * sc,
+    r: col === 0 ? -1.5 : 1.5,
+    ry: -6,
+    o: 1,
+  }
 }
 
 export const VISION_DECK_COUNT = 7
@@ -79,31 +123,36 @@ export const FOLDER_SLOTS = [3, -1, 0, 1, 2, 4, 5] as const
 export function visionLineLayout(i: number, w: number, h: number): CardTransform {
   const sc = stageScale(w, h)
   return w < 768
-    ? { x: w * 0.2 + i * w * 0.1, y: h * 0.3 + i * h * 0.075, s: 0.55 * sc, r: 0, ry: -6, o: 1 }
-    : { x: 190 * sc + i * 172 * sc, y: h * 0.22 + i * h * 0.1, s: sc, r: 0, ry: -8, o: 1 }
+    ? { x: w * 0.22 + (i % 3) * w * 0.28, y: h * (0.25 + Math.floor(i / 3) * 0.16), s: 0.54 * sc, r: 0, ry: -4, o: 1 }
+    : { x: 210 * sc + i * 168 * sc, y: h * 0.24 + (i % 2 ? 56 : -14) * sc + i * h * 0.055, s: 0.9 * sc, r: (i % 2 ? 2 : -2), ry: -5, o: 1 }
 }
 
 export function folderBox(w: number, h: number) {
   const sc = stageScale(w, h)
   if (w < 768) {
-    const fw = w * 0.88
-    const gap = 8
-    const cell = (fw - 2 * gap) / 3
-    return { x: w * 0.06, y: h * 0.42, w: fw, cell, gap, head: 92 }
+    const fw = w * 0.9
+    const gap = 10
+    const cellW = (fw - gap) / 2
+    const cellH = 88
+    return { x: w * 0.05, y: h * 0.44, w: fw, cellW, cellH, cell: cellH, gap, head: 90, cols: 2 }
   }
-  const fw = 606 * sc
-  return { x: w - 102 * sc - fw, y: h / 2 - 290 * sc, w: fw, cell: 192 * sc, gap: 12 * sc, head: 140 * sc }
+  const fw = 640 * sc
+  const gap = 14 * sc
+  const cellW = (fw - 36 * sc - gap) / 2
+  const cellH = 112 * sc
+  return { x: w - 96 * sc - fw, y: h / 2 - 265 * sc, w: fw, cellW, cellH, cell: cellH, gap, head: 132 * sc, cols: 2 }
 }
 
 export function visionFolderCardLayout(i: number, w: number, h: number): CardTransform {
   const box = folderBox(w, h)
   const slot = Math.max(0, FOLDER_SLOTS[i])
-  const col = slot % 3
-  const row = Math.floor(slot / 3)
+  const col = slot % box.cols
+  const row = Math.floor(slot / box.cols)
+  const padX = w < 768 ? 0 : 18 * stageScale(w, h)
   return {
-    x: box.x + box.cell / 2 + col * (box.cell + box.gap),
-    y: box.y + box.head + box.cell / 2 + row * (box.cell + box.gap),
-    s: box.cell / 230,
+    x: box.x + padX + box.cellW / 2 + col * (box.cellW + box.gap),
+    y: box.y + box.head + box.cellH / 2 + row * (box.cellH + box.gap),
+    s: w < 768 ? 0.54 * stageScale(w, h) : 0.86 * stageScale(w, h),
     r: 0,
     ry: 0,
     o: FOLDER_SLOTS[i] < 0 ? 0 : 1,
@@ -115,16 +164,16 @@ export const wordLight = (p: number, idx: number, total: number) => 0.18 + 0.82 
 export function mosaicHeroRect(p: number, w: number, h: number) {
   const sc = stageScale(w, h)
   const k = easeInOutCubic(invLerp(p, 0, 0.5))
-  const tw = Math.min(390 * sc, w * 0.62)
-  const th = tw * (460 / 390)
-  const from = { x: w * 0.03, y: h * 0.76, w: w * 0.94, h: h * 0.9 }
+  const tw = Math.min(368 * sc, w * 0.66)
+  const th = tw * (410 / 368)
+  const from = { x: w * 0.04, y: h * 0.76, w: w * 0.92, h: h * 0.88 }
   const to = { x: w / 2 - tw / 2, y: h * 0.53 - th / 2, w: tw, h: th }
   return {
     x: lerp(from.x, to.x, k),
     y: lerp(from.y, to.y, k),
     w: lerp(from.w, to.w, k),
     h: lerp(from.h, to.h, k),
-    rad: lerp(18, 16, k),
+    rad: lerp(28, 32, k),
   }
 }
 
@@ -133,8 +182,8 @@ export function mosaicTilePos(i: number, w: number, h: number) {
   const cols = w < 768 ? 3 : 5
   const col = i % cols
   const row = Math.floor(i / cols)
-  const step = w < 768 ? w * 0.33 : 246 * sc
-  const rowY = [0.21, 0.53, 0.86][row] ?? 0.53
+  const step = w < 768 ? w * 0.34 : 302 * sc
+  const rowY = [0.2, 0.53, 0.86][row] ?? 0.53
   return { x: w / 2 + (col - (cols - 1) / 2) * step, y: h * rowY }
 }
 

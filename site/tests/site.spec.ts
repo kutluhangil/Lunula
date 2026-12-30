@@ -19,6 +19,14 @@ test("Turkish landing renders with zero errors, zero broken images, and interact
   )
   expect(brokenImages).toBe(0)
 
+  // Cycle seasonal atmosphere canvas (Snow -> Rain -> Stardust -> Off -> Snow)
+  await page.getByRole("button", { name: /Atmosfer: Kar/i }).click()
+  await expect(page.getByRole("button", { name: /Atmosfer: Yağmur/i })).toBeVisible()
+  await page.getByRole("button", { name: /Atmosfer: Yağmur/i }).click()
+  await page.getByRole("button", { name: /Atmosfer: Yıldız Tozu/i }).click()
+  await page.getByRole("button", { name: /Atmosfer: Kapalı/i }).click()
+  await expect(page.getByRole("button", { name: /Atmosfer: Kar/i })).toBeVisible()
+
   // Switch theme to dark and back
   const themeBtn = page.getByRole("button", { name: /Karanlık tema/i })
   await themeBtn.click()

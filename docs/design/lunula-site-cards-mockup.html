@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lunula Site — Kart & Görsel Dil Mockup Stüdyosu (4 Yön)</title>
+  <style>
+    :root {
+      --bg: #f6f6f5;
+      --ink: #141414;
+      --mute: #6b6b68;
+      --line: #e2e2df;
+      --card: #ffffff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      padding: 44px clamp(20px, 5vw, 72px) 100px;
+      line-height: 1.45;
+    }
+    header {
+      max-width: 1240px;
+      margin: 0 auto 48px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 24px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 24px;
+    }
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--mute);
+      margin-bottom: 10px;
+    }
+    h1 {
+      font-size: clamp(28px, 3.6vw, 46px);
+      letter-spacing: -0.04em;
+      font-weight: 600;
+      line-height: 1.06;
+    }
+    .lead {
+      max-width: 440px;
+      font-size: 13.5px;
+      color: var(--mute);
+    }
+    section {
+      max-width: 1240px;
+      margin: 0 auto 64px;
+    }
+    .sec-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+    .sec-head h2 {
+      font-size: 24px;
+      letter-spacing: -0.03em;
+      font-weight: 600;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: #141414;
+      color: #fff;
+      margin-right: 10px;
+      vertical-align: 2px;
+    }
+    .badge.rec { background: #f2541b; }
+    .sec-desc {
+      font-size: 13px;
+      color: var(--mute);
+      max-width: 560px;
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 18px;
+    }
+    @media (max-width: 980px) { .grid-4 { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 560px) { .grid-4 { grid-template-columns: 1fr; } }
+
+    /* ============================================================
+       YÖN A — Gerçek MacBook Ekran Kesiti (Editorial macOS Studio)
+       ============================================================ */
+    .mac-card {
+      position: relative;
+      height: 292px;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 24px 44px -26px rgba(0,0,0,0.38), 0 0 0 1px rgba(0,0,0,0.08);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .mac-bar {
+      height: 24px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 9.5px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.88);
+      background: rgba(0,0,0,0.18);
+      backdrop-filter: blur(8px);
+    }
+    .mac-island {
+      margin: -22px auto 0;
+      width: 86%;
+      background: #060608;
+      color: #fff;
+      border-radius: 0 0 20px 20px;
+      padding: 8px 12px 12px;
+      box-shadow: 0 18px 34px -10px rgba(0,0,0,0.65), 0 0 0 0.5px rgba(255,255,255,0.14);
+    }
+    .mac-island.glass {
+      background: rgba(16,18,26,0.66);
+      backdrop-filter: blur(18px) saturate(160%);
+      border: 1px solid rgba(255,255,255,0.28);
+      border-top: 0;
+    }
+    .mac-notch-cap {
+      width: 66px;
+      height: 12px;
+      margin: -8px auto 8px;
+      background: #000;
+      border-radius: 0 0 8px 8px;
+    }
+    .mac-footer {
+      padding: 12px 14px;
+      background: linear-gradient(180deg, transparent, rgba(0,0,0,0.52));
+      color: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+    .mac-footer strong { font-size: 13px; letter-spacing: -0.02em; display: block; }
+    .mac-footer span { font-size: 10.5px; opacity: 0.78; }
+
+    /* ============================================================
+       YÖN B — Fiziksel Ürün & Cam Nesne Posterleri (Apple / TE)
+       ============================================================ */
+    .obj-card {
+      height: 292px;
+      border-radius: 22px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 20px 40px -30px rgba(0,0,0,0.22);
+    }
+    .obj-stage {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      position: relative;
+    }
+    .obj-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-top: 1px solid #efefe9;
+      padding-top: 10px;
+    }
+    .obj-meta strong { font-size: 13px; letter-spacing: -0.02em; }
+    .obj-meta span { font-size: 10.5px; color: var(--mute); font-family: ui-monospace, monospace; }
+
+    /* ============================================================
+       YÖN C — Kare Değil: Serbest Yüzen Çentik & Baloncuklar
+       ============================================================ */
+    .free-stage {
+      background: radial-gradient(circle at 50% 0%, #ffffff 0%, #ecebe6 100%);
+      border: 1px solid var(--line);
+      border-radius: 26px;
+      padding: 34px 28px 38px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+    }
+    .pill-island {
+      background: #08080a;
+      color: #f5f5f7;
+      border-radius: 999px;
+      padding: 12px 20px;
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 22px 44px -16px rgba(0,0,0,0.52), 0 0 0 1px rgba(255,255,255,0.08);
+    }
+    .wide-island {
+      background: #08080a;
+      color: #f5f5f7;
+      border-radius: 28px;
+      padding: 16px 20px;
+      width: 310px;
+      box-shadow: 0 26px 50px -18px rgba(0,0,0,0.52), 0 0 0 1px rgba(255,255,255,0.09);
+    }
+    .orb-bubble {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: #08080a;
+      color: #fff;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 20px 36px -14px rgba(0,0,0,0.5), 0 0 0 2px rgba(245,210,122,0.35);
+    }
+    .glass-capsule {
+      background: rgba(255,255,255,0.68);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.9);
+      border-radius: 26px;
+      padding: 14px 20px;
+      color: #141414;
+      box-shadow: 0 24px 44px -22px rgba(20,20,30,0.28);
+    }
+
+    /* ============================================================
+       YÖN D — İsviçre Grafik Poster Serisi (Cesur Renk + Tipografi)
+       ============================================================ */
+    .poster-card {
+      height: 300px;
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 22px 42px -26px rgba(0,0,0,0.32);
+    }
+    .poster-num {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      opacity: 0.7;
+    }
+    .poster-big {
+      font-size: 46px;
+      font-weight: 700;
+      letter-spacing: -0.055em;
+      line-height: 0.94;
+    }
+
+    /* ============================================================
+       Stage 2 Üst Üste Binme Düzeltmesi Önizlemesi
+       ============================================================ */
+    .fix-preview {
+      background: #f6f6f5;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 36px 28px 42px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .mini-stack {
+      position: relative;
+      width: 240px;
+      height: 112px;
+      margin: 0 auto 28px;
+    }
+    .mini-stack .ms {
+      position: absolute;
+      inset: 0;
+      border-radius: 22px;
+      box-shadow: 0 18px 30px -16px rgba(0,0,0,0.4);
+    }
+    .fix-text {
+      font-size: clamp(22px, 3vw, 38px);
+      font-weight: 500;
+      letter-spacing: -0.04em;
+      line-height: 1.22;
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    .fix-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      vertical-align: middle;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #141414;
+      color: #f5d27a;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .tag-pill {
+      position: absolute;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <p class="eyebrow">Lunula Web Sitesi · Görsel Yön Mockup Stüdyosu</p>
+      <h1>Kare koyu kutular yerine<br />4 farklı tasarım dili.</h1>
+    </div>
+    <p class="lead">
+      Aşağıdaki 4 yönden beğendiğini (veya ikisinin birleşimini — ör. Hero'da Yön C, Arşiv'de Yön A) seç; canlı siteye ve Stage 2 üst üste binme düzeltmesine doğrudan uygulayayım.
+    </p>
+  </header>
+
+  <!-- YÖN A -->
+  <section>
+    <div class="sec-head">
+      <h2><span class="badge rec">Yön A · Önerilen</span>Gerçek MacBook Ekran Kesiti (Editorial macOS Studio)</h2>
+      <p class="sec-desc">Her kart kendi gerçekçi macOS duvar kâğıdı + menü çubuğu + fiziksel çentiğiyle bir MacBook üst ekranı gibi görünür; içine gerçek Lunula arayüzü oturur.</p>
+    </div>
+    <div class="grid-4">
+      <!-- A1: Burnrate AI -->
+      <div class="mac-card" style="background:linear-gradient(155deg,#f3b08a 0%,#d96b43 45%,#3c2335 100%)">
+        <div class="mac-bar"><span> Lunula</span><span>12:30</span></div>
+        <div class="mac-island">
+          <div class="mac-notch-cap"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;margin-bottom:6px">
+            <span style="color:#d97757;font-weight:700">✳ Claude Code</span>
+            <span style="font-family:monospace;color:#f5d27a">$14.20</span>
+          </div>
+          <div style="height:4px;border-radius:99px;background:rgba(255,255,255,0.14);overflow:hidden;margin-bottom:6px">
+            <div style="width:64%;height:100%;background:#f5a623"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:9px;color:rgba(255,255,255,0.65)">
+            <span>5h Limit · 1h 42m</span>
+            <span style="color:#32d74b;font-weight:600">⌘↩ Allow</span>
+          </div>
+        </div>
+        <div class="mac-footer">
+          <div><strong>Burnrate AI</strong><span>Claude · Antigravity · Codex</span></div>
+          <span>v4.2</span>
+        </div>
+      </div>
+
+      <!-- A2: Liquid Glass Music -->
+      <div class="mac-card" style="background:linear-gradient(155deg,#a9c8ff 0%,#5f7ae6 48%,#2b204d 100%)">
+        <div class="mac-bar"><span> Music</span><span>98%</span></div>
+        <div class="mac-island glass">
+          <div class="mac-notch-cap"></div>
+          <div style="display:flex;align-items:center;gap:9px">
+            <div style="width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#ff8fb1,#7c5cff);flex:none"></div>
+            <div style="min-width:0;flex:1">
+              <div style="font-size:11px;font-weight:600">Midnight Crescent</div>
+              <div style="font-size:9px;opacity:0.7">Lunula Synth · Web 1.25×</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:flex-end;gap:3px;height:14px;margin-top:8px">
+            <span style="flex:1;height:45%;background:#ff8fb1;border-radius:2px"></span>
+            <span style="flex:1;height:95%;background:#ff8fb1;border-radius:2px"></span>
+            <span style="flex:1;height:65%;background:#8ab4ff;border-radius:2px"></span>
+            <span style="flex:1;height:100%;background:#8ab4ff;border-radius:2px"></span>
+            <span style="flex:1;height:55%;background:#f5d27a;border-radius:2px"></span>
+            <span style="flex:1;height:80%;background:#f5d27a;border-radius:2px"></span>
+          </div>
+        </div>
+        <div class="mac-footer">
+          <div><strong>Liquid Glass</strong><span>8-Bant Spektrum &amp; Sıradaki</span></div>
+          <span>macOS 26</span>
+        </div>
+      </div>
+
+      <!-- A3: 5-Pocket Shelf -->
+      <div class="mac-card" style="background:linear-gradient(155deg,#e9e3d7 0%,#c7b8a1 52%,#6a5e52 100%)">
+        <div class="mac-bar" style="color:#141414;background:rgba(255,255,255,0.45)"><span> Finder</span><span>Wi-Fi</span></div>
+        <div class="mac-island">
+          <div class="mac-notch-cap"></div>
+          <div style="font-size:9.5px;color:rgba(255,255,255,0.65);margin-bottom:6px">Salla-Aç 5-Cep Dönüştürücü</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;font-size:8.5px;text-align:center">
+            <div style="background:rgba(255,255,255,0.1);padding:6px 2px;border-radius:7px">Arka Plan</div>
+            <div style="background:rgba(138,180,255,0.22);padding:6px 2px;border-radius:7px;color:#8ab4ff">AirDrop</div>
+            <div style="background:rgba(255,255,255,0.1);padding:6px 2px;border-radius:7px">OCR</div>
+          </div>
+        </div>
+        <div class="mac-footer">
+          <div><strong>Salla-Aç Pocket</strong><span>Vision BG · PDF · 720p</span></div>
+          <span>5 Cep</span>
+        </div>
+      </div>
+
+      <!-- A4: Teleprompter & TOTP -->
+      <div class="mac-card" style="background:linear-gradient(155deg,#8bd8bd 0%,#2b7a62 50%,#112a24 100%)">
+        <div class="mac-bar"><span> Meet</span><span>● Cam</span></div>
+        <div class="mac-island">
+          <div class="mac-notch-cap"></div>
+          <div style="font-size:10.5px;line-height:1.4">
+            <span style="opacity:0.45">Bugün çentikte </span>
+            <strong style="color:#f5d27a">ses takipli</strong>
+            <span> akıllı prompter var.</span>
+          </div>
+          <div style="margin-top:8px;display:flex;justify-content:space-between;font-family:monospace;font-size:9.5px;color:#32d74b">
+            <span>Touch ID · 2FA</span><span>482 910</span>
+          </div>
+        </div>
+        <div class="mac-footer">
+          <div><strong>Teleprompter &amp; 2FA</strong><span>Kamera Altı Göz Teması</span></div>
+          <span>Cihaz İçi</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- YÖN B -->
+  <section>
+    <div class="sec-head">
+      <h2><span class="badge">Yön B</span>Fiziksel Ürün &amp; Cam Nesne Kartları (Apple / Teenage Engineering)</h2>
+      <p class="sec-desc">Koyu arka plan yerine temiz beyaz stüdyo kartlarının ortasında her özellik için özel çizilmiş heykelsi bir arayüz nesnesi yer alır.</p>
+    </div>
+    <div class="grid-4">
+      <div class="obj-card">
+        <div class="obj-stage">
+          <div style="width:156px;height:156px;border-radius:32px;background:#141416;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;box-shadow:0 24px 36px -18px rgba(0,0,0,0.45)">
+            <svg width="46" height="46" viewBox="0 0 24 24">
+              <g stroke="#D97757" stroke-width="2.2" stroke-linecap="round">
+                <line x1="12" y1="3" x2="12" y2="7"/><line x1="12" y1="17" x2="12" y2="21"/>
+                <line x1="3" y1="12" x2="7" y2="12"/><line x1="17" y1="12" x2="21" y2="12"/>
+                <line x1="5.6" y1="5.6" x2="8.4" y2="8.4"/><line x1="15.6" y1="15.6" x2="18.4" y2="18.4"/>
+                <line x1="18.4" y1="5.6" x2="15.6" y2="8.4"/><line x1="8.4" y1="15.6" x2="5.6" y2="18.4"/>
+              </g>
+              <circle cx="12" cy="12" r="2.8" fill="#D97757"/>
+            </svg>
+            <span style="font-family:monospace;font-size:15px;font-weight:700;color:#f5d27a">$14.20 · 64%</span>
+          </div>
+        </div>
+        <div class="obj-meta"><strong>Burnrate AI</strong><span>5h / 7d</span></div>
+      </div>
+
+      <div class="obj-card">
+        <div class="obj-stage">
+          <div style="width:152px;height:152px;border-radius:50%;background:conic-gradient(from 40deg,#141416 0deg,#2d2238 140deg,#ff6b9d 210deg,#141416 360deg);display:grid;place-items:center;box-shadow:0 24px 36px -18px rgba(0,0,0,0.4)">
+            <div style="width:52px;height:52px;border-radius:50%;background:#fff;display:grid;place-items:center;font-weight:700;font-size:11px">120Hz</div>
+          </div>
+        </div>
+        <div class="obj-meta"><strong>Now Playing</strong><span>CATap</span></div>
+      </div>
+
+      <div class="obj-card">
+        <div class="obj-stage">
+          <div style="position:relative;width:140px;height:110px">
+            <div style="position:absolute;inset:12px 0 0;border-radius:18px;background:#2f5bff;transform:rotate(-8deg);opacity:0.22"></div>
+            <div style="position:absolute;inset:6px 0 0;border-radius:18px;background:#2f5bff;transform:rotate(6deg);opacity:0.45"></div>
+            <div style="position:absolute;inset:0;border-radius:18px;background:#2f5bff;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;box-shadow:0 18px 30px -14px rgba(47,91,255,0.55)">
+              <strong style="font-size:18px">5 Cep</strong>
+              <span style="font-size:10px;opacity:0.8">Salla &amp; Bırak</span>
+            </div>
+          </div>
+        </div>
+        <div class="obj-meta"><strong>Pocket Raf</strong><span>Vision</span></div>
+      </div>
+
+      <div class="obj-card">
+        <div class="obj-stage">
+          <div style="width:148px;height:148px;border-radius:50%;border:6px solid #ecebe6;border-top-color:#7c5cff;border-right-color:#7c5cff;display:flex;flex-direction:column;align-items:center;justify-content:center">
+            <span style="font-size:10px;color:#6b6b68;font-weight:600">TOUCH ID</span>
+            <strong style="font-family:monospace;font-size:20px;letter-spacing:0.04em;margin-top:2px">482 910</strong>
+          </div>
+        </div>
+        <div class="obj-meta"><strong>TOTP 2FA</strong><span>Keychain</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- YÖN C -->
+  <section>
+    <div class="sec-head">
+      <h2><span class="badge">Yön C</span>Kare Kutu Yok: Serbest Yüzen Çentik Kapsülleri &amp; Metaball Baloncuklar</h2>
+      <p class="sec-desc">Kare kart formatını tamamen kırıp Lunula'nın kendi geometrisini (uzayan çentik kapsülleri, kopuk yuvarlak baloncuklar ve şeffaf cam şeritler) galeri nesnesi yapar.</p>
+    </div>
+    <div class="free-stage">
+      <div class="pill-island">
+        <span style="color:#d97757;font-size:16px">✳</span>
+        <span style="font-size:13px;font-weight:600">Claude Code</span>
+        <span style="width:1px;height:16px;background:rgba(255,255,255,0.16)"></span>
+        <span style="font-family:monospace;color:#f5d27a;font-size:13px;font-weight:700">$14.20</span>
+        <span style="font-size:11px;padding:3px 8px;border-radius:99px;background:rgba(245,166,35,0.18);color:#f5a623">5h 64%</span>
+      </div>
+
+      <div class="orb-bubble" title="Kopuk Metaball Baloncuk">
+        <svg width="28" height="28" viewBox="0 0 24 24">
+          <ellipse cx="12" cy="12" rx="9" ry="4" fill="none" stroke="#F5D27A" stroke-width="1.6" transform="rotate(30 12 12)"/>
+          <ellipse cx="12" cy="12" rx="9" ry="4" fill="none" stroke="#8AB4FF" stroke-width="1.6" transform="rotate(-30 12 12)"/>
+          <polygon points="12,7 15,12 12,17 9,12" fill="#F5D27A"/>
+        </svg>
+      </div>
+
+      <div class="wide-island">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span style="font-size:12px;font-weight:600">PermissionRequest · Bash</span>
+          <span style="font-size:10px;color:#32d74b;font-family:monospace">127.0.0.1</span>
+        </div>
+        <div style="font-family:monospace;font-size:11px;color:rgba(255,255,255,0.68);margin-bottom:10px">swift test --package-path IslandCore</div>
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <span style="padding:4px 12px;border-radius:99px;background:#ff453a;font-size:11px;font-weight:600">Reddet</span>
+          <span style="padding:4px 12px;border-radius:99px;background:#32d74b;color:#000;font-size:11px;font-weight:600">İzin Ver ⌘↩</span>
+        </div>
+      </div>
+
+      <div class="glass-capsule">
+        <div style="font-size:10px;font-weight:700;letter-spacing:0.12em;color:#2f5bff;text-transform:uppercase">Liquid Glass · Boşta</div>
+        <div style="font-size:22px;font-weight:700;letter-spacing:-0.04em;margin-top:2px">0.00% CPU · 0 uyanma</div>
+      </div>
+
+      <div class="pill-island" style="background:#102920;border:1px solid rgba(16,163,127,0.4)">
+        <span style="color:#10a37f;font-weight:700">⬢ Codex</span>
+        <span style="font-family:monospace;font-size:12px;color:#a6e8c1">gpt-5.3 · ₺233</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- YÖN D -->
+  <section>
+    <div class="sec-head">
+      <h2><span class="badge">Yön D</span>İsviçre Grafik Poster Serisi (Cesur Renk Blokları + Dev Tipografi)</h2>
+      <p class="sec-desc">Easel referansındaki galeri posteri enerjisine en yakın: krem, mercan, kobalt ve zümrüt zeminler üzerinde net grafik tipografi (koyu gradyan yok).</p>
+    </div>
+    <div class="grid-4">
+      <div class="poster-card" style="background:#f2541b;color:#fff">
+        <div class="poster-num">01 · BURNRATE AI</div>
+        <div class="poster-big">$14<span style="font-size:24px">.20</span></div>
+        <div style="font-size:12px;opacity:0.9">Claude · Antigravity · Codex<br/>5h &amp; 7d canlı limit takibi</div>
+      </div>
+      <div class="poster-card" style="background:#efe9dd;color:#141414">
+        <div class="poster-num">02 · APP SANDBOX</div>
+        <div class="poster-big">0.00<span style="font-size:24px">%</span></div>
+        <div style="font-size:12px;color:#555">Boşta işlemci · Sıfır özel API<br/>Hardened Runtime &amp; 468 test</div>
+      </div>
+      <div class="poster-card" style="background:#2448d8;color:#fff">
+        <div class="poster-num">03 · POCKET RAF</div>
+        <div class="poster-big">5<span style="font-size:24px"> CEP</span></div>
+        <div style="font-size:12px;opacity:0.9">Salla-Aç · Arka Plan Sil<br/>Sıkıştır · OCR · AirDrop</div>
+      </div>
+      <div class="poster-card" style="background:#141416;color:#f5d27a">
+        <div class="poster-num" style="color:#fff">04 · PROMPTER</div>
+        <div class="poster-big">SES<span style="font-size:22px;color:#fff"> TAKİP</span></div>
+        <div style="font-size:12px;color:rgba(255,255,255,0.75)">Kamera altında göz teması<br/>Cihaz içi Speech + Touch ID 2FA</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ÜST ÜSTE BİNME DÜZELTMESİ -->
+  <section>
+    <div class="sec-head">
+      <h2><span class="badge rec">Düzeltme</span>Stage 2 — Üst Üste Binmeyen Yeni Yerleşim</h2>
+      <p class="sec-desc">Kart destesi üstte ayrı nefes alan bir banta (`top: 14%`, küçük ölçek), metin onun net altına (`3 kısa satır`) taşınıyor; `@burnrate` ve `@mcp` rozetleri köşelerde hiçbir harfe değmiyor.</p>
+    </div>
+    <div class="fix-preview">
+      <span class="tag-pill" style="left:28px;top:28px;background:#141414;color:#fff;transform:rotate(-5deg)">@burnrate</span>
+      <span class="tag-pill" style="right:28px;top:28px;background:#2f5bff;color:#fff;transform:rotate(6deg)">@mcp</span>
+
+      <div class="mini-stack">
+        <div class="ms" style="background:#2f5bff;transform:translate(-26px,8px) rotate(-10deg)"></div>
+        <div class="ms" style="background:#10a37f;transform:translate(26px,10px) rotate(9deg)"></div>
+        <div class="ms" style="background:#141416;display:flex;align-items:center;justify-content:center;gap:10px;color:#fff">
+          <span style="color:#f5d27a;font-weight:700">Lunula v4.2</span>
+          <span style="font-family:monospace;font-size:12px;color:#32d74b">0.00% CPU</span>
+        </div>
+      </div>
+
+      <p class="fix-text">
+        Kod yazarken <span class="fix-chip">✳ Claude · $14.20</span> limitlerini izle,<br />
+        dosya ve müziği <span style="color:#2fbf75">akışkan</span> bir adada topla.<br />
+        <span style="color:#8b8b87">Sıfır özel API, sıfır gürültü.</span>
+      </p>
+    </div>
+  </section>
+</body>
+</html>

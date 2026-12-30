@@ -17,6 +17,7 @@ import {
   Timer,
   Type,
   Volume2,
+  VolumeX,
   X,
 } from "lucide-react"
 import type { Lang, SiteCopy, TourChapter } from "@/data/i18n"
@@ -26,6 +27,7 @@ interface Props {
   copy: SiteCopy["gate"]
   lang: Lang
   externalChapter?: TourChapter["id"] | null
+  snowOn?: boolean
 }
 
 type VisualStyle = "lunula" | "alcove" | "boring"
@@ -40,9 +42,11 @@ const TRACKS = [
   { title: "Zero Wakeups", artist: "CoreAudio Lab", dur: "2:55", accent: "#f5d27a" },
 ]
 
-export function LiveNotchTour({ copy, lang, externalChapter }: Props) {
+export function LiveNotchTour({ copy, lang, externalChapter, snowOn = false }: Props) {
   const sectionRef = useRef<HTMLDivElement | null>(null)
   const progressRef = useRef<HTMLElement | null>(null)
+  const audioCtxRef = useRef<AudioContext | null>(null)
+  const audioGainRef = useRef<GainNode | null>(null)
 
   const [chapterIdx, setChapterIdx] = useState(0)
   const [playing, setPlaying] = useState(true)
@@ -56,6 +60,7 @@ export function LiveNotchTour({ copy, lang, externalChapter }: Props) {
   const [trackIdx, setTrackIdx] = useState(0)
   const [musicPlaying, setMusicPlaying] = useState(true)
   const [browserSpeed, setBrowserSpeed] = useState(1)
+  const [podcastMode, setPodcastMode] = useState(false)
   const [agentProvider, setAgentProvider] = useState<DemoAgentProvider>("claude")
   const [animStyle, setAnimStyle] = useState<DemoAnimStyle>("brandVector")
   const [currency, setCurrency] = useState<Currency>("USD")
@@ -64,7 +69,9 @@ export function LiveNotchTour({ copy, lang, externalChapter }: Props) {
   const [voiceWordIdx, setVoiceWordIdx] = useState(2)
   const [timerMins, setTimerMins] = useState(25)
   const [ambientMode, setAmbientMode] = useState<"rain" | "brown" | "off">("rain")
+  const [ambientAudioPlaying, setAmbientAudioPlaying] = useState(false)
   const [clipCat, setClipCat] = useState<"all" | "code" | "link" | "2fa">("all")
+  const [cleanLinksOn, setCleanLinksOn] = useState(true)
   const [totpUnlocked, setTotpUnlocked] = useState(true)
 
   const elapsedRef = useRef(0)
@@ -135,6 +142,62 @@ export function LiveNotchTour({ copy, lang, externalChapter }: Props) {
     }, 900)
     return () => window.clearInterval(id)
   }, [chapterIdx, copy.chapters])
+
+  // Real 0 KB WebAudio procedural ambient soundscape (Rain / Brown Noise) when user clicks Listen
+  useEffect(() => {
+    const stopAudio = () => {
+      if (audioCtxRef.current) {
+        audioCtxRef.current.close().catch(() => {})
+        audioCtxRef.current = null
+        audioGainRef.current = null
+      }
+    }
+    if (!ambientAudioPlaying || ambientMode === "off") {
+      stopAudio()
+      return
+    }
+    try {
+      const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+      if (!AC) return
+      const ctx = new AC()
+      const bufferSize = ctx.sampleRate * 2
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate)
+      const data = buffer.getChannelData(0)
+      let lastOut = 0
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1
+        if (ambientMode === "brown") {
+          lastOut = (lastOut + 0.02 * white) / 1.02
+          data[i] = lastOut * 2.2
+        } else {
+          data[i] = white * 0.35
+        }
+      }
+      const source = ctx.createBufferSource()
+      source.buffer = buffer
+      source.loop = true
+
+      const filter = ctx.createBiquadFilter()
+      filter.type = ambientMode === "rain" ? "bandpass" : "lowpass"
+      filter.frequency.value = ambientMode === "rain" ? 1150 : 340
+      filter.Q.value = ambientMode === "rain" ? 0.65 : 0.7
+
+      const gain = ctx.createGain()
+      gain.gain.setValueAtTime(0.001, ctx.currentTime)
+      gain.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + 0.35)
+
+      source.connect(filter)
+      filter.connect(gain)
+      gain.connect(ctx.destination)
+      source.start()
+
+      audioCtxRef.current = ctx
+      audioGainRef.current = gain
+    } catch {
+      setAmbientAudioPlaying(false)
+    }
+    return stopAudio
+  }, [ambientAudioPlaying, ambientMode])
 
   const current = copy.chapters[chapterIdx]
   const stopAuto = () => {
@@ -315,6 +378,9 @@ export function LiveNotchTour({ copy, lang, externalChapter }: Props) {
                 color: "#f5f5f7",
               }}
             >
+              {/* Organic snow cap along top edge in Pill Mode when snow is active */}
+              {snowOn && notchMode === "pill" && <span className="ea-snow-cap" aria-hidden="true" />}
+
               {/* Hardware notch camera cap */}
               {notchMode === "notch" && (
                 <div
@@ -459,6 +525,18 @@ export function LiveNotchTour({ copy, lang, externalChapter }: Props) {
                           <strong className="text-white">{TRACKS[(trackIdx + 1) % TRACKS.length].title}</strong>
                         </span>
                         <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              stopAuto()
+                              setPodcastMode((pm) => !pm)
+                            }}
+                            className={`rounded-full px-2 py-0.5 font-mono text-[10px] transition ${
+                              podcastMode ? "bg-[#f5d27a] font-semibold text-black" : "bg-white/12 text-white/75"
+                            }`}
+                          >
+                            ±15s
+                          </button>
                           <button
                             type="button"
                             onClick={() => {
@@ -707,9 +785,9 @@ export function LiveNotchTour({ copy, lang, externalChapter }: Props) {
                           ))}
                         </div>
                       </div>
-                      <div className="flex flex-col items-end gap-1">
-                        <span className="text-[10px] text-white/55">0 KB AVAudioEngine</span>
-                        <div className="flex gap-1">
+                      <div className="flex flex-col items-end gap-1.5">
+                        <span className="text-[10px] text-white/55">0 KB AVAudioEngine · WebAudio</span>
+                        <div className="flex flex-wrap items-center justify-end gap-1">
                           {(["rain", "brown", "off"] as const).map((a) => (
                             <button
                               key={a}
@@ -717,6 +795,7 @@ export function LiveNotchTour({ copy, lang, externalChapter }: Props) {
                               onClick={() => {
                                 stopAuto()
                                 setAmbientMode(a)
+                                if (a === "off") setAmbientAudioPlaying(false)
                               }}
                               className={`rounded-full px-2.5 py-0.5 text-[10px] capitalize ${
                                 ambientMode === a ? "bg-white text-black" : "bg-white/10 text-white/70"
@@ -725,6 +804,28 @@ export function LiveNotchTour({ copy, lang, externalChapter }: Props) {
                               {a}
                             </button>
                           ))}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              stopAuto()
+                              if (ambientMode === "off") setAmbientMode("rain")
+                              setAmbientAudioPlaying((on) => !on)
+                            }}
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold transition ${
+                              ambientAudioPlaying
+                                ? "bg-[#32d74b] text-black"
+                                : "bg-[#f5a623]/25 text-[#f5d27a] hover:bg-[#f5a623]/40"
+                            }`}
+                          >
+                            {ambientAudioPlaying ? <VolumeX size={10} /> : <Volume2 size={10} />}
+                            {ambientAudioPlaying
+                              ? lang === "tr"
+                                ? "Sustur"
+                                : "Mute"
+                              : lang === "tr"
+                                ? "Dinle"
+                                : "Listen"}
+                          </button>
                         </div>
                       </div>
                     </div>
@@ -733,40 +834,63 @@ export function LiveNotchTour({ copy, lang, externalChapter }: Props) {
                   {/* Chapter 6: Clipboard & Notes */}
                   {current.id === "clipboard" && (
                     <div className="flex flex-col gap-2">
-                      <div className="flex items-center gap-1.5">
-                        {(["all", "code", "link", "2fa"] as const).map((cat) => (
-                          <button
-                            key={cat}
-                            type="button"
-                            onClick={() => {
-                              stopAuto()
-                              setClipCat(cat)
-                            }}
-                            className={`rounded-full px-2.5 py-0.5 text-[10px] uppercase ${
-                              clipCat === cat ? "bg-[#32d74b] font-semibold text-black" : "bg-white/10 text-white/75"
-                            }`}
-                          >
-                            {cat}
-                          </button>
-                        ))}
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <div className="flex items-center gap-1.5">
+                          {(["all", "code", "link", "2fa"] as const).map((cat) => (
+                            <button
+                              key={cat}
+                              type="button"
+                              onClick={() => {
+                                stopAuto()
+                                setClipCat(cat)
+                              }}
+                              className={`rounded-full px-2.5 py-0.5 text-[10px] uppercase ${
+                                clipCat === cat ? "bg-[#32d74b] font-semibold text-black" : "bg-white/10 text-white/75"
+                              }`}
+                            >
+                              {cat}
+                            </button>
+                          ))}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            stopAuto()
+                            setCleanLinksOn((c) => !c)
+                          }}
+                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-medium transition ${
+                            cleanLinksOn ? "bg-[#32d74b]/20 text-[#32d74b]" : "bg-white/10 text-white/60"
+                          }`}
+                        >
+                          {cleanLinksOn ? "✓ Clean URL" : "UTM Raw"}
+                        </button>
                       </div>
                       <div className="grid grid-cols-2 gap-2 text-[11px]">
                         <div className="rounded-lg bg-white/[0.06] p-2.5">
-                          <span className="rounded-full bg-[#32d74b]/20 px-2 py-0.5 font-mono text-[10px] text-[#32d74b]">
-                            2FA · 482 910
-                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="rounded-full bg-[#32d74b]/20 px-2 py-0.5 font-mono text-[9.5px] text-[#32d74b]">
+                              2FA · 482 910
+                            </span>
+                            <span className="rounded-full bg-white/10 px-1.5 py-0.5 font-mono text-[9px] text-white/75">
+                              QR Scan
+                            </span>
+                          </div>
                           <p className="mt-1.5 truncate font-mono text-[10.5px] text-white/75">
-                            {clipCat === "code" ? '{"sandbox":true,"cpu":0}' : "https://lunula.kutluhangil.dev"}
+                            {clipCat === "code"
+                              ? '{"sandbox":true,"cpu":0}'
+                              : cleanLinksOn
+                                ? "https://lunula.kutluhangil.dev"
+                                : "https://lunula.kutluhangil.dev?utm_source=x"}
                           </p>
                         </div>
                         <div className="rounded-lg bg-white/[0.06] p-2.5">
                           <span className="text-[10px] text-[#f5d27a]">
-                            {lang === "tr" ? "Hızlı Not · Sabit" : "Quick Note · Pinned"}
+                            {lang === "tr" ? "⌘K Birim & Döviz · AI Pano" : "⌘K Converter · AI Clipboard"}
                           </span>
-                          <p className="mt-1 text-[10.5px] text-white/80">
+                          <p className="mt-1 font-mono text-[10.5px] text-white/80">
                             {lang === "tr"
-                              ? "Seçili metni çentiğe sürükleyip bırakabilirsin."
-                              : "Drag & drop selected text straight onto the island."}
+                              ? "$14.20 → ₺511.20 · 90°F → 32.2°C"
+                              : "$14.20 → ₺511.20 · 90°F → 32.2°C"}
                           </p>
                         </div>
                       </div>
@@ -806,21 +930,28 @@ export function LiveNotchTour({ copy, lang, externalChapter }: Props) {
                     </div>
                   )}
 
-                  {/* Chapter 8: Sandbox & 0.00% CPU */}
+                  {/* Chapter 8: Sandbox, Telemetry & World Clock */}
                   {current.id === "sandbox" && (
-                    <div className="grid grid-cols-3 gap-2 text-center">
-                      {[
-                        { v: "0.00%", l: lang === "tr" ? "Boşta CPU" : "Idle CPU", c: "#32d74b" },
-                        { v: "0", l: lang === "tr" ? "Özel API" : "Private APIs", c: "#f5d27a" },
-                        { v: "468", l: lang === "tr" ? "Yeşil Test" : "Passing Tests", c: "#8ab4ff" },
-                      ].map((stat) => (
-                        <div key={stat.l} className="rounded-xl bg-white/[0.06] py-3">
-                          <div className="font-mono text-[20px] font-bold" style={{ color: stat.c }}>
-                            {stat.v}
+                    <div className="flex flex-col gap-2">
+                      <div className="grid grid-cols-3 gap-2 text-center">
+                        {[
+                          { v: "0.00%", l: lang === "tr" ? "Boşta CPU" : "Idle CPU", c: "#32d74b" },
+                          { v: "0", l: lang === "tr" ? "Özel API" : "Private APIs", c: "#f5d27a" },
+                          { v: "476+", l: lang === "tr" ? "Yeşil Test" : "Passing Tests", c: "#8ab4ff" },
+                        ].map((stat) => (
+                          <div key={stat.l} className="rounded-xl bg-white/[0.06] py-2.5">
+                            <div className="font-mono text-[18px] font-bold" style={{ color: stat.c }}>
+                              {stat.v}
+                            </div>
+                            <div className="mt-0.5 text-[10px] text-white/65">{stat.l}</div>
                           </div>
-                          <div className="mt-0.5 text-[10.5px] text-white/65">{stat.l}</div>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/[0.06] px-3 py-1.5 font-mono text-[10px] text-white/75">
+                        <span>Wi-Fi -52 dBm · 5 GHz</span>
+                        <span>{lang === "tr" ? "Pil %96 · 84 döngü" : "Battery 96% · 84 cyc"}</span>
+                        <span className="text-[#f5d27a]">SF 02:15 · Tokyo 19:15</span>
+                      </div>
                     </div>
                   )}
                 </div>
