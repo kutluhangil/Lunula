@@ -1329,6 +1329,7 @@ struct LauncherAndHubPopover: View {
     @State private var newShortcut = ""
     @State private var newReminder = ""
     @State private var newSymbol = ""
+    @State private var newFeedURL = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -1336,6 +1337,7 @@ struct LauncherAndHubPopover: View {
                 Text("tools.hub.apps", bundle: .module).tag(0)
                 Text("tools.hub.reminders", bundle: .module).tag(1)
                 Text("tools.hub.stocks", bundle: .module).tag(2)
+                Text("tools.hub.feed", bundle: .module).tag(3)
             }
             .pickerStyle(.segmented)
             .labelsHidden()
@@ -1345,12 +1347,14 @@ struct LauncherAndHubPopover: View {
                 launcherSection
             case 1:
                 remindersSection
-            default:
+            case 2:
                 stocksSection
+            default:
+                liveFeedSection
             }
         }
         .padding(10)
-        .frame(width: 280)
+        .frame(width: 296)
         .islandPopoverChrome(quickTools.surfaceMaterial())
     }
 
@@ -1648,6 +1652,92 @@ struct LauncherAndHubPopover: View {
         quickTools.addStockSymbol(trimmed)
         newSymbol = ""
         quickTools.refreshStocks()
+    }
+
+    private var liveFeedSection: some View {
+        let sources = quickTools.liveFeedSources()
+        let items = quickTools.liveFeedItems()
+        let isLoading = quickTools.isLiveFeedLoading()
+        return VStack(alignment: .leading, spacing: 6) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 5) {
+                    ForEach(LiveFeedSource.presets) { preset in
+                        let active = sources.contains(where: { $0.id == preset.id })
+                        Button {
+                            quickTools.toggleLiveFeedPreset(preset)
+                            quickTools.refreshLiveFeed()
+                        } label: {
+                            Text(preset.name)
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(active ? Color.black : Palette.textSecondary)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(active ? Palette.amberGold : Palette.inkPressed, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+
+            HStack(spacing: 4) {
+                TextField(String(localized: "tools.feed.placeholder", bundle: .module), text: $newFeedURL)
+                    .textFieldStyle(.roundedBorder)
+                    .onSubmit(submitFeedURL)
+                Button(action: submitFeedURL) {
+                    Image(systemName: "plus.circle.fill")
+                }
+                .buttonStyle(.plain)
+                Button(action: quickTools.refreshLiveFeed) {
+                    if isLoading {
+                        ProgressView().controlSize(.mini).frame(width: 12, height: 12)
+                    } else {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.system(size: 11))
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+
+            if items.isEmpty {
+                Text("tools.feed.empty", bundle: .module)
+                    .font(TypeToken.caption.font)
+                    .foregroundStyle(.secondary)
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(items) { item in
+                            Button {
+                                if let url = item.linkURL { quickTools.openURL(url) }
+                            } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.title)
+                                        .font(.system(size: 11, weight: .medium))
+                                        .foregroundStyle(Palette.textPrimary)
+                                        .lineLimit(2)
+                                        .multilineTextAlignment(.leading)
+                                    Text(verbatim: item.sourceName)
+                                        .font(.system(size: 9.5, weight: .semibold))
+                                        .foregroundStyle(Palette.amberGold)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.vertical, 2)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                .frame(maxHeight: 150)
+            }
+        }
+        .onAppear(perform: quickTools.refreshLiveFeed)
+    }
+
+    private func submitFeedURL() {
+        let trimmed = newFeedURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        quickTools.addLiveFeedSource(trimmed)
+        newFeedURL = ""
+        quickTools.refreshLiveFeed()
     }
 }
 

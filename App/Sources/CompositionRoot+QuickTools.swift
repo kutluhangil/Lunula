@@ -421,7 +421,18 @@ extension CompositionRoot {
                     return (false, "Gemini API")
                 }
             },
-            externalIdleStyle: { [unowned self] in settings.settings.externalIdleStyle })
+            externalIdleStyle: { [unowned self] in settings.settings.externalIdleStyle },
+            liveFeedSources: { [unowned self] in liveFeedStore.sources },
+            liveFeedItems: { [unowned self] in liveFeedStore.items },
+            isLiveFeedLoading: { [unowned self] in liveFeedStore.isLoading },
+            refreshLiveFeed: { [unowned self] in liveFeedService.refreshAll() },
+            toggleLiveFeedPreset: { [unowned self] preset in liveFeedStore.togglePreset(preset) },
+            addLiveFeedSource: { [unowned self] rawURL in
+                if liveFeedStore.addSource(name: "", urlString: rawURL) {
+                    feedback.play(.alignment)
+                }
+            },
+            removeLiveFeedSource: { [unowned self] id in liveFeedStore.removeSource(id: id) })
     }
 
     func syncAudioSpectrum() {

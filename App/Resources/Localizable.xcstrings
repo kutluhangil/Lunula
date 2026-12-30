@@ -1174,6 +1174,57 @@
         }
       }
     },
+    "onboarding.tips.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Double-tap ⌥ to toggle · Hover notch to peek · Drop files to Pocket."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çift ⌥ ile aç/kapat · Çentiğe gelip göz at · Dosyaları Pocket'a bırak."
+          }
+        }
+      }
+    },
+    "onboarding.tips.copyHooks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy AI Hooks"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI Kancaları"
+          }
+        }
+      }
+    },
+    "onboarding.tips.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick Gestures & AI Agents"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hızlı Hareketler & AI Ajanları"
+          }
+        }
+      }
+    },
     "onboarding.start": {
       "extractionState": "manual",
       "localizations": {

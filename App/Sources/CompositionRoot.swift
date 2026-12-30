@@ -73,6 +73,8 @@ final class CompositionRoot {
     lazy var appleReminders = RemindersService(reader: EventKitReminderReader())
     lazy var stocksStore = StocksWatchlistStore(defaults: .standard)
     lazy var stocksService = StocksService(store: stocksStore)
+    lazy var liveFeedStore = LiveFeedStore(defaults: .standard)
+    lazy var liveFeedService = LiveFeedService(store: liveFeedStore)
     lazy var aiUsageStore = AIUsageStore(defaults: .standard, time: time)
     lazy var focusHistory = FocusHistoryStore(defaults: .standard)
     lazy var systemStats = SystemStatsService()

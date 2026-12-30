@@ -266,6 +266,13 @@ public struct QuickToolsActions {
     public var resolvePlanReview: @MainActor (String, Bool) -> Void = { _, _ in }
     public var quickAIPrivacyBadge: @MainActor () -> (isLocal: Bool, label: String) = { (true, "On-Device") }
     public var externalIdleStyle: @MainActor () -> ExternalIdleStyle = { .hidden }
+    public var liveFeedSources: @MainActor () -> [LiveFeedSource] = { [] }
+    public var liveFeedItems: @MainActor () -> [LiveFeedItem] = { [] }
+    public var isLiveFeedLoading: @MainActor () -> Bool = { false }
+    public var refreshLiveFeed: @MainActor () -> Void = {}
+    public var toggleLiveFeedPreset: @MainActor (LiveFeedSource) -> Void = { _ in }
+    public var addLiveFeedSource: @MainActor (String) -> Void = { _ in }
+    public var removeLiveFeedSource: @MainActor (String) -> Void = { _ in }
 
     public init(
         isKeepAwakeActive: @escaping @MainActor () -> Bool = { false },
@@ -428,7 +435,14 @@ public struct QuickToolsActions {
         pendingPlans: @escaping @MainActor () -> [AgentPlanReviewRequest] = { [] },
         resolvePlanReview: @escaping @MainActor (String, Bool) -> Void = { _, _ in },
         quickAIPrivacyBadge: @escaping @MainActor () -> (isLocal: Bool, label: String) = { (true, "On-Device") },
-        externalIdleStyle: @escaping @MainActor () -> ExternalIdleStyle = { .hidden }
+        externalIdleStyle: @escaping @MainActor () -> ExternalIdleStyle = { .hidden },
+        liveFeedSources: @escaping @MainActor () -> [LiveFeedSource] = { [] },
+        liveFeedItems: @escaping @MainActor () -> [LiveFeedItem] = { [] },
+        isLiveFeedLoading: @escaping @MainActor () -> Bool = { false },
+        refreshLiveFeed: @escaping @MainActor () -> Void = {},
+        toggleLiveFeedPreset: @escaping @MainActor (LiveFeedSource) -> Void = { _ in },
+        addLiveFeedSource: @escaping @MainActor (String) -> Void = { _ in },
+        removeLiveFeedSource: @escaping @MainActor (String) -> Void = { _ in }
     ) {
         self.isKeepAwakeActive = isKeepAwakeActive
         self.toggleKeepAwake = toggleKeepAwake
@@ -586,6 +600,13 @@ public struct QuickToolsActions {
         self.resolvePlanReview = resolvePlanReview
         self.quickAIPrivacyBadge = quickAIPrivacyBadge
         self.externalIdleStyle = externalIdleStyle
+        self.liveFeedSources = liveFeedSources
+        self.liveFeedItems = liveFeedItems
+        self.isLiveFeedLoading = isLiveFeedLoading
+        self.refreshLiveFeed = refreshLiveFeed
+        self.toggleLiveFeedPreset = toggleLiveFeedPreset
+        self.addLiveFeedSource = addLiveFeedSource
+        self.removeLiveFeedSource = removeLiveFeedSource
     }
 }
 

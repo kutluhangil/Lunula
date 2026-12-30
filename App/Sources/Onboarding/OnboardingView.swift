@@ -1,14 +1,15 @@
+import AppKit
 import IslandCore
 import IslandDesign
 import SwiftUI
 
-/// Single-screen first-launch setup: style, surface material, launch-at-login (off by default), and Start button.
-/// Dimensions: strictly 420 × 320 pt, continuous 16 pt corner radius, #08080A basalt background.
-/// Zero TCC permission prompts (spec §7).
+/// Single-screen first-launch setup: style, surface material, launch-at-login (off by default),
+/// quick gesture/hook tips, and Start button. Zero TCC permission prompts (spec §7).
 struct OnboardingView: View {
     @State private var launchAtLogin = false
     @State private var selectedStyle: IslandVisualStyle
     @State private var selectedMaterial: IslandSurfaceMaterial
+    @State private var copiedHooks = false
     let onStart: @MainActor (Bool, IslandVisualStyle, IslandSurfaceMaterial) -> Void
 
     init(
@@ -29,15 +30,36 @@ struct OnboardingView: View {
             )
 
             VStack(alignment: .leading, spacing: 0) {
-                Text("onboarding.title")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Palette.textPrimary)
+                HStack(alignment: .center, spacing: 8) {
+                    Text("onboarding.title")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Palette.textPrimary)
+                    Spacer(minLength: 4)
+                    Button {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(ActivitiesSettingsView.hookInstallerCommand, forType: .string)
+                        copiedHooks = true
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: copiedHooks ? "checkmark" : "terminal")
+                                .font(.system(size: 9.5, weight: .semibold))
+                            Text(copiedHooks ? "settings.customActivities.copied" : "onboarding.tips.copyHooks")
+                                .font(.system(size: 10.5, weight: .semibold))
+                        }
+                        .foregroundStyle(copiedHooks ? Palette.signalGreen : Palette.amberGold)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Palette.inkRaised, in: Capsule())
+                        .overlay(Capsule().stroke(Palette.hairline, lineWidth: 0.5))
+                    }
+                    .buttonStyle(.plain)
+                }
 
                 Text("onboarding.subtitle")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(Palette.textSecondary)
                     .lineLimit(1)
-                    .padding(.top, 4)
+                    .padding(.top, 2)
 
                 VStack(spacing: 0) {
                     HStack(spacing: 8) {
@@ -56,7 +78,7 @@ struct OnboardingView: View {
                         )
                     }
                     .padding(.horizontal, 12)
-                    .frame(height: 36)
+                    .frame(height: 32)
 
                     Divider().background(Palette.hairline)
 
@@ -81,7 +103,7 @@ struct OnboardingView: View {
                         )
                     }
                     .padding(.horizontal, 12)
-                    .frame(height: 36)
+                    .frame(height: 32)
 
                     Divider().background(Palette.hairline)
 
@@ -97,7 +119,7 @@ struct OnboardingView: View {
                             .fixedSize()
                     }
                     .padding(.horizontal, 12)
-                    .frame(height: 34)
+                    .frame(height: 30)
                 }
                 .background(Palette.inkRaised)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -105,9 +127,15 @@ struct OnboardingView: View {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
                         .stroke(Palette.hairline, lineWidth: 0.5)
                 )
-                .padding(.top, 10)
+                .padding(.top, 8)
 
-                Spacer(minLength: 8)
+                Text("onboarding.tips.body")
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(Palette.textTertiary)
+                    .lineLimit(1)
+                    .padding(.top, 6)
+
+                Spacer(minLength: 6)
 
                 Button {
                     onStart(launchAtLogin, selectedStyle, selectedMaterial)
@@ -116,7 +144,7 @@ struct OnboardingView: View {
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Color.black)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 34)
+                        .frame(height: 32)
                         .background(Palette.textPrimary)
                         .clipShape(Capsule())
                 }
@@ -124,8 +152,8 @@ struct OnboardingView: View {
                 .keyboardShortcut(.defaultAction)
             }
             .padding(.horizontal, 20)
-            .padding(.top, 10)
-            .padding(.bottom, 14)
+            .padding(.top, 8)
+            .padding(.bottom, 12)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .frame(width: 420, height: 320)
