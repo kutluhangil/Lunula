@@ -922,7 +922,15 @@ struct SystemStatsPopover: View {
                     .font(TypeToken.title.font)
                     .monospacedDigit()
                 }
+                Spacer(minLength: 4)
+                Button(action: quickTools.refreshSystemStats) {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Palette.textSecondary)
+                }
+                .buttonStyle(.plain)
             }
+            .onAppear(perform: quickTools.refreshSystemStats)
 
             Divider()
             HStack(spacing: 6) {

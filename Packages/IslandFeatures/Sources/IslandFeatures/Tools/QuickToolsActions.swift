@@ -273,6 +273,7 @@ public struct QuickToolsActions {
     public var toggleLiveFeedPreset: @MainActor (LiveFeedSource) -> Void = { _ in }
     public var addLiveFeedSource: @MainActor (String) -> Void = { _ in }
     public var removeLiveFeedSource: @MainActor (String) -> Void = { _ in }
+    public var refreshSystemStats: @MainActor () -> Void = {}
 
     public init(
         isKeepAwakeActive: @escaping @MainActor () -> Bool = { false },
@@ -442,7 +443,8 @@ public struct QuickToolsActions {
         refreshLiveFeed: @escaping @MainActor () -> Void = {},
         toggleLiveFeedPreset: @escaping @MainActor (LiveFeedSource) -> Void = { _ in },
         addLiveFeedSource: @escaping @MainActor (String) -> Void = { _ in },
-        removeLiveFeedSource: @escaping @MainActor (String) -> Void = { _ in }
+        removeLiveFeedSource: @escaping @MainActor (String) -> Void = { _ in },
+        refreshSystemStats: @escaping @MainActor () -> Void = {}
     ) {
         self.isKeepAwakeActive = isKeepAwakeActive
         self.toggleKeepAwake = toggleKeepAwake
@@ -607,6 +609,7 @@ public struct QuickToolsActions {
         self.toggleLiveFeedPreset = toggleLiveFeedPreset
         self.addLiveFeedSource = addLiveFeedSource
         self.removeLiveFeedSource = removeLiveFeedSource
+        self.refreshSystemStats = refreshSystemStats
     }
 }
 

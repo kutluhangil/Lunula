@@ -54,8 +54,7 @@ extension CompositionRoot {
             toggleNotePin: { [unowned self] id in quickNotes.togglePin(id) },
             removeNote: { [unowned self] id in quickNotes.remove(id) },
             clipboardEntries: { [unowned self] in
-                pasteboardMonitor.checkNow()
-                return clipboardStore.entries
+                clipboardStore.entries
             },
             toggleClipboardPin: { [unowned self] id in clipboardStore.togglePin(id) },
             removeClipboardEntry: { [unowned self] id in clipboardStore.remove(id) },
@@ -68,8 +67,7 @@ extension CompositionRoot {
             teleprompterSpeed: { [unowned self] in teleprompter.pointsPerSecond },
             setTeleprompterSpeed: { [unowned self] speed in teleprompter.pointsPerSecond = speed },
             systemStats: { [unowned self] in
-                let s = systemStats.refresh()
-                externalDrives.refreshDrives()
+                let s = systemStats.snapshot
                 return SystemStatsItem(
                     cpuPercent: s.cpuPercent,
                     memoryPercent: s.memoryPercent,
@@ -195,8 +193,7 @@ extension CompositionRoot {
             },
             clearQuickAI: { [unowned self] in quickAI.clearConversation() },
             isMirrorAuthorized: { [unowned self] in
-                cameraMirror.refreshAuthState()
-                return cameraMirror.authState == .authorized
+                cameraMirror.authState == .authorized
             },
             isMirrorDenied: { [unowned self] in cameraMirror.authState == .denied },
             startMirrorPreview: { [unowned self] in await cameraMirror.startAndMakePreviewView() },
@@ -212,13 +209,11 @@ extension CompositionRoot {
                 startScreenCapture(asGIF: asGIF, selectRegion: selectRegion)
             },
             latestClipboardText: { [unowned self] in
-                pasteboardMonitor.checkNow()
-                return clipboardStore.entries.first(where: { $0.kind == .text })?.text
+                clipboardStore.entries.first(where: { $0.kind == .text })?.text
             },
             cancelQuickAI: { [unowned self] in quickAI.cancelGeneration() },
             filteredClipboardEntries: { [unowned self] query in
-                pasteboardMonitor.checkNow()
-                return clipboardStore.filteredEntries(query: query)
+                clipboardStore.filteredEntries(query: query)
             },
             clipboardImage: { [unowned self] fileName in
                 pasteboardMonitor.loadImage(fileName: fileName)
@@ -432,7 +427,11 @@ extension CompositionRoot {
                     feedback.play(.alignment)
                 }
             },
-            removeLiveFeedSource: { [unowned self] id in liveFeedStore.removeSource(id: id) })
+            removeLiveFeedSource: { [unowned self] id in liveFeedStore.removeSource(id: id) },
+            refreshSystemStats: { [unowned self] in
+                systemStats.refreshAsync(minInterval: 0.5)
+                externalDrives.refreshDrivesAsync()
+            })
     }
 
     func syncAudioSpectrum() {

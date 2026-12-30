@@ -116,7 +116,10 @@ private final class MirroredCameraPreviewView: NSView {
     }
 
     public func refreshAuthState() {
-        authState = Self.readAuthorizationState()
+        let next = Self.readAuthorizationState()
+        if next != authState {
+            authState = next
+        }
     }
 
     @discardableResult

@@ -35,4 +35,27 @@ import Testing
         #expect(followUp.uploadBytesPerSec >= 0)
         #expect(service.snapshot == followUp)
     }
+
+    @Test @MainActor func refreshDrivesDoesNotEmitSpuriousObservationInvalidationWhenUnchanged() {
+        let monitor = ExternalDriveMonitor()
+        monitor.refreshDrives()
+        nonisolated(unsafe) var invalidated = false
+        withObservationTracking {
+            _ = monitor.drives
+        } onChange: {
+            invalidated = true
+        }
+        monitor.refreshDrives()
+        #expect(invalidated == false)
+    }
+
+    @Test @MainActor func refreshAsyncUpdatesOffMainThreadWithoutBlocking() async throws {
+        let service = SystemStatsService()
+        service.refreshAsync(minInterval: 0)
+        for _ in 0..<40 {
+            if service.snapshot.memoryTotalGB > 0 { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(service.snapshot.memoryTotalGB > 0)
+    }
 }

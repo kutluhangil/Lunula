@@ -53,6 +53,8 @@ final class CompositionRoot {
     var shelfIcons: [UUID: NSImage] = [:]
     var activeCallAppName: String?
     var wasCameraInUse = false
+    var wasAnyIslandOpen = false
+    var lastDropletUpdateUptime: TimeInterval = 0
     let power = PowerMonitor()
     lazy var keepAwake = KeepAwakeService(time: time)
     lazy var audioDevices = AudioDeviceService()
@@ -713,7 +715,13 @@ final class CompositionRoot {
                     totp.lockIfRequired()
                 }
                 syncAudioSpectrum()
-                if anyOpen { pasteboardMonitor.checkNow() }
+                if anyOpen && !wasAnyIslandOpen {
+                    pasteboardMonitor.checkNow()
+                    cameraMirror.refreshAuthState()
+                    systemStats.refreshAsync(minInterval: 2.0)
+                    externalDrives.refreshDrivesAsync()
+                }
+                wasAnyIslandOpen = anyOpen
                 if island.store.state.phase == .expanded(.home), settings.settings.enabledFeatures.contains(.weather) {
                     Task { await weather.islandBecameVisible() }
                 }
@@ -842,10 +850,19 @@ final class CompositionRoot {
     }
 
     func updateDroplet(for island: ScreenIsland, localPoint: CGPoint?, velocity: CGSize) {
+        if case .expanded = island.store.state.phase {
+            if island.dropletTension != .zero { island.dropletTension = .zero }
+            return
+        }
         guard settings.settings.waterDropletEffect else {
             if island.dropletTension != .zero { island.dropletTension = .zero }
             return
         }
+        let now = ProcessInfo.processInfo.systemUptime
+        if localPoint != nil, (now - lastDropletUpdateUptime) < 0.032 {
+            return
+        }
+        lastDropletUpdateUptime = now
         let target: DropletTension
         if let localPoint,
             let hoverRect = IslandRootView.hoverRegion(
@@ -864,8 +881,13 @@ final class CompositionRoot {
         } else {
             target = .zero
         }
-        guard target != island.dropletTension else { return }
-        withAnimation(.spring(duration: 0.42, bounce: 0.12)) {
+        let current = island.dropletTension
+        guard
+            abs(target.pullX - current.pullX) >= 0.35
+                || abs(target.pullY - current.pullY) >= 0.35
+                || (target == .zero && current != .zero)
+        else { return }
+        withAnimation(.spring(duration: 0.36, bounce: 0.1)) {
             island.dropletTension = target
         }
     }

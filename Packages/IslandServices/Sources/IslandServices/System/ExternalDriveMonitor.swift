@@ -76,7 +76,24 @@ public struct MountedDrive: Identifiable, Equatable, Sendable {
         }
     }
 
+    public func refreshDrivesAsync() {
+        Task.detached(priority: .utility) { [weak self] in
+            let next = Self.scanMountedDrives()
+            await MainActor.run { [weak self] in
+                guard let self, next != self.drives else { return }
+                self.drives = next
+            }
+        }
+    }
+
     public func refreshDrives() {
+        let next = Self.scanMountedDrives()
+        if next != drives {
+            drives = next
+        }
+    }
+
+    private nonisolated static func scanMountedDrives() -> [MountedDrive] {
         let keys: [URLResourceKey] = [
             .volumeNameKey, .volumeIsRemovableKey, .volumeIsEjectableKey, .volumeIsInternalKey,
         ]
@@ -84,10 +101,9 @@ public struct MountedDrive: Identifiable, Equatable, Sendable {
             let urls = FileManager.default.mountedVolumeURLs(
                 includingResourceValuesForKeys: keys, options: [.skipHiddenVolumes])
         else {
-            drives = []
-            return
+            return []
         }
-        drives = urls.compactMap { url -> MountedDrive? in
+        return urls.compactMap { url -> MountedDrive? in
             guard let vals = try? url.resourceValues(forKeys: Set(keys)) else { return nil }
             let removable = vals.volumeIsRemovable == true || vals.volumeIsEjectable == true
             let isExternal = vals.volumeIsInternal == false

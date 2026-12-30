@@ -115,6 +115,8 @@ public struct SystemStatsSnapshot: Equatable, Sendable {
     @ObservationIgnored private var previousTicks: (user: UInt64, system: UInt64, idle: UInt64, nice: UInt64)?
     @ObservationIgnored private var previousNetSample: (timestamp: TimeInterval, rxBytes: UInt64, txBytes: UInt64)?
     @ObservationIgnored private let dataUsageStore: DataUsageStore
+    @ObservationIgnored private var lastAsyncRefreshUptime: TimeInterval = 0
+    @ObservationIgnored private var refreshTask: Task<Void, Never>?
 
     public private(set) var snapshot = SystemStatsSnapshot(
         cpuPercent: 0, memoryPercent: 0, memoryUsedGB: 0, memoryTotalGB: 0, wirelessBatteries: [])
@@ -123,9 +125,53 @@ public struct SystemStatsSnapshot: Equatable, Sendable {
         self.dataUsageStore = dataUsageStore
     }
 
+    /// Runs IOKit, CoreWLAN, disk, and network probes off the main thread (throttled) and updates `snapshot` only on change.
+    public func refreshAsync(minInterval: TimeInterval = 2.0) {
+        let now = ProcessInfo.processInfo.systemUptime
+        if refreshTask != nil { return }
+        if lastAsyncRefreshUptime > 0, (now - lastAsyncRefreshUptime) < minInterval { return }
+        lastAsyncRefreshUptime = now
+        let prevTicks = previousTicks
+        refreshTask = Task.detached(priority: .utility) { [weak self] in
+            let cpuResult = Self.readCPUPercent(previous: prevTicks)
+            let mem = Self.readMemory()
+            let devices = Self.readWirelessBatteries()
+            let counters = Self.readNetworkCounters()
+            let disk = Self.readDiskCapacity()
+            let health = Self.readBatteryHealth()
+            let wifi = Self.readWiFiSignal()
+            await MainActor.run { [weak self] in
+                guard let self else { return }
+                self.refreshTask = nil
+                self.previousTicks = cpuResult.ticks
+                let net = self.readNetworkRates(current: counters)
+                let todayUsage = self.dataUsageStore.recordSample(
+                    rxBytes: counters.rxBytes, txBytes: counters.txBytes, at: Date())
+                let next = SystemStatsSnapshot(
+                    cpuPercent: cpuResult.percent,
+                    memoryPercent: mem.percent,
+                    memoryUsedGB: mem.usedGB,
+                    memoryTotalGB: mem.totalGB,
+                    wirelessBatteries: devices,
+                    downloadBytesPerSec: net.download,
+                    uploadBytesPerSec: net.upload,
+                    diskFreeGB: disk.freeGB,
+                    diskTotalGB: disk.totalGB,
+                    diskUsedPercent: disk.usedPercent,
+                    batteryHealth: health,
+                    wifiSignal: wifi,
+                    todayDataTotalText: DataUsageStore.formatBytes(todayUsage.totalBytes))
+                if next != self.snapshot {
+                    self.snapshot = next
+                }
+            }
+        }
+    }
+
     @discardableResult
     public func refresh() -> SystemStatsSnapshot {
-        let cpu = readCPUPercent()
+        let cpuResult = Self.readCPUPercent(previous: previousTicks)
+        previousTicks = cpuResult.ticks
         let mem = Self.readMemory()
         let devices = Self.readWirelessBatteries()
         let counters = Self.readNetworkCounters()
@@ -136,7 +182,7 @@ public struct SystemStatsSnapshot: Equatable, Sendable {
         let health = Self.readBatteryHealth()
         let wifi = Self.readWiFiSignal()
         let next = SystemStatsSnapshot(
-            cpuPercent: cpu,
+            cpuPercent: cpuResult.percent,
             memoryPercent: mem.percent,
             memoryUsedGB: mem.usedGB,
             memoryTotalGB: mem.totalGB,
@@ -149,7 +195,9 @@ public struct SystemStatsSnapshot: Equatable, Sendable {
             batteryHealth: health,
             wifiSignal: wifi,
             todayDataTotalText: DataUsageStore.formatBytes(todayUsage.totalBytes))
-        snapshot = next
+        if next != snapshot {
+            snapshot = next
+        }
         return next
     }
 
@@ -218,7 +266,9 @@ public struct SystemStatsSnapshot: Equatable, Sendable {
         return String(format: "%.1f MB/s", bytesPerSec / 1_048_576)
     }
 
-    private func readCPUPercent() -> Int {
+    private nonisolated static func readCPUPercent(
+        previous: (user: UInt64, system: UInt64, idle: UInt64, nice: UInt64)?
+    ) -> (percent: Int, ticks: (user: UInt64, system: UInt64, idle: UInt64, nice: UInt64)?) {
         var load = host_cpu_load_info_data_t()
         var count = mach_msg_type_number_t(
             MemoryLayout<host_cpu_load_info_data_t>.stride / MemoryLayout<integer_t>.stride)
@@ -227,25 +277,25 @@ public struct SystemStatsSnapshot: Equatable, Sendable {
                 host_statistics(mach_host_self(), HOST_CPU_LOAD_INFO, $0, &count)
             }
         }
-        guard result == KERN_SUCCESS else { return 0 }
+        guard result == KERN_SUCCESS else { return (0, previous) }
         let current = (
             user: UInt64(load.cpu_ticks.0),
             system: UInt64(load.cpu_ticks.1),
             idle: UInt64(load.cpu_ticks.2),
             nice: UInt64(load.cpu_ticks.3)
         )
-        defer { previousTicks = current }
-        guard let prev = previousTicks else { return 0 }
+        guard let prev = previous else { return (0, current) }
         let userDiff = current.user - prev.user
         let sysDiff = current.system - prev.system
         let idleDiff = current.idle - prev.idle
         let niceDiff = current.nice - prev.nice
         let total = userDiff + sysDiff + idleDiff + niceDiff
-        guard total > 0 else { return 0 }
-        return Int(((Double(userDiff + sysDiff + niceDiff) / Double(total)) * 100).rounded())
+        guard total > 0 else { return (0, current) }
+        let pct = Int(((Double(userDiff + sysDiff + niceDiff) / Double(total)) * 100).rounded())
+        return (pct, current)
     }
 
-    private static func readMemory() -> (percent: Int, usedGB: Double, totalGB: Double) {
+    private nonisolated static func readMemory() -> (percent: Int, usedGB: Double, totalGB: Double) {
         let totalBytes = Double(ProcessInfo.processInfo.physicalMemory)
         let totalGB = totalBytes / (1024 * 1024 * 1024)
         var vmStats = vm_statistics64()
@@ -267,7 +317,7 @@ public struct SystemStatsSnapshot: Equatable, Sendable {
         return (percent, usedGB, totalGB)
     }
 
-    public static func readWirelessBatteries() -> [WirelessDeviceBattery] {
+    nonisolated public static func readWirelessBatteries() -> [WirelessDeviceBattery] {
         var found: [WirelessDeviceBattery] = []
         let info = IOPSCopyPowerSourcesInfo().takeRetainedValue()
         let list = IOPSCopyPowerSourcesList(info).takeRetainedValue() as [CFTypeRef]

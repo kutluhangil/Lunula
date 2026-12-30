@@ -27,14 +27,18 @@ struct MarqueeText: View {
             .lineLimit(1)
             .hidden()
             .frame(minWidth: 0, maxWidth: .infinity)
-            .onGeometryChange(for: CGFloat.self, of: \.size.width) { boxWidth = $0 }
+            .onGeometryChange(for: CGFloat.self, of: \.size.width) { newWidth in
+                if abs(boxWidth - newWidth) > 0.5 { boxWidth = newWidth }
+            }
             .background {
                 Text(text)
                     .font(font)
                     .lineLimit(1)
                     .fixedSize()
                     .hidden()
-                    .onGeometryChange(for: CGFloat.self, of: \.size.width) { textWidth = $0 }
+                    .onGeometryChange(for: CGFloat.self, of: \.size.width) { newWidth in
+                        if abs(textWidth - newWidth) > 0.5 { textWidth = newWidth }
+                    }
             }
             .overlay(alignment: .center) {
                 if overflows && !reduceMotion {
