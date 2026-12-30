@@ -1,7 +1,7 @@
 name: Lunula
 options:
   bundleIdPrefix: com.kutluhangul
-  deploymentTarget: { macOS: "26.0" }
+  deploymentTarget: { macOS: "15.0" }
   createIntermediateGroups: true
   developmentLanguage: en
 configs:
@@ -92,7 +92,7 @@ targets:
       - package: KeyboardShortcuts
     settings:
       base:
-        PRODUCT_NAME: Lunula
+        PRODUCT_NAME: LunulaAppStore
         PRODUCT_BUNDLE_IDENTIFIER: com.kutluhangul.lunula
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_FILE: App/Info.plist

@@ -43,7 +43,7 @@ xcodebuild -project Lunula.xcodeproj \
     "${sign_args[@]}" \
     archive -quiet
 
-app="$archive_path/Products/Applications/Lunula.app"
+app="$archive_path/Products/Applications/LunulaAppStore.app"
 Scripts/check-entitlements.sh "$app"
 
 # Verify zero temporary-exception entitlements for Mac App Store Review

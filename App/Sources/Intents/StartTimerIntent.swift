@@ -3,7 +3,6 @@ import IslandCore
 
 struct StartTimerIntent: AppIntent {
     static let title: LocalizedStringResource = "intent.timer.title"
-    static let supportedModes: IntentModes = .background
 
     @Parameter(title: "intent.param.minutes", inclusiveRange: (1, 600)) var minutes: Double
 
@@ -22,7 +21,6 @@ struct StartTimerIntent: AppIntent {
 
 struct ToggleIslandIntent: AppIntent {
     static let title: LocalizedStringResource = "intent.toggle.title"
-    static let supportedModes: IntentModes = .background
 
     @Dependency private var toggler: IslandToggler
 

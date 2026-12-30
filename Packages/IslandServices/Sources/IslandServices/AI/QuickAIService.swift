@@ -25,6 +25,9 @@ public struct SystemOnDeviceLanguageModel: OnDeviceLanguageModelProviding {
 
     public func availability() -> OnDeviceModelAvailability {
         #if canImport(FoundationModels)
+            guard #available(macOS 26.0, *) else {
+                return .unavailable("Apple Intelligence requires macOS 26")
+            }
             switch SystemLanguageModel.default.availability {
             case .available:
                 return .available
@@ -51,6 +54,9 @@ public struct SystemOnDeviceLanguageModel: OnDeviceLanguageModelProviding {
         onPartial: @escaping @Sendable (String) async -> Void
     ) async throws -> String {
         #if canImport(FoundationModels)
+            guard #available(macOS 26.0, *) else {
+                throw QuickAIStreamError(message: "Apple Intelligence requires macOS 26")
+            }
             if case .unavailable(let reason) = availability() {
                 throw QuickAIStreamError(message: reason)
             }

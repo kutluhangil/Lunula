@@ -48,7 +48,6 @@ enum WorkspaceProfileAppEnum: String, AppEnum {
 
 struct ToggleKeepAwakeIntent: AppIntent {
     static let title: LocalizedStringResource = "intent.keepAwake.title"
-    static let supportedModes: IntentModes = .background
 
     @Dependency private var actions: LunulaQuickActionBridge
 
@@ -64,7 +63,6 @@ struct ToggleKeepAwakeIntent: AppIntent {
 
 struct ToggleMicMuteIntent: AppIntent {
     static let title: LocalizedStringResource = "intent.micMute.title"
-    static let supportedModes: IntentModes = .background
 
     @Dependency private var actions: LunulaQuickActionBridge
 
@@ -80,7 +78,6 @@ struct ToggleMicMuteIntent: AppIntent {
 
 struct StartPomodoroIntent: AppIntent {
     static let title: LocalizedStringResource = "intent.pomodoro.title"
-    static let supportedModes: IntentModes = .background
 
     @Dependency private var actions: LunulaQuickActionBridge
 
@@ -96,7 +93,6 @@ struct StartPomodoroIntent: AppIntent {
 
 struct SwitchWorkspaceProfileIntent: AppIntent {
     static let title: LocalizedStringResource = "intent.profile.title"
-    static let supportedModes: IntentModes = .background
 
     @Parameter(title: "intent.param.profile") var profile: WorkspaceProfileAppEnum
 

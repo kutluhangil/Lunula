@@ -4,7 +4,7 @@ import PackageDescription
 let package = Package(
     name: "IslandFeatures",
     defaultLocalization: "en",
-    platforms: [.macOS("26.0")],
+    platforms: [.macOS(.v15)],
     products: [.library(name: "IslandFeatures", targets: ["IslandFeatures"])],
     dependencies: [.package(path: "../IslandCore"), .package(path: "../IslandDesign")],
     targets: [

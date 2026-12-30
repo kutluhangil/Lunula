@@ -28,7 +28,7 @@ final class ScreenRegionSelector {
         else { return nil }
 
         let screenFrame = screen.frame
-        let displayID = screen.cgDirectDisplayID
+        let displayID = screen.lunulaDisplayID
         let scaleFactor = screen.backingScaleFactor
         let topSafeInset = max(screen.safeAreaInsets.top, 28) + 24
         let model = RegionOverlayModel(

@@ -436,7 +436,7 @@ extension CompositionRoot {
                 let mouse = NSEvent.mouseLocation
                 let activeScreen =
                     NSScreen.screens.first(where: { $0.frame.contains(mouse) }) ?? NSScreen.screens.first
-                displayID = activeScreen?.cgDirectDisplayID
+                displayID = activeScreen?.lunulaDisplayID
                 scaleFactor = activeScreen?.backingScaleFactor ?? 2.0
             }
 

@@ -35,7 +35,7 @@ cask "lunula" do
   desc "Native, sandboxed macOS notch island for media, timers, calendar, shelf, and tools"
   homepage "https://lunula.kutluhangil.dev"
 
-  depends_on macos: ">= :tahoe"
+  depends_on macos: ">= :sequoia"
 
   app "Lunula.app"
 

@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "IslandCore",
-    platforms: [.macOS("26.0")],
+    platforms: [.macOS(.v15)],
     products: [
         .library(name: "IslandCore", targets: ["IslandCore"]),
         .library(name: "IslandCoreTestSupport", targets: ["IslandCoreTestSupport"]),

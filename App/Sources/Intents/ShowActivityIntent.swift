@@ -3,7 +3,6 @@ import IslandCore
 
 struct ShowActivityIntent: AppIntent {
     static let title: LocalizedStringResource = "intent.show.title"
-    static let supportedModes: IntentModes = .background
 
     @Parameter(title: "intent.param.id") var id: String
     @Parameter(title: "intent.param.title") var title: String
@@ -35,7 +34,6 @@ struct ShowActivityIntent: AppIntent {
 
 struct UpdateActivityIntent: AppIntent {
     static let title: LocalizedStringResource = "intent.update.title"
-    static let supportedModes: IntentModes = .background
 
     @Parameter(title: "intent.param.id") var id: String
     @Parameter(title: "intent.param.title") var title: String
@@ -64,7 +62,6 @@ struct UpdateActivityIntent: AppIntent {
 
 struct EndActivityIntent: AppIntent {
     static let title: LocalizedStringResource = "intent.end.title"
-    static let supportedModes: IntentModes = .background
 
     @Parameter(title: "intent.param.id") var id: String
 
