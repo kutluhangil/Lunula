@@ -47,7 +47,8 @@ test("Turkish landing renders with zero errors, zero broken images, and interact
   await page.getByRole("radio", { name: /Hap Modu/i }).click()
 
   // Verify direct DMG download card & install instructions
-  await expect(page.locator("#kurulum")).toContainText("Lunula-4.3.0.dmg")
+  await expect(page.locator("#kurulum")).toContainText("Lunula-4.4.0.dmg")
+  await expect(page.locator("#kurulum")).toContainText("macOS 15")
   await expect(page.locator("#kurulum")).toContainText("xattr -cr /Applications/Lunula.app")
 
   // Verify contact address & privacy link in footer

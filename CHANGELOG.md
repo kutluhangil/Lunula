@@ -1,6 +1,16 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 4.4.0 (2026-12-30)
+
+Ecosystem Flagship Release — macOS 15 Sequoia compatibility, interactive AI control, customizable home layout, developer SDKs, and on-demand RSS micro-feed.
+
+- **macOS 15 Sequoia + macOS 26 Tahoe Compatibility:** Lowered minimum deployment target from `macOS 26.0` to `macOS 15.0 Sequoia` across the app, all 4 local Swift packages, and `Casks/lunula.rb` (`>= :sequoia`), with clean `#available(macOS 26.0, *)` guards for `Liquid Glass` (`.glassEffect`) and `FoundationModels` (`Apple Intelligence`).
+- **Interactive AI Control v2:** Added `POST /v1/question` (clickable multiple-choice option pills in the notch) and `POST /v1/plan` (Markdown plan review with Approve / Revise actions) + `POST /v1/activity/end` on the `127.0.0.1` loopback bridge; restart-safe persistence for pending approvals/questions/plans; automatic Burnrate `%80` (amber), `%95` (red), and `Reset` (green) quota threshold alerts; explicit `🔒 On-Device` vs `☁️ API` privacy badge in `QuickAIPopover`; 1-command CLI hook installer (`examples/hooks/install-hooks.sh`) with Settings Copy button; and SSH remote agent forwarding (`examples/hooks/ssh-remote-bridge.sh`).
+- **Customizable Home Cards, External Idle Modes & Agent Sound Pack:** Added user-selectable visibility and up/down priority ordering for Home cards (`Now Playing`, `Weather`, `Calendar`, `Timer`, `AI Burnrate`, `World Clock`), configurable idle display modes on notchless external monitors (`Hidden`, `Clock`, `AI Quota`, `Glow`), and selectable AI agent sound themes (`Subtle`, `Retro 8-Bit`, `Off`).
+- **Developer SDKs (`sdk/lunula-js` & `sdk/LunulaKit`):** Shipped zero-dependency ESM + TypeScript client (`sdk/lunula-js`) and Swift 6 async/await package (`sdk/LunulaKit`) with automatic `agent-bridge.json` discovery and full endpoint coverage.
+- **On-Demand HTTPS RSS/Atom Micro-Feed & Quick-Start Onboarding:** Added pure-Foundation `RSSFeedParser` + `LiveFeedStore` + `LiveFeedService` (Hacker News, Swift.org, BBC Sport, Apple Dev presets + custom HTTPS URLs, zero background polling) inside Tools Hub, plus quick gestures & 1-click AI Hooks copy inside the `420 × 320` first-launch Onboarding window.
+
+## 0.1.0 — 4.3.0 (archive)
 
 First public build.
 

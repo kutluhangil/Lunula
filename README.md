@@ -3,16 +3,16 @@
 <img src="docs/media/hero.svg" alt="Lunula — the island beside the notch: compact Now Playing, expanded player, focus timer and a file dropped onto the shelf" width="100%">
 
 <p>
-  <img alt="macOS 26" src="https://img.shields.io/badge/macOS-26%20Tahoe-f5d27a?style=for-the-badge&labelColor=050407">
+  <img alt="macOS 15+" src="https://img.shields.io/badge/macOS-15%20Sequoia%20%2B%2026%20Tahoe-f5d27a?style=for-the-badge&labelColor=050407">
   <img alt="Swift 6" src="https://img.shields.io/badge/Swift%206-SwiftUI%20%2B%20AppKit-8ab4ff?style=for-the-badge&labelColor=050407">
   <img alt="Sandbox" src="https://img.shields.io/badge/App%20Sandbox-on%20from%20day%20one-ff8fb1?style=for-the-badge&labelColor=050407">
-  <img alt="Release" src="https://img.shields.io/badge/release-v4.3.0-32d74b?style=for-the-badge&labelColor=050407">
+  <img alt="Release" src="https://img.shields.io/badge/release-v4.4.0-32d74b?style=for-the-badge&labelColor=050407">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-f5d27a?style=for-the-badge&labelColor=050407">
 </p>
 
 <p><em>A premium "island" around the MacBook notch, built natively with SwiftUI and AppKit.<br>
 Fast, quiet when idle, sandboxed, and designed to feel like it shipped with the Mac.<br>
-<strong>Website &amp; Interactive Live Notch Demo:</strong> <a href="https://lunula.kutluhangil.dev">lunula.kutluhangil.dev</a> (<a href="https://lunula.kutluhangil.dev/en/">EN</a> · <a href="https://lunula.kutluhangil.dev/privacy/">Privacy</a>) · <strong>Direct DMG:</strong> <a href="https://github.com/kutluhangil/Lunula/releases/download/v4.3.0/Lunula-4.3.0.dmg">Lunula-4.3.0.dmg</a></em></p>
+<strong>Website &amp; Interactive Live Notch Demo:</strong> <a href="https://lunula.kutluhangil.dev">lunula.kutluhangil.dev</a> (<a href="https://lunula.kutluhangil.dev/en/">EN</a> · <a href="https://lunula.kutluhangil.dev/privacy/">Privacy</a>) · <strong>Direct DMG:</strong> <a href="https://github.com/kutluhangil/Lunula/releases/download/v4.4.0/Lunula-4.4.0.dmg">Lunula-4.4.0.dmg</a></em></p>
 
 <img src="docs/qa/shots/island-expanded-offscreen.png" alt="The expanded island under the notch" width="100%">
 
@@ -38,9 +38,9 @@ It is built under strict rules: **App Sandbox and Hardened Runtime from the firs
 | **Shelf & File Lab** | Notch shelf with live file-count badge + 5-pocket drop-to-transform floating Pocket (Always / Shake-to-Summon, Shelf, AirDrop, Remove BG, Compress, OCR), MP4/GIF screen recorder, Vision background removal, PDF merge, image/video compression, M4A extract, offline image converter, ZIPs, Vision OCR and AirDrop. |
 | **Weather** | Local conditions through Open-Meteo (automatic or manual city), keyless, behind a provider protocol. |
 | **Alerts and signals** | Battery, Bluetooth audio connect alerts with AirPods Left/Right/Case battery telemetry, external drives, privacy dots, and early hover `×` / swipe dismissal. |
-| **AI & Burnrate Bridge** | Provider-branded animated notch avatars (Brand Vector default + optional Pixel Mascot for Claude, Antigravity, Codex, Gemini, Cursor, Copilot) with detached metaball bubble & dynamic halo, Burnrate-grade API-equivalent cost (`USD`/`TRY`/`EUR`) covering Claude, Codex/GPT-5, Gemini, DeepSeek, Mistral & Grok, 5h & 7d quota bars, 14-day burn chart, sandbox kqueue log watcher, multi-session mission strip with 1-click Terminal/IDE jump, in-notch Mini AI (`FoundationModels` / Ollama / BYOK), built-in `POST /mcp` JSON-RPC 2.0 server, `127.0.0.1` approval bridge (`⌘↩`/`⌘⌫`, Privacy Mode), Long Command Islands (`examples/hooks/long-command.sh`), and 6 upgraded CLI hooks (`examples/hooks/`). |
-| **Tools, Security & Profiles** | Voice-tracked teleprompter with multi-script library, Touch ID-protected local RFC 6238 TOTP (2FA) authenticator, on-device voice dictation, offline macOS 26 translation, categorized clipboard history (Text/Links/Images/Colors/Code) + Clean Links (`utm_*`/`fbclid` stripper) + Plain Text copy + 1-click AI proofread + privacy shield + smart dev transforms + 2FA detector + image OCR & Vision QR scanner + QR generator, `⌘K` Command Palette with unit/currency converter & TR/EN emoji picker, expandable Quick Notes editor, camera quick mirror, live network speed, daily data usage, Wi-Fi `dBm`/band, MacBook battery health, pinned team World Clock & disk/volume stats, context-aware Auto-Profiles and JSON settings backup. |
-| **Styles, Glass & Droplet** | Switchable `Lunula` / `Alcove` / `Boring` layouts, `#000000` Obsidian or macOS 26 `Liquid Glass`, configurable hover/close timing, icon-only tabs, and water-droplet pointer physics. |
+| **AI, Burnrate & SDKs** | Provider-branded animated notch avatars (Brand Vector default + optional Pixel Mascot for Claude, Antigravity, Codex, Gemini, Cursor, Copilot) with detached metaball bubble & dynamic halo, Burnrate-grade API-equivalent cost (`USD`/`TRY`/`EUR`) covering Claude, Codex/GPT-5, Gemini, DeepSeek, Mistral & Grok, 5h & 7d quota bars with automatic `%80`/`%95`/`Reset` threshold alerts, 14-day burn chart, sandbox kqueue log watcher, multi-session mission strip with 1-click Terminal/IDE jump, in-notch Mini AI (`FoundationModels` / Ollama / BYOK) with explicit `🔒 On-Device` vs `☁️ API` privacy badge, built-in `POST /mcp` JSON-RPC 2.0 server, `127.0.0.1` interactive bridge (`POST /v1/approval`, `POST /v1/question` clickable pills, `POST /v1/plan` Markdown review, restart-safe persistence, `⌘↩`/`⌘⌫`, Privacy Mode), Subtle & Retro 8-Bit agent sound cues, 1-command `examples/hooks/install-hooks.sh`, SSH remote agent forwarding (`examples/hooks/ssh-remote-bridge.sh`), Long Command Islands, and zero-dependency `sdk/lunula-js` + `sdk/LunulaKit` Swift 6 SDKs. |
+| **Tools, RSS & Profiles** | Voice-tracked teleprompter with multi-script library, Touch ID-protected local RFC 6238 TOTP (2FA) authenticator, on-device voice dictation, offline macOS 26 translation, categorized clipboard history (Text/Links/Images/Colors/Code) + Clean Links (`utm_*`/`fbclid` stripper) + Plain Text copy + 1-click AI proofread + privacy shield + smart dev transforms + 2FA detector + image OCR & Vision QR scanner + QR generator, `⌘K` Command Palette with unit/currency converter & TR/EN emoji picker, on-demand HTTPS RSS/Atom micro-feed (`LiveFeedStore`), expandable Quick Notes editor, camera quick mirror, live network speed, daily data usage, Wi-Fi `dBm`/band, MacBook battery health, pinned team World Clock & disk/volume stats, context-aware Auto-Profiles and JSON settings backup. |
+| **Styles, Home & Displays** | Switchable `Lunula` / `Alcove` / `Boring` layouts, `#000000` Obsidian or macOS 26 `Liquid Glass` (graceful macOS 15 Sequoia fallback), customizable & reorderable Home cards, external/notchless display idle modes (`Hidden` / `Clock` / `AI Quota` / `Glow`), configurable hover/close timing, icon-only tabs, and water-droplet pointer physics. |
 
 <table>
   <tr>
@@ -92,7 +92,7 @@ Four local Swift packages, generated into an Xcode project with XcodeGen so para
 ## Install
 
 - **Website & Interactive Demo:** [lunula.kutluhangil.dev](https://lunula.kutluhangil.dev) ([English](https://lunula.kutluhangil.dev/en/) · [Privacy Policy](https://lunula.kutluhangil.dev/privacy/))
-- **Direct DMG (`v4.3.0` — 15.5 MB):** Download [Lunula-4.3.0.dmg](https://github.com/kutluhangil/Lunula/releases/download/v4.3.0/Lunula-4.3.0.dmg) from [GitHub Releases](https://github.com/kutluhangil/Lunula/releases/tag/v4.3.0), drag `Lunula.app` to `Applications`, and verify against `SHA256SUMS.txt` (`e105aaf8bec7b15c557914590682fe29134d8669f08c45f4d0135a7177f31afc`). For the pre-App Store ad-hoc signed DMG, clear the quarantine flag once on first launch:
+- **Direct DMG (`v4.4.0` — 16.2 MB · macOS 15 Sequoia & macOS 26 Tahoe):** Download [Lunula-4.4.0.dmg](https://github.com/kutluhangil/Lunula/releases/download/v4.4.0/Lunula-4.4.0.dmg) from [GitHub Releases](https://github.com/kutluhangil/Lunula/releases/tag/v4.4.0), drag `Lunula.app` to `Applications`, and verify against `SHA256SUMS.txt` (`f22c11bc83016c017f211b45e5a96fe8d1543ac0a40444278826ab727637627d`). For the pre-App Store ad-hoc signed DMG, clear the quarantine flag once on first launch:
   ```sh
   xattr -cr /Applications/Lunula.app
   ```
@@ -104,7 +104,7 @@ Four local Swift packages, generated into an Xcode project with XcodeGen so para
 
 ## Build and test
 
-macOS only, Xcode 26+.
+macOS 15 Sequoia+ (native Liquid Glass & Apple Intelligence on macOS 26 Tahoe), Xcode 16/26+.
 
 ```sh
 Scripts/bootstrap.sh                                      # installs xcodegen, generates Lunula.xcodeproj

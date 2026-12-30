@@ -487,7 +487,7 @@ public struct MCPToolDefinition: Equatable, Sendable {
 public enum MCPProtocol {
     public static let protocolVersion = "2024-11-05"
     public static let serverName = "lunula"
-    public static let serverVersion = "4.0.0"
+    public static let serverVersion = "4.4.0"
 
     public static let tools: [MCPToolDefinition] = [
         MCPToolDefinition(

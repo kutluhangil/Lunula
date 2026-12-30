@@ -24,7 +24,7 @@ const SECTIONS: SectionMeta[] = [
 export function DynamicMiniNotch({ lang, snowOn }: { lang: Lang; snowOn: boolean }) {
   const [visible, setVisible] = useState(false)
   const [progress, setProgress] = useState(0)
-  const [activeLabel, setActiveLabel] = useState(lang === "tr" ? "Lunula v4.3" : "Lunula v4.3")
+  const [activeLabel, setActiveLabel] = useState(lang === "tr" ? "Lunula v4.4" : "Lunula v4.4")
 
   useEffect(() => {
     let raf = 0
@@ -35,7 +35,7 @@ export function DynamicMiniNotch({ lang, snowOn }: { lang: Lang; snowOn: boolean
       setVisible(y > 520)
       setProgress(Math.min(1, Math.max(0, y / maxScroll)))
 
-      let current = lang === "tr" ? "Lunula v4.3" : "Lunula v4.3"
+      let current = lang === "tr" ? "Lunula v4.4" : "Lunula v4.4"
       for (const s of SECTIONS) {
         const el = document.getElementById(s.id)
         if (!el) continue

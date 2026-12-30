@@ -1,10 +1,11 @@
-# Lunula v4.3.0 — Mac App Store Connect Teslim Paketi
+# Lunula v4.4.0 — Mac App Store Connect Teslim Paketi
 
 Bu belge, Lunula’yı **Mac App Store**’a sorunsuz yüklemek ve Apple incelemesinden tek seferde geçmek için gereken tüm teknik kontrolleri, kopyala-yapıştır mağaza metinlerini ve inceleme notlarını içerir.
 
 ## 1. Teknik Hazırlık Kontrol Listesi (Tamamlandı)
 - **Bundle ID:** `com.kutluhangul.lunula`
-- **Sürüm / Derleme:** `4.3.0` (`CFBundleVersion = 43`)
+- **Sürüm / Derleme:** `4.4.0` (`CFBundleVersion = 44`)
+- **Minimum İşletim Sistemi:** `macOS 15.0 Sequoia` (macOS 26 Tahoe’da yerel Liquid Glass & Apple Intelligence destekli)
 - **Kategori:** `public.app-category.productivity` (Üretkenlik)
 - **App Sandbox & Hardened Runtime:** Açık (`App/Lunula-AppStore.entitlements`)
 - **Temporary Exception Temizliği:** `App/Lunula-AppStore.entitlements` içinde hiçbir `com.apple.security.temporary-exception.*` anahtarı yok (Spotify Apple Events istisnası MAS derlemesinde `LUNULA_APPSTORE` ile otomatik çıkarılır; resmi Apple Music `com.apple.security.scripting-targets` korunur).
@@ -37,13 +38,14 @@ Xcode Organizer açıldığında:
 - **Anahtar Kelimeler (≤100 karakter):**
   `çentik,notch,dynamic island,müzik,pano,teleprompter,pomodoro,ai,claude,dosya rafı,2fa,araçlar`
 - **Açıklama:**
-  > Lunula, macOS 26 Tahoe için sıfırdan SwiftUI ve AppKit ile geliştirilen yerel bir çentik adasıdır. İlk günden App Sandbox açık, sıfır özel API, sıfır telemetri ve boştayken %0.00 CPU ilkesiyle tasarlandı.
+  > Lunula, macOS 15 Sequoia ve macOS 26 Tahoe için sıfırdan SwiftUI ve AppKit ile geliştirilen yerel bir çentik adasıdır. İlk günden App Sandbox açık, sıfır özel API, sıfır telemetri ve boştayken %0.00 CPU ilkesiyle tasarlandı.
   >
   > ÖNE ÇIKANLAR
   > • Şimdi Çalıyor & Spektrum: Apple Music kontrolü, iki parmak yatay parça değiştirme, Podcast ±15 sn modu, Sıradaki listesi, 8-bant canlı spektrum ve senkronize şarkı sözleri.
-  > • Burnrate AI & Ajan Animasyonları: Claude Code, Antigravity, Codex, Gemini, Cursor ve Copilot için canlı vektör/piksel animasyonlar, USD/TRY/EUR API karşılığı, 5h/7d kota çubukları ve yerel onay köprüsü.
+  > • Burnrate AI & Etkileşimli Ajan Kontrolü: Claude Code, Antigravity, Codex, Gemini, Cursor ve Copilot için canlı vektör/piksel animasyonlar, USD/TRY/EUR API karşılığı, %80/%95/Reset kota uyarıları, çentikten tıklanabilir soru/plan onayı, Retro 8-Bit/Yumuşak ses paketi ve `🔒 Cihaz İçi` gizlilik rozeti.
   > • Salla-Aç 5-Cep Dosya Rafı: Dosya sürüklerken imleci sallayın; Raf, AirDrop, Vision Arka Plan Sil, Sıkıştır, PDF Birleştir ve OCR cepleri anında açılsın.
-  > • Akıllı Pano & ⌘K Palet: UTM Temiz Linkler, düz metin yapıştırma, 2FA kod algılama, Vision QR tarayıcı, 1-tık cihaz içi AI düzeltme, birim/döviz çevirici ve emoji seçici.
+  > • Özelleştirilebilir Ana Sayfa & Harici Ekranlar: Ana sayfa kartlarını açıp kapatın ve sıralayın; çentiksiz harici ekranlarda Gizli, Saat, AI Kota halkası veya Parıltı bekleme stilini seçin.
+  > • Akıllı Pano, Canlı RSS Akışı & ⌘K Palet: UTM Temiz Linkler, düz metin yapıştırma, 2FA kod algılama, Vision QR tarayıcı, 1-tık cihaz içi AI düzeltme, talep üzerine HTTPS RSS/Atom haber akışı, birim/döviz çevirici ve emoji seçici.
   > • Ses Takipli Teleprompter & Touch ID 2FA: Kamera altında göz teması kurarak konuşma takipli prompter ve yalnızca Keychain’de saklanan yerel RFC 6238 2FA kodları.
   > • Sistem & Odak: Pomodoro, 0 KB prosedürel yağmur/kahve odak sesleri, Dünya Saatleri, Wi-Fi dBm, pil sağlığı, günlük veri sayacı ve Obsidyen / macOS 26 Liquid Glass çift yüzey.
 
@@ -57,13 +59,14 @@ Xcode Organizer açıldığında:
 - **Keywords (≤100 chars):**
   `notch,dynamic island,music,clipboard,teleprompter,pomodoro,ai,shelf,qr,ocr,2fa,liquid glass`
 - **Description:**
-  > Lunula turns the MacBook notch — and external displays in Pill Mode — into a quiet, native macOS 26 island built with SwiftUI and AppKit. Sandboxed from commit one with zero private APIs, zero telemetry, and verified 0.00% median idle CPU.
+  > Lunula turns the MacBook notch — and external displays in Pill Mode — into a quiet, native macOS 15 Sequoia & macOS 26 Tahoe island built with SwiftUI and AppKit. Sandboxed from commit one with zero private APIs, zero telemetry, and verified 0.00% median idle CPU.
   >
   > HIGHLIGHTS
   > • Now Playing & Live Spectrum: Apple Music controls, two-finger horizontal track swipe, ±15s podcast skip mode, Playing Next queue, 8-band CoreAudio spectrum, and synced lyrics.
-  > • Burnrate AI Command Center: Provider-branded notch animations for Claude, Antigravity, Codex, Gemini, Cursor & Copilot, USD/TRY/EUR API equivalents, 5h/7d quota bars, and loopback approvals.
+  > • Burnrate AI & Interactive Agent Control: Provider-branded notch animations for Claude, Antigravity, Codex, Gemini, Cursor & Copilot, USD/TRY/EUR API equivalents, 80%/95%/Reset quota alerts, clickable notch Q&A & Markdown plan reviews, Subtle/Retro 8-Bit cues, and an explicit On-Device privacy badge.
+  > • Customizable Home & External Displays: Reorder/toggle Home cards (including AI Burnrate & World Clock) and pick Hidden, Clock, AI Quota Ring, or Minimal Glow idle pills on notchless displays.
   > • Shake-to-Summon 5-Pocket Shelf: Shake while dragging files to summon Shelf, AirDrop, Vision Remove Background, Compress, PDF Merge, and OCR.
-  > • Smart Clipboard & ⌘K Palette: Clean Links (UTM stripper), plain-text copy, 2FA OTP badge, Vision QR scanner, on-device AI proofread, unit/currency converter, and emoji search.
+  > • Smart Clipboard, On-Demand RSS Feed & ⌘K Palette: Clean Links (UTM stripper), plain-text copy, 2FA OTP badge, Vision QR scanner, on-device AI proofread, zero-polling HTTPS RSS/Atom feed, unit/currency converter, and emoji search.
   > • Voice Teleprompter & Touch ID 2FA: On-device speech-tracked script under your camera plus Keychain-only RFC 6238 authenticator.
   > • Focus & System Telemetry: Pomodoro, 0 KB procedural AVAudioEngine rain/brown noise, pinned World Clock, Wi-Fi dBm, MacBook battery health, Obsidian & macOS 26 Liquid Glass surfaces.
 
@@ -75,7 +78,7 @@ Xcode Organizer açıldığında:
 - **Support URL:** `https://lunula.kutluhangil.dev`
 
 ## 6. App Review Notes (İnceleme Ekibine Kopyala)
-> Lunula is a free, open-source macOS 26 productivity utility running strictly inside the App Sandbox with zero private APIs and zero data collection.
+> Lunula is a free, open-source macOS 15+ productivity utility running strictly inside the App Sandbox with zero private APIs and zero data collection.
 >
 > • Status bar / LSUIElement app: Lunula appears at the top notch area (or floating pill on notchless Macs) and in the menu bar.
 > • Permissions are strictly opt-in and requested only when the reviewer activates each tool:

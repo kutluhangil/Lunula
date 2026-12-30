@@ -718,7 +718,7 @@ function renderCapsule(id: ArtCardId, compact: boolean) {
       return (
         <div style={{ ...pillBase, padding: compact ? "9px 14px" : "12px 18px", gap: 10 }}>
           <AgentBrandGlyph provider="claude" size={16} />
-          <span style={{ fontSize: 12.5, fontWeight: 600 }}>Lunula v4.3</span>
+          <span style={{ fontSize: 12.5, fontWeight: 600 }}>Lunula v4.4</span>
           <span style={{ ...mono, fontSize: 11, color: "#32d74b" }}>0.00% CPU</span>
         </div>
       )
