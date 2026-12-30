@@ -266,9 +266,6 @@ public struct SettingsStagePreview: View {
                             .stroke(activeHaloColor.opacity(rimOpacity), lineWidth: rimWidth)
                     }
                 }
-                .overlay {
-                    DropletSpecularOverlay(tension: tension, shape: fluidShape)
-                }
 
                 HStack {
                     Image(systemName: mascotSymbol)
@@ -322,9 +319,6 @@ public struct SettingsStagePreview: View {
                         fluidShape
                             .stroke(activeHaloColor.opacity(rimOpacity), lineWidth: rimWidth)
                     }
-                }
-                .overlay {
-                    DropletSpecularOverlay(tension: tension, shape: fluidShape)
                 }
 
                 styleInnerContent(size: size)
@@ -481,9 +475,6 @@ public struct SettingsStagePreview: View {
                             .stroke(Color.white.opacity(rimOpacity), lineWidth: rimWidth)
                     }
                 }
-                .overlay {
-                    DropletSpecularOverlay(tension: tension, shape: fluidShape)
-                }
 
                 HStack(spacing: 12) {
                     ZStack {
@@ -603,9 +594,6 @@ public struct SettingsStagePreview: View {
                         fluidShape
                             .stroke(activeHaloColor.opacity(rimOpacity), lineWidth: rimWidth)
                     }
-                }
-                .overlay {
-                    DropletSpecularOverlay(tension: tension, shape: fluidShape)
                 }
                 .shadow(color: activeHaloColor.opacity(glowOpacity), radius: 10)
                 .offset(y: CGFloat(pillVerticalOffset))

@@ -111,6 +111,22 @@ import Testing
         #expect(rect.height == notch.size.height)
         #expect(rect.maxY == ScreenDescriptor.mbp14.frame.maxY)
     }
+
+    @Test func containerHitTestPassesThroughOutsideHoverRegion() {
+        let c = IslandWindowController(screen: .mbp14, content: AnyView(Color.clear))
+        defer { c.close() }
+        c.container.hoverRegion = { [CGRect(x: 210, y: 0, width: 340, height: 62)] }
+        let height = c.container.bounds.height
+        // Click in transparent area below the island must return nil so clicks pass through to macOS.
+        let outside = NSPoint(x: 300, y: height - 180)
+        #expect(c.container.hitTest(outside) == nil)
+        // Click in transparent left margin must return nil.
+        let leftMargin = NSPoint(x: 20, y: height - 20)
+        #expect(c.container.hitTest(leftMargin) == nil)
+        // Click inside the visible island must hit the container/hosting view.
+        let inside = NSPoint(x: 300, y: height - 30)
+        #expect(c.container.hitTest(inside) != nil)
+    }
 }
 
 @MainActor private final class ScrollSpy: HotZoneDelegate {

@@ -6,7 +6,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = MainMenu.make(openSettings: { CompositionRoot.shared.showSettings() })
         // As the unit-test host the app must not start system services (permissions, monitors, panels).
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
+        terminateDuplicateInstances()
         CompositionRoot.shared.start()
+    }
+
+    /// Prevents stacked duplicate panels/hot zones if another Debug/Release copy of Lunula is already running.
+    private func terminateDuplicateInstances() {
+        guard let bundleID = Bundle.main.bundleIdentifier else { return }
+        let myPID = ProcessInfo.processInfo.processIdentifier
+        for app in NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+        where app.processIdentifier != myPID {
+            app.terminate()
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {

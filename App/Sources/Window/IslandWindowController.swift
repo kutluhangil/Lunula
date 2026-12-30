@@ -12,6 +12,7 @@ import SwiftUI
     private var lastScreen: ScreenDescriptor
     private var backdropRequested = false
     private var resignKeyObserver: NSObjectProtocol?
+    private var outsideClickMonitor: Any?
 
     /// Scroll gestures over the open island (the hot zone is covered then); swipe up closes it.
     var scrollDelegate: HotZoneDelegate? {
@@ -113,6 +114,7 @@ import SwiftUI
     func setContent(_ content: AnyView) { host.rootView = content }
 
     func close() {
+        removeOutsideClickMonitor()
         if let resignKeyObserver { NotificationCenter.default.removeObserver(resignKeyObserver) }
         resignKeyObserver = nil
         notchBackdrop?.close()
@@ -120,10 +122,46 @@ import SwiftUI
         hotZone.close()
         panel.close()
     }
+
+    func setHotZoneMouseIgnored(_ ignored: Bool) {
+        hotZone.ignoresMouseEvents = ignored
+    }
+
+    private func installOutsideClickMonitorIfNeeded() {
+        guard outsideClickMonitor == nil else { return }
+        outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) {
+            [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, !self.panel.ignoresMouseEvents else { return }
+                let mouse = NSEvent.mouseLocation
+                let frame = self.panel.frame
+                let localTopLeft = CGPoint(x: mouse.x - frame.minX, y: frame.maxY - mouse.y)
+                let insideIsland = self.container.hoverRegion?().contains(where: { $0.contains(localTopLeft) }) ?? false
+                if !insideIsland {
+                    self.onResignKey?()
+                }
+            }
+        }
+    }
+
+    private func removeOutsideClickMonitor() {
+        if let outsideClickMonitor {
+            NSEvent.removeMonitor(outsideClickMonitor)
+            self.outsideClickMonitor = nil
+        }
+    }
 }
 
 extension IslandWindowController: PanelControlling {
-    func setMouseEventsIgnored(_ ignored: Bool) { panel.ignoresMouseEvents = ignored }
+    func setMouseEventsIgnored(_ ignored: Bool) {
+        panel.ignoresMouseEvents = ignored
+        if ignored {
+            panel.allowsKey = false
+            removeOutsideClickMonitor()
+        } else {
+            installOutsideClickMonitorIfNeeded()
+        }
+    }
 
     /// The panel is non-activating: it takes key focus without activating Lunula, so the frontmost app keeps
     /// focus when the island closes and our own activation never reaches the fullscreen monitor.
@@ -160,6 +198,16 @@ final class IslandContainerView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
+    /// Transparent margins outside the visible island/bubbles must NEVER intercept mouse clicks.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let localPoint = convert(point, from: superview)
+        let localTopLeft = CGPoint(x: localPoint.x, y: bounds.height - localPoint.y)
+        guard hoverRegion?().contains(where: { $0.contains(localTopLeft) }) ?? false else {
+            return nil
+        }
+        return super.hitTest(point)
+    }
+
     override func mouseEntered(with event: NSEvent) {
         let point = panelLocalPoint(event)
         let velocity = computeVelocity(to: point, timestamp: event.timestamp)
@@ -177,7 +225,8 @@ final class IslandContainerView: NSView {
     override func mouseExited(with event: NSEvent) {
         lastPointerSample = nil
         onPointerMove?(nil, .zero)
-        updateHover(at: panelLocalPoint(event))
+        isInside = false
+        onHoverChange?(false)
     }
 
     private func panelLocalPoint(_ event: NSEvent) -> CGPoint {

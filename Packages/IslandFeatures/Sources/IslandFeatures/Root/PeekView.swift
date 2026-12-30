@@ -42,6 +42,7 @@ struct PeekView: View {
 
     private func nowPlayingPeek(track: NowPlayingSnapshot, accent: RGBAColor?) -> some View {
         let style = quickTools.visualStyle()
+        let combinedLabel = track.artist.isEmpty ? track.title : "\(track.title)  ·  \(track.artist)"
         return ZStack(alignment: .topLeading) {
             if style == .boring, !reduceTransparency, contrast != .increased {
                 let glowTint = accent.map(Palette.color) ?? Palette.amberGold
@@ -58,71 +59,71 @@ struct PeekView: View {
                 .allowsHitTesting(false)
             }
 
-            if style != .alcove {
+            VStack(spacing: 0) {
                 HStack(spacing: 0) {
-                    Spacer(minLength: 0)
+                    ArtworkImage(snapshot: track, side: 20, radius: 5, morphID: "hero-artwork")
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     Color.clear.frame(width: notchWidth)
-                    NowPlayingCompactTrailing(snapshot: track, accent: accent)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
+                    if style != .alcove {
+                        NowPlayingCompactTrailing(snapshot: track, accent: accent)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                    } else {
+                        Spacer(minLength: 0)
+                    }
                 }
                 .padding(.horizontal, Radii.expandedShoulder + Spacing.compactPadding)
                 .frame(height: notchHeight)
-            }
 
-            HStack(alignment: .center, spacing: 12) {
-                ArtworkImage(snapshot: track, side: 34, radius: Radii.artworkMedium, morphID: "hero-artwork")
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    MarqueeText(text: track.title, font: TypeToken.title.font)
+                HStack(alignment: .center, spacing: 8) {
+                    MarqueeText(text: combinedLabel, font: TypeToken.title.font, centered: true)
                         .foregroundStyle(Palette.textPrimary)
-                    Text(track.artist)
-                        .font(TypeToken.body.font)
-                        .foregroundStyle(Palette.textSecondary)
-                        .lineLimit(1)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(minWidth: 0, maxWidth: .infinity)
 
-                if style == .alcove {
-                    HStack(alignment: .center, spacing: 8) {
-                        if let duration = track.duration, duration > 0 {
-                            TimelineView(.periodic(from: .now, by: 1)) { context in
-                                let remaining = max(0, duration - NowPlayingProgress.position(track, at: context.date))
-                                Text(verbatim: "-\(IslandFormat.countdown(remaining))")
-                                    .font(TypeToken.caption.font.monospacedDigit())
-                                    .foregroundStyle(Palette.textSecondary)
-                                    .lineLimit(1)
+                    if style == .alcove {
+                        HStack(alignment: .center, spacing: 6) {
+                            if let duration = track.duration, duration > 0 {
+                                TimelineView(.periodic(from: .now, by: 1)) { context in
+                                    let remaining = max(
+                                        0, duration - NowPlayingProgress.position(track, at: context.date))
+                                    Text(verbatim: "-\(IslandFormat.countdown(remaining))")
+                                        .font(TypeToken.caption.font.monospacedDigit())
+                                        .foregroundStyle(Palette.textSecondary)
+                                        .lineLimit(1)
+                                }
                             }
-                        }
-                        peekTransportButton(
-                            track.isPlaying ? "pause.fill" : "play.fill",
-                            AccessibilityLabels.playPause(isPlaying: track.isPlaying),
-                            nowPlayingActions.playPause)
-                    }
-                } else {
-                    HStack(alignment: .center, spacing: 6) {
-                        if style == .boring {
-                            AudioSpectrumBarsView(
-                                levels: quickTools.audioSpectrumBands(),
-                                isPlaying: track.isPlaying,
-                                accent: accent,
-                                barWidth: 2.5,
-                                height: 14
-                            )
-                        }
-                        HStack(spacing: 2) {
-                            peekTransportButton(
-                                "backward.fill", AccessibilityLabels.previous, nowPlayingActions.previous)
                             peekTransportButton(
                                 track.isPlaying ? "pause.fill" : "play.fill",
                                 AccessibilityLabels.playPause(isPlaying: track.isPlaying),
                                 nowPlayingActions.playPause)
-                            peekTransportButton("forward.fill", AccessibilityLabels.next, nowPlayingActions.next)
                         }
+                        .fixedSize()
+                    } else {
+                        HStack(alignment: .center, spacing: 4) {
+                            if style == .boring {
+                                AudioSpectrumBarsView(
+                                    levels: quickTools.audioSpectrumBands(),
+                                    isPlaying: track.isPlaying,
+                                    accent: accent,
+                                    barWidth: 2.5,
+                                    height: 12
+                                )
+                            }
+                            HStack(spacing: 2) {
+                                peekTransportButton(
+                                    "backward.fill", AccessibilityLabels.previous, nowPlayingActions.previous)
+                                peekTransportButton(
+                                    track.isPlaying ? "pause.fill" : "play.fill",
+                                    AccessibilityLabels.playPause(isPlaying: track.isPlaying),
+                                    nowPlayingActions.playPause)
+                                peekTransportButton("forward.fill", AccessibilityLabels.next, nowPlayingActions.next)
+                            }
+                        }
+                        .fixedSize()
                     }
                 }
+                .padding(.horizontal, Radii.expandedShoulder + Spacing.compactPadding)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
             }
-            .padding(.horizontal, Radii.expandedShoulder + Spacing.compactPadding)
-            .padding(.vertical, Spacing.expandedPadding)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         }
     }
 
@@ -131,9 +132,9 @@ struct PeekView: View {
     ) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: 10.5, weight: .semibold))
                 .symbolRenderingMode(.hierarchical)
-                .frame(width: 24, height: 24)
+                .frame(width: 22, height: 22)
                 .background(Palette.inkPressed, in: Circle())
         }
         .buttonStyle(.plain)
@@ -147,7 +148,13 @@ struct PeekView: View {
         title: String,
         subtitle: String?
     ) -> some View {
-        VStack(spacing: 0) {
+        let combined: String = {
+            if let subtitle, !subtitle.isEmpty {
+                return title.isEmpty ? subtitle : "\(title)  ·  \(subtitle)"
+            }
+            return title
+        }()
+        return VStack(spacing: 0) {
             HStack(spacing: 0) {
                 leading().frame(maxWidth: .infinity, alignment: .leading)
                 Color.clear.frame(width: notchWidth)
@@ -155,20 +162,11 @@ struct PeekView: View {
             }
             .frame(height: notchHeight)
 
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                if !title.isEmpty {
-                    MarqueeText(text: title, font: TypeToken.title.font)
-                        .foregroundStyle(Palette.textPrimary)
-                }
-                if let subtitle, !subtitle.isEmpty {
-                    Text(subtitle)
-                        .font(TypeToken.body.font)
-                        .foregroundStyle(Palette.textSecondary)
-                        .lineLimit(1)
-                }
+            if !combined.isEmpty {
+                MarqueeText(text: combined, font: TypeToken.title.font, centered: true)
+                    .foregroundStyle(Palette.textPrimary)
+                    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-            .padding(.bottom, Spacing.expandedPadding)
         }
         .padding(.horizontal, Radii.expandedShoulder + Spacing.compactPadding)
     }

@@ -26,17 +26,12 @@ struct NowPlayingExpandedCard: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .center, spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(snapshot.title)
-                            .font(TypeToken.title.font)
+                        MarqueeText(text: snapshot.title, font: TypeToken.title.font, centered: false)
                             .foregroundStyle(Palette.textPrimary)
-                            .lineLimit(style == .boring ? 1 : 2)
-                            .truncationMode(.tail)
-                        Text(snapshot.artist)
-                            .font(TypeToken.body.font)
+                        MarqueeText(text: snapshot.artist, font: TypeToken.body.font, centered: false)
                             .foregroundStyle(Palette.textSecondary)
-                            .lineLimit(1)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
 
                     if quickTools.liveAudioSpectrumEnabled() || style == .boring {
                         AudioSpectrumBarsView(

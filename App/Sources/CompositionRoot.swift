@@ -698,8 +698,14 @@ final class CompositionRoot {
                 guard let self, let island else { return }
                 Signposts.island.emitEvent("phase")
                 layoutHotZone(island.screen.id)
-                windows.controller(for: island.screen.id)?.setNotchBackdropVisible(
-                    settings.settings.hideNotchBar && island.store.state.phase != .hidden)
+                if let controller = windows.controller(for: island.screen.id) {
+                    let phase = island.store.state.phase
+                    controller.setNotchBackdropVisible(settings.settings.hideNotchBar && phase != .hidden)
+                    controller.setHotZoneMouseIgnored(phase == .hidden)
+                    if phase == .hidden || phase == .idle || phase == .compact {
+                        controller.setMouseEventsIgnored(true)
+                    }
+                }
                 let anyOpen = islands.values.contains { $0.store.state.phase.isOpen }
                 nowPlaying.setExpanded(anyOpen)
                 if !anyOpen {

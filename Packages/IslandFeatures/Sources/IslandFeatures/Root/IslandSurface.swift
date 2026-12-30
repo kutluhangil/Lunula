@@ -64,7 +64,6 @@ struct IslandSurface: View {
                     content(size: size, expandedWidth: expandedWidth, externalIdle: externalIdle)
                         .environment(\.islandCardGlass, quickTools.useGlassCards() || material == .liquidGlass)
                         .environment(\.islandMorphNamespace, reduceMotion ? nil : islandMorph)
-                    DropletSpecularOverlay(tension: tension, shape: fluidShape)
                 }
                 .clipShape(fluidShape)
             }

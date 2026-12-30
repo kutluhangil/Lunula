@@ -305,7 +305,7 @@ public struct FluidIslandShape: Shape, Sendable {
     }
 }
 
-/// Specular surface-tension highlight following the cursor across a `FluidIslandShape`.
+/// Specular overlay slot (kept as a no-op so no circular mouse-following spotlight obscures island content).
 public struct DropletSpecularOverlay: View {
     public var tension: DropletTension
     public var shape: FluidIslandShape
@@ -316,51 +316,6 @@ public struct DropletSpecularOverlay: View {
     }
 
     public var body: some View {
-        if tension.intensity <= 0.01 {
-            EmptyView()
-        } else {
-            let strength = min(max(tension.intensity, 0), 1)
-            let clampedFocus = min(max(tension.focusX, 0), 1)
-            let center = UnitPoint(x: clampedFocus, y: 0.75)
-            let causticCenter = UnitPoint(x: clampedFocus, y: 0.92)
-
-            ZStack {
-                RadialGradient(
-                    colors: [
-                        .white.opacity(0.16 * strength),
-                        .white.opacity(0.05 * strength),
-                        .clear,
-                    ],
-                    center: center,
-                    startRadius: 2,
-                    endRadius: 140
-                )
-                RadialGradient(
-                    stops: [
-                        .init(color: .clear, location: 0.0),
-                        .init(color: .white.opacity(0.14 * strength), location: 0.42),
-                        .init(color: .white.opacity(0.05 * strength), location: 0.68),
-                        .init(color: .clear, location: 1.0),
-                    ],
-                    center: causticCenter,
-                    startRadius: 6,
-                    endRadius: 86
-                )
-                shape.stroke(
-                    LinearGradient(
-                        colors: [
-                            .clear,
-                            .white.opacity(0.10 * strength),
-                            .white.opacity(0.28 * strength),
-                        ],
-                        startPoint: .top,
-                        endPoint: UnitPoint(x: clampedFocus, y: 1.0)
-                    ),
-                    lineWidth: 1.2
-                )
-            }
-            .clipShape(shape)
-            .allowsHitTesting(false)
-        }
+        EmptyView()
     }
 }
