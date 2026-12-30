@@ -11,13 +11,13 @@ jobs:
     runs-on: ubuntu-latest
     container: swift:6.2
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - run: swift test --package-path Packages/IslandCore
 
   macos:
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - run: brew install xcodegen
       - run: Scripts/bootstrap.sh
       - name: Generated plist and entitlements are committed

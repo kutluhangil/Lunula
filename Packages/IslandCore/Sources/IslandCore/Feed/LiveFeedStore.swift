@@ -1,6 +1,10 @@
 import Foundation
 import Observation
 
+#if canImport(FoundationXML)
+    import FoundationXML
+#endif
+
 public struct LiveFeedSource: Codable, Equatable, Hashable, Identifiable, Sendable {
     public var id: String
     public var name: String

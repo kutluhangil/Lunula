@@ -22,6 +22,10 @@ while IFS=: read -r file line text; do
     if [[ $module == CoreGraphics ]] && sed -n "$((line - 1))p" "$file" | grep -qE '^[[:space:]]*#if canImport\(CoreGraphics\)'; then
         continue
     fi
+    # Linux splits XMLParser into FoundationXML; Apple platforms include it in Foundation.
+    if [[ $module == FoundationXML ]] && sed -n "$((line - 1))p" "$file" | grep -qE '^[[:space:]]*#if canImport\(FoundationXML\)'; then
+        continue
+    fi
     report "$file:$line: IslandCore may only import Foundation/Observation"
 done < <(scan '^[[:space:]]*(@[A-Za-z_]+[[:space:]]+)*import[[:space:]]' Packages/IslandCore/Sources)
 

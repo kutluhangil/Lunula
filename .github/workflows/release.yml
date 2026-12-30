@@ -1,8 +1,14 @@
 name: Release
 
+# Triggered manually once Developer ID and App Store Connect secrets are configured
+# in repository settings, so local `gh release create` tag pushes do not fail in CI.
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build, sign, notarize, and publish (e.g. v4.4.0)"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -11,7 +17,9 @@ jobs:
   release:
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag }}
 
       - name: Require every signing secret (no unsigned releases)
         env:
@@ -65,13 +73,16 @@ jobs:
           rm "$APPSTORE_CONNECT_KEY_PATH"
 
       - name: Generate checksums and Homebrew Cask
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
         run: |
           version=$(awk '/MARKETING_VERSION:/ {print $2; exit}' project.yml)
           sha=$(shasum -a 256 "$DMG" | awk '{print $1}')
           printf '%s  %s\n' "$sha" "$(basename "$DMG")" > build/SHA256SUMS.txt
-          Scripts/release/generate-cask.sh --version "$version" --tag "$GITHUB_REF_NAME" --sha256 "$sha" --output build/lunula.rb
+          Scripts/release/generate-cask.sh --version "$version" --tag "$RELEASE_TAG" --sha256 "$sha" --output build/lunula.rb
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" "$DMG" build/SHA256SUMS.txt build/lunula.rb --title "Lunula $GITHUB_REF_NAME" --notes-file CHANGELOG.md --verify-tag
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: gh release create "$RELEASE_TAG" "$DMG" build/SHA256SUMS.txt build/lunula.rb --title "Lunula $RELEASE_TAG" --notes-file CHANGELOG.md --verify-tag
