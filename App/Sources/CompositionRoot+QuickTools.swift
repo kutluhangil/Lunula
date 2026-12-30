@@ -320,7 +320,39 @@ extension CompositionRoot {
             agentPrivacyMode: { [unowned self] in settings.settings.agentPrivacyMode },
             setAgentPrivacyMode: { [unowned self] enabled in settings.update { $0.agentPrivacyMode = enabled } },
             completedAgentDecisions: { [unowned self] in aiUsageStore.completedDecisions },
-            clearCompletedAgentDecisions: { [unowned self] in aiUsageStore.clearCompletedDecisions() })
+            clearCompletedAgentDecisions: { [unowned self] in aiUsageStore.clearCompletedDecisions() },
+            agentAnimationStyle: { [unowned self] in settings.settings.agentAnimationStyle },
+            activeAgentSessions: { [unowned self] in aiUsageStore.activeSessions },
+            aiBurnSummary: { [unowned self] provider, period in
+                aiUsageStore.burnSummary(
+                    provider: provider, period: period, plan: settings.settings.aiPlanPreset)
+            },
+            aiCurrency: { [unowned self] in settings.settings.aiCurrency },
+            setAICurrency: { [unowned self] currency in
+                settings.update { $0.aiCurrency = currency }
+            },
+            aiExchangeRates: { [unowned self] in settings.settings.aiExchangeRates },
+            refreshAIExchangeRates: { [unowned self] in
+                if let rates = await agentLogWatcher.refreshExchangeRates() {
+                    settings.update { $0.aiExchangeRates = rates }
+                }
+            },
+            aiPlanPreset: { [unowned self] in settings.settings.aiPlanPreset },
+            setAIPlanPreset: { [unowned self] plan in
+                settings.update { $0.aiPlanPreset = plan }
+            },
+            activateSourceApp: { [unowned self] bundleID in
+                activateSourceApp(bundleID: bundleID)
+            },
+            scanAgentLogsNow: { [unowned self] in
+                agentLogWatcher.scanAllNow()
+            },
+            connectedAgentLogCount: { [unowned self] in
+                agentLogWatcher.connectedSources.count
+            },
+            meetingTeleprompterNudgeEnabled: { [unowned self] in
+                settings.settings.meetingTeleprompterNudgeEnabled
+            })
     }
 
     func syncAudioSpectrum() {

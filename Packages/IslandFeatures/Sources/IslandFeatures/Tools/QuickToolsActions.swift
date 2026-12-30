@@ -223,6 +223,24 @@ public struct QuickToolsActions {
     public var setAgentPrivacyMode: @MainActor (Bool) -> Void = { _ in }
     public var completedAgentDecisions: @MainActor () -> [AgentDecisionRecord] = { [] }
     public var clearCompletedAgentDecisions: @MainActor () -> Void = {}
+    public var agentAnimationStyle: @MainActor () -> AgentAnimationStyle = { .brandVector }
+    public var activeAgentSessions: @MainActor () -> [AgentSessionState] = { [] }
+    public var aiBurnSummary: @MainActor (AIProviderKind?, BurnratePeriod) -> ProviderBurnSummary = {
+        provider, period in
+        ProviderBurnSummary(
+            provider: provider, period: period, tokens: 0, inputTokens: 0, outputTokens: 0, cacheTokens: 0,
+            costUSD: 0, fiveHourWindow: nil, sevenDayWindow: nil, dailySeries: [], topProjects: [])
+    }
+    public var aiCurrency: @MainActor () -> AICurrency = { .usd }
+    public var setAICurrency: @MainActor (AICurrency) -> Void = { _ in }
+    public var aiExchangeRates: @MainActor () -> AIExchangeRates = { .default }
+    public var refreshAIExchangeRates: @MainActor () async -> Void = {}
+    public var aiPlanPreset: @MainActor () -> AIPlanPreset = { .claudeMax5x }
+    public var setAIPlanPreset: @MainActor (AIPlanPreset) -> Void = { _ in }
+    public var activateSourceApp: @MainActor (String?) -> Void = { _ in }
+    public var scanAgentLogsNow: @MainActor () -> Void = {}
+    public var connectedAgentLogCount: @MainActor () -> Int = { 0 }
+    public var meetingTeleprompterNudgeEnabled: @MainActor () -> Bool = { false }
 
     public init(
         isKeepAwakeActive: @escaping @MainActor () -> Bool = { false },
@@ -352,7 +370,25 @@ public struct QuickToolsActions {
         agentPrivacyMode: @escaping @MainActor () -> Bool = { false },
         setAgentPrivacyMode: @escaping @MainActor (Bool) -> Void = { _ in },
         completedAgentDecisions: @escaping @MainActor () -> [AgentDecisionRecord] = { [] },
-        clearCompletedAgentDecisions: @escaping @MainActor () -> Void = {}
+        clearCompletedAgentDecisions: @escaping @MainActor () -> Void = {},
+        agentAnimationStyle: @escaping @MainActor () -> AgentAnimationStyle = { .brandVector },
+        activeAgentSessions: @escaping @MainActor () -> [AgentSessionState] = { [] },
+        aiBurnSummary: @escaping @MainActor (AIProviderKind?, BurnratePeriod) -> ProviderBurnSummary = {
+            provider, period in
+            ProviderBurnSummary(
+                provider: provider, period: period, tokens: 0, inputTokens: 0, outputTokens: 0, cacheTokens: 0,
+                costUSD: 0, fiveHourWindow: nil, sevenDayWindow: nil, dailySeries: [], topProjects: [])
+        },
+        aiCurrency: @escaping @MainActor () -> AICurrency = { .usd },
+        setAICurrency: @escaping @MainActor (AICurrency) -> Void = { _ in },
+        aiExchangeRates: @escaping @MainActor () -> AIExchangeRates = { .default },
+        refreshAIExchangeRates: @escaping @MainActor () async -> Void = {},
+        aiPlanPreset: @escaping @MainActor () -> AIPlanPreset = { .claudeMax5x },
+        setAIPlanPreset: @escaping @MainActor (AIPlanPreset) -> Void = { _ in },
+        activateSourceApp: @escaping @MainActor (String?) -> Void = { _ in },
+        scanAgentLogsNow: @escaping @MainActor () -> Void = {},
+        connectedAgentLogCount: @escaping @MainActor () -> Int = { 0 },
+        meetingTeleprompterNudgeEnabled: @escaping @MainActor () -> Bool = { false }
     ) {
         self.isKeepAwakeActive = isKeepAwakeActive
         self.toggleKeepAwake = toggleKeepAwake
@@ -482,6 +518,19 @@ public struct QuickToolsActions {
         self.setAgentPrivacyMode = setAgentPrivacyMode
         self.completedAgentDecisions = completedAgentDecisions
         self.clearCompletedAgentDecisions = clearCompletedAgentDecisions
+        self.agentAnimationStyle = agentAnimationStyle
+        self.activeAgentSessions = activeAgentSessions
+        self.aiBurnSummary = aiBurnSummary
+        self.aiCurrency = aiCurrency
+        self.setAICurrency = setAICurrency
+        self.aiExchangeRates = aiExchangeRates
+        self.refreshAIExchangeRates = refreshAIExchangeRates
+        self.aiPlanPreset = aiPlanPreset
+        self.setAIPlanPreset = setAIPlanPreset
+        self.activateSourceApp = activateSourceApp
+        self.scanAgentLogsNow = scanAgentLogsNow
+        self.connectedAgentLogCount = connectedAgentLogCount
+        self.meetingTeleprompterNudgeEnabled = meetingTeleprompterNudgeEnabled
     }
 }
 

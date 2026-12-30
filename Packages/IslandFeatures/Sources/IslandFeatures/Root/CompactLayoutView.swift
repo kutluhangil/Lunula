@@ -29,13 +29,14 @@ struct CompactLayoutView: View {
 /// L2 — Active Pill Mode (180 × 22 pt) on notchless displays: 12 pt symbol + 11 pt title + 11 pt status.
 private struct PillCompactView: View {
     let activity: Activity
+    @Environment(\.quickTools) private var quickTools
 
     var body: some View {
         HStack(spacing: 6) {
             leadingSymbol
                 .font(.system(size: 11, weight: .medium))
                 .symbolRenderingMode(.hierarchical)
-                .frame(width: 12, height: 12)
+                .frame(width: 14, height: 14)
             Text(title)
                 .font(TypeToken.caption.font)
                 .foregroundStyle(Palette.textPrimary)
@@ -62,8 +63,16 @@ private struct PillCompactView: View {
             Image(systemName: "video.fill")
                 .foregroundStyle(Palette.signalOrange)
         case .custom(let custom):
-            Image(systemName: CustomSymbol.resolve(custom.symbol))
-                .foregroundStyle(activity.accent.map(Palette.color) ?? Palette.textPrimary)
+            if let provider = custom.agentProvider {
+                AgentNotchAvatarView(
+                    provider: provider,
+                    phase: custom.agentPhase ?? .thinking,
+                    style: quickTools.agentAnimationStyle(),
+                    size: 13)
+            } else {
+                Image(systemName: CustomSymbol.resolve(custom.symbol))
+                    .foregroundStyle(activity.accent.map(Palette.color) ?? Palette.textPrimary)
+            }
         }
     }
 

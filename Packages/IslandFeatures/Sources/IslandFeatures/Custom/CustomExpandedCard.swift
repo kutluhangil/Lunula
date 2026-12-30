@@ -5,15 +5,26 @@ import SwiftUI
 struct CustomExpandedCard: View {
     let snapshot: CustomActivitySnapshot
     let accent: RGBAColor?
+    @Environment(\.quickTools) private var quickTools
 
     var body: some View {
         let tint = accent.map(Palette.color) ?? Palette.textPrimary
 
         HStack(spacing: 12) {
-            Image(systemName: CustomSymbol.resolve(snapshot.symbol))
-                .font(TypeToken.title.font)
-                .foregroundStyle(tint)
+            if let provider = snapshot.agentProvider {
+                AgentNotchAvatarView(
+                    provider: provider,
+                    phase: snapshot.agentPhase ?? .thinking,
+                    style: quickTools.agentAnimationStyle(),
+                    size: 28
+                )
                 .frame(width: 32)
+            } else {
+                Image(systemName: CustomSymbol.resolve(snapshot.symbol))
+                    .font(TypeToken.title.font)
+                    .foregroundStyle(tint)
+                    .frame(width: 32)
+            }
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     Text(snapshot.title)

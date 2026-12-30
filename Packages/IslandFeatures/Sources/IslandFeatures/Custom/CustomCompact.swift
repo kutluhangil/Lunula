@@ -5,11 +5,20 @@ import SwiftUI
 struct CustomCompactLeading: View {
     let snapshot: CustomActivitySnapshot
     let accent: RGBAColor?
+    @Environment(\.quickTools) private var quickTools
 
     var body: some View {
-        Image(systemName: CustomSymbol.resolve(snapshot.symbol))
-            .font(TypeToken.body.font)
-            .foregroundStyle(accent.map(Palette.color) ?? Palette.textPrimary)
+        if let provider = snapshot.agentProvider {
+            AgentNotchAvatarView(
+                provider: provider,
+                phase: snapshot.agentPhase ?? .thinking,
+                style: quickTools.agentAnimationStyle(),
+                size: 16)
+        } else {
+            Image(systemName: CustomSymbol.resolve(snapshot.symbol))
+                .font(TypeToken.body.font)
+                .foregroundStyle(accent.map(Palette.color) ?? Palette.textPrimary)
+        }
     }
 }
 

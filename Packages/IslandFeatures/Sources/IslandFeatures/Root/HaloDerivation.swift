@@ -47,8 +47,18 @@ enum HaloDerivation {
             let remaining = event.start.timeIntervalSince(now)
             guard remaining > 0, remaining <= meetingWarmup else { return .off }
             return HaloState(mode: .warming(fraction: 1 - remaining / meetingWarmup), color: rgba(.neutral))
-        case .custom:
-            return .off
+        case .custom(let snapshot):
+            guard let provider = snapshot.agentProvider, let phase = snapshot.agentPhase else { return .off }
+            switch phase {
+            case .awaitingApproval:
+                return HaloState(mode: .pulse, color: rgba(.orange))
+            case .thinking, .toolUse, .compacting:
+                return HaloState(mode: .ambient(breathing: true), color: activity.accent ?? provider.accentColor)
+            case .done:
+                return HaloState(mode: .ambient(breathing: false), color: rgba(.green))
+            case .error:
+                return HaloState(mode: .pulse, color: rgba(.red))
+            }
         }
     }
 
