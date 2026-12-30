@@ -130,9 +130,19 @@ extension CompositionRoot {
             aiProviders: { [unowned self] in aiUsageStore.providers },
             pendingApprovals: { [unowned self] in aiUsageStore.pendingApprovals },
             resolveApproval: { [unowned self] id, approved in
+                let agentName = aiUsageStore.pendingApprovals.first(where: { $0.id == id })?.agentName
                 aiUsageStore.resolveApproval(id: id, approved: approved)
                 agentBridge.resolve(id: id, approved: approved)
                 feedback.play(.alignment)
+                broadcast(
+                    .alertRaised(
+                        TransientAlert(
+                            id: UUID(), kind: .custom,
+                            detail: .text(
+                                title: String(localized: approved ? "alert.agent.allowed" : "alert.agent.denied"),
+                                subtitle: agentName,
+                                symbol: approved ? "checkmark.shield.fill" : "xmark.shield.fill"),
+                            tint: approved ? .green : .red, duration: 1.8, priority: .normal)))
                 DistributedNotificationCenter.default().postNotificationName(
                     NSNotification.Name("com.kutluhangul.lunula.agentDecision"),
                     object: id,
@@ -306,7 +316,11 @@ extension CompositionRoot {
             selectedTeleprompterID: { [unowned self] in teleprompter.selectedDocumentID },
             selectTeleprompterDocument: { [unowned self] id in teleprompter.selectDocument(id) },
             addTeleprompterDocument: { [unowned self] title in _ = teleprompter.addDocument(title: title) },
-            removeTeleprompterDocument: { [unowned self] id in teleprompter.removeDocument(id) })
+            removeTeleprompterDocument: { [unowned self] id in teleprompter.removeDocument(id) },
+            agentPrivacyMode: { [unowned self] in settings.settings.agentPrivacyMode },
+            setAgentPrivacyMode: { [unowned self] enabled in settings.update { $0.agentPrivacyMode = enabled } },
+            completedAgentDecisions: { [unowned self] in aiUsageStore.completedDecisions },
+            clearCompletedAgentDecisions: { [unowned self] in aiUsageStore.clearCompletedDecisions() })
     }
 
     func syncAudioSpectrum() {

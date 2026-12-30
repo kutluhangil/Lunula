@@ -518,6 +518,21 @@ public struct ActivitiesSettingsView: View {
                             .font(.system(size: 11, weight: .medium))
                             .foregroundColor(Palette.textSecondary)
 
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("settings.customActivities.agentPrivacyMode")
+                                    .font(.system(size: 13, weight: .medium))
+                                    .foregroundColor(Palette.textSecondary)
+                                Text("settings.customActivities.agentPrivacyMode.subtitle")
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundColor(Palette.textTertiary)
+                            }
+                            Spacer()
+                            Toggle("", isOn: valueBinding(\.agentPrivacyMode))
+                                .toggleStyle(.lunulaSwitch)
+                                .fixedSize()
+                        }
+
                         HStack(spacing: 8) {
                             Button {
                                 NSPasteboard.general.clearContents()

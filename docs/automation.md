@@ -74,7 +74,7 @@ lunula_run() {
 }
 ```
 
-Claude bir isteği işlerken adada turuncu bir kıvılcım görünür; yanıt bitince kaybolur. Aynı kalıp `PreToolUse` ile belirli araçlar için de kullanılabilir.
+Claude bir isteği işlerken adada turuncu bir kıvılcım görünür; yanıt bitince kaybolur. Aynı kalıp `PreToolUse` ile belirli araçlar için de kullanılabilir. `examples/hooks/` altında **Claude Code**, **Codex**, **Gemini CLI**, **Cursor**, **Antigravity CLI** (`antigravity-lunula.sh`) ve **GitHub Copilot CLI** (`copilot-cli-lunula.sh`) için çift yönlü onay destekli hazır kanca betikleri bulunur.
 
 ## Kestirmeler (App Intents)
 

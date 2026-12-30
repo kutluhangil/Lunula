@@ -85,7 +85,7 @@ public enum AgentBridgeError: Error, Sendable {
     @ObservationIgnored public var onApprovalCancelled: (@MainActor (String) -> Void)?
     @ObservationIgnored public var onActivityCommand: (@MainActor (CustomActivityRequest) -> Void)?
     @ObservationIgnored public var onActivityEnd: (@MainActor (String) -> Void)?
-    @ObservationIgnored public var onUsageUpdate: (@MainActor (String, Int, Double, Int) -> Void)?
+    @ObservationIgnored public var onUsageUpdate: (@MainActor (String, Int, Double, Int, String?) -> Void)?
     @ObservationIgnored public var onBrowserMediaUpdate: (@MainActor (BrowserMediaUpdate?) -> Void)?
     @ObservationIgnored public var onStartTimer: (@MainActor (Double, String?) -> Void)?
     @ObservationIgnored public var onStageFile: (@MainActor (URL) -> Bool)?
@@ -365,7 +365,12 @@ public enum AgentBridgeError: Error, Sendable {
                     releaseSlot: releaseSlot)
                 return
             }
-            onUsageUpdate?(payload.provider, payload.tokensUsed, payload.costUSD, payload.windowLimitPercent)
+            onUsageUpdate?(
+                payload.provider,
+                payload.tokensUsed,
+                payload.costUSD,
+                payload.windowLimitPercent,
+                payload.resetLabel.map { String($0.prefix(32)) })
             sendAndClose(
                 connection: connection, status: 200, reason: "OK", body: Data(#"{"ok":true}"#.utf8),
                 releaseSlot: releaseSlot)

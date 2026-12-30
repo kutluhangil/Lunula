@@ -1,18 +1,25 @@
+import AppKit
 import IslandCore
 import IslandDesign
 import SwiftUI
 
 /// High-visibility interactive banner shown inside the expanded island whenever an AI coding agent
-/// (Claude Code, Codex, Cursor) awaits a real-time Allow/Deny decision via the local loopback bridge.
+/// (Claude Code, Codex, Cursor, Copilot, Antigravity) awaits a real-time Allow/Deny decision.
 struct AgentApprovalBannerView: View {
     let request: AgentApprovalRequest
     let extraPendingCount: Int
+    var isPrivacyMode: Bool = false
     let onApprove: () -> Void
     let onDeny: () -> Void
 
+    @State private var didCopyCommand = false
+
     var body: some View {
+        let displayedCommand =
+            isPrivacyMode ? AIUsageStore.redactedCommand(request.commandSummary) : request.commandSummary
+
         HStack(spacing: 8) {
-            Image(systemName: "checkmark.shield.fill")
+            Image(systemName: isPrivacyMode ? "eye.slash.fill" : "checkmark.shield.fill")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Palette.amberGold)
 
@@ -29,13 +36,28 @@ struct AgentApprovalBannerView: View {
                             .monospacedDigit()
                     }
                 }
-                Text(request.commandSummary)
+                Text(displayedCommand)
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(Palette.textSecondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+
+            Button {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(request.commandSummary, forType: .string)
+                didCopyCommand = true
+            } label: {
+                Image(systemName: didCopyCommand ? "checkmark" : "doc.on.doc")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(didCopyCommand ? Palette.signalGreen : Palette.textSecondary)
+                    .frame(width: 22, height: 22)
+                    .background(Palette.inkPressed, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .help(String(localized: "tools.agent.copyCommand", bundle: .module))
+            .accessibilityLabel(Text("tools.agent.copyCommand", bundle: .module))
 
             Button(action: onDeny) {
                 HStack(spacing: 4) {

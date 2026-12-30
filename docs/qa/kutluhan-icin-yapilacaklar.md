@@ -1,6 +1,6 @@
-# Kutluhan için yapılacaklar (güncellendi: 2026-12-26)
+# Kutluhan için yapılacaklar (güncellendi: 2026-12-30)
 
-v1–v4.0 tüm yazılım fazları tamamlandı (`0d13ecb` v3.0 düzeltmeleri, `425d916` v3.1 güvenlik & performans sertleştirme, `dd5abd9` v3.2 çift yönlü tarayıcı medya / akıllı pano / klavye kısayolları, ve v4.0 Faz 1–6: `FoundationModels` yerel Apple Intelligence, dahili `POST /mcp` JSON-RPC 2.0 sunucusu, sıfır yoklamalı Oto-Profiller + 20-20-20 Göz Dinlendirme Hâlesi, 0 KB prosedürel `AVAudioEngine` Odak Sesleri, 5 cepli Sürükle-Dönüştür Sepeti, Touch ID korumalı `CryptoKit` TOTP 2FA Üreteci ve genişletilmiş Spotlight/Kestirmeler `AppIntents`). 111 test dosyasının tamamı yeşil.
+v1–v4.1 tüm yazılım fazları tamamlandı (`0d13ecb` v3.0, `425d916` v3.1 sertleştirme, `dd5abd9` v3.2 çift yönlü tarayıcı medya / akıllı pano, `d02cd70` v4.0 `FoundationModels` Apple Intelligence / dahili `POST /mcp` sunucusu / Oto-Profiller / 20-20-20 Göz Dinlendirme / 0 KB `AVAudioEngine` Odak Sesleri / 5-Cep Sepet / Touch ID TOTP 2FA / genişletilmiş `AppIntents`, ve v4.1 NotchNook Pro parite paketi: Salla-Aç Pocket, özelleştirilebilir açılma/kapanma süreleri, yatay iki parmak şarkı değiştirme, Apple Music Sıradaki Şarkılar, ses takipli çoklu metin Teleprompter, kategorili pano, çok satırlı Not Editörü, zamanlayıcı Tekrarla kartı, uyarı kapatma, Ajan Gizlilik Modu ve Antigravity/Copilot CLI kancaları). 114 test dosyasının tamamı yeşil.
 
 Kod tarafında açık iş kalmadı; aşağıdakiler yalnızca **çentikli MacBook donanımı, Apple Developer dağıtım sırları veya ürün kararı** gerektiriyor:
 
@@ -43,6 +43,12 @@ Kod tarafında açık iş kalmadı; aşağıdakiler yalnızca **çentikli MacBoo
   - **Odak Ses Manzarası** (Kahve/Pembe/Yağmur/Uğultu) hoparlör/kulaklık yumuşak fade-in/out + Pomodoro bitince sessiz kapanış
   - **5 cepli Sürükle-Dönüştür Sepeti** (görsel sürükleyip doğrudan Arka Plan Sil / Sıkıştır / OCR cebine bırakma)
   - **2FA Kodları (TOTP)** popover'ında `otpauth://` ekleme, 30 sn dairesel sayaç ve Touch ID kilit açma + Spotlight'tan yeni `AppIntents` komutları
+- **v4.1 NotchNook parite kontrolleri:**
+  - Dosya sürüklerken imleci sallayınca ("Sallayınca" modunda) Pocket sepetinin haptik ile açılması
+  - Çentik üzerinde izleme dörtgeninde iki parmağı sola/sağa kaydırarak şarkı değiştirme + Apple Music "Sıradaki Şarkılar" listesi + Music öndeyken çentikte gizleme
+  - Teleprompter'da **Ses (Voice)** modunda konuşurken kelimelerin altın vurguyla ilerlemesi ve çoklu metin geçişi
+  - Biten zamanlayıcı kartında **Tekrarla / Durdur** düğmeleri ve geçici uyarıları `×` veya yana kaydırarak kapatma
+  - Ajan onay kartında **Komutu Kopyala**, karar sonrası *İzin verildi / Reddedildi* uyarısı ve **Ekran Paylaşımı Gizlilik Modu** maskelemesi
 - **VoiceOver turu:** Bulguları `docs/qa/accessibility.md` tablosuna yaz.
 - **Ekran görüntüleri:** Double-Length Pseudolanguage + RTL (`docs/qa/shots/pseudo-*.png`), Hava TR/EN (`docs/qa/shots/weather-{tr,en}.png`).
 - **Gerçek cihaz fikstürleri:** `ScreenDescriptor` değerleri (14"/16" MBP, Air, harici, kapak kapalı) ve rakip bundle ID'leri (`mdls -name kMDItemCFBundleIdentifier`).

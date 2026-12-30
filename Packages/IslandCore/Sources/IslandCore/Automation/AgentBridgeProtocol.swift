@@ -52,6 +52,7 @@ public struct AgentUsagePayload: Codable, Equatable, Sendable {
     public var tokensUsed: Int
     public var costUSD: Double
     public var windowLimitPercent: Int
+    public var resetLabel: String?
 }
 
 public struct BrowserMediaCommandPayload: Codable, Equatable, Sendable {

@@ -405,9 +405,10 @@ final class CompositionRoot {
         agentBridge.onActivityEnd = { [weak self] id in
             self?.custom.end(id: id)
         }
-        agentBridge.onUsageUpdate = { [weak self] provider, tokens, cost, limit in
+        agentBridge.onUsageUpdate = { [weak self] provider, tokens, cost, limit, resetLabel in
             self?.aiUsageStore.update(
-                provider: provider, tokensUsed: tokens, costUSD: cost, windowLimitPercent: limit)
+                provider: provider, tokensUsed: tokens, costUSD: cost, windowLimitPercent: limit,
+                resetLabel: resetLabel)
         }
         agentBridge.onBrowserMediaUpdate = { [weak self] update in
             self?.nowPlaying.updateBrowserMedia(update)
@@ -488,6 +489,9 @@ final class CompositionRoot {
 
     func handleIncomingAgentApproval(_ req: AgentApprovalRequest) {
         feedback.play(.alignment)
+        let summary =
+            settings.settings.agentPrivacyMode
+            ? AIUsageStore.redactedCommand(req.commandSummary) : req.commandSummary
         let activeID = activeIsland()?.screen.id
         for (id, island) in islands where id != activeID {
             island.store.send(
@@ -496,7 +500,7 @@ final class CompositionRoot {
                         id: UUID(), kind: .custom,
                         detail: .text(
                             title: req.agentName,
-                            subtitle: req.commandSummary,
+                            subtitle: summary,
                             symbol: "checkmark.shield.fill"),
                         tint: .orange, duration: 4.0, priority: .critical)))
         }

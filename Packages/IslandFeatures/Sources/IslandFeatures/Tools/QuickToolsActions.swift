@@ -219,6 +219,10 @@ public struct QuickToolsActions {
     public var selectTeleprompterDocument: @MainActor (UUID) -> Void = { _ in }
     public var addTeleprompterDocument: @MainActor (String) -> Void = { _ in }
     public var removeTeleprompterDocument: @MainActor (UUID) -> Void = { _ in }
+    public var agentPrivacyMode: @MainActor () -> Bool = { false }
+    public var setAgentPrivacyMode: @MainActor (Bool) -> Void = { _ in }
+    public var completedAgentDecisions: @MainActor () -> [AgentDecisionRecord] = { [] }
+    public var clearCompletedAgentDecisions: @MainActor () -> Void = {}
 
     public init(
         isKeepAwakeActive: @escaping @MainActor () -> Bool = { false },
@@ -344,7 +348,11 @@ public struct QuickToolsActions {
         selectedTeleprompterID: @escaping @MainActor () -> UUID? = { nil },
         selectTeleprompterDocument: @escaping @MainActor (UUID) -> Void = { _ in },
         addTeleprompterDocument: @escaping @MainActor (String) -> Void = { _ in },
-        removeTeleprompterDocument: @escaping @MainActor (UUID) -> Void = { _ in }
+        removeTeleprompterDocument: @escaping @MainActor (UUID) -> Void = { _ in },
+        agentPrivacyMode: @escaping @MainActor () -> Bool = { false },
+        setAgentPrivacyMode: @escaping @MainActor (Bool) -> Void = { _ in },
+        completedAgentDecisions: @escaping @MainActor () -> [AgentDecisionRecord] = { [] },
+        clearCompletedAgentDecisions: @escaping @MainActor () -> Void = {}
     ) {
         self.isKeepAwakeActive = isKeepAwakeActive
         self.toggleKeepAwake = toggleKeepAwake
@@ -470,6 +478,10 @@ public struct QuickToolsActions {
         self.selectTeleprompterDocument = selectTeleprompterDocument
         self.addTeleprompterDocument = addTeleprompterDocument
         self.removeTeleprompterDocument = removeTeleprompterDocument
+        self.agentPrivacyMode = agentPrivacyMode
+        self.setAgentPrivacyMode = setAgentPrivacyMode
+        self.completedAgentDecisions = completedAgentDecisions
+        self.clearCompletedAgentDecisions = clearCompletedAgentDecisions
     }
 }
 

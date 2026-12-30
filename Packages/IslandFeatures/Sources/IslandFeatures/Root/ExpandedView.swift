@@ -114,6 +114,7 @@ struct ExpandedView: View {
                 AgentApprovalBannerView(
                     request: nextApproval,
                     extraPendingCount: max(0, approvals.count - 1),
+                    isPrivacyMode: quickTools.agentPrivacyMode(),
                     onApprove: { quickTools.resolveApproval(nextApproval.id, true) },
                     onDeny: { quickTools.resolveApproval(nextApproval.id, false) }
                 )

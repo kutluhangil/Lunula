@@ -133,6 +133,8 @@ public struct IslandSettings: Codable, Equatable, Sendable {
     public var horizontalTrackSwipeEnabled = true
     /// Hides Now Playing in the notch while the active music player app is frontmost.
     public var hideNowPlayingWhenAppFrontmost = false
+    /// Masks AI agent commands and prompts in banners and popovers during screen sharing.
+    public var agentPrivacyMode = false
 
     /// Enabled quick tools ordered according to `quickToolOrder`.
     public var orderedEnabledQuickTools: [String] {
@@ -166,7 +168,7 @@ public struct IslandSettings: Codable, Equatable, Sendable {
             floatingShelfBasket, liveAudioSpectrumEnabled, quickAIConfig, excludedClipboardBundleIDs,
             autoProfileEnabled, eyeRestEnabled, ambientSoundscape, ambientFollowsPomodoro,
             floatingBasketTrigger, hoverDwellMs, exitGraceMs, compactIconTabs,
-            horizontalTrackSwipeEnabled, hideNowPlayingWhenAppFrontmost
+            horizontalTrackSwipeEnabled, hideNowPlayingWhenAppFrontmost, agentPrivacyMode
     }
 
     /// Missing, unknown or malformed keys fall back to the default per key, so old or future data never breaks.
@@ -237,6 +239,7 @@ public struct IslandSettings: Codable, Equatable, Sendable {
         compactIconTabs = value(.compactIconTabs, d.compactIconTabs)
         horizontalTrackSwipeEnabled = value(.horizontalTrackSwipeEnabled, d.horizontalTrackSwipeEnabled)
         hideNowPlayingWhenAppFrontmost = value(.hideNowPlayingWhenAppFrontmost, d.hideNowPlayingWhenAppFrontmost)
+        agentPrivacyMode = value(.agentPrivacyMode, d.agentPrivacyMode)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -291,5 +294,6 @@ public struct IslandSettings: Codable, Equatable, Sendable {
         try c.encode(compactIconTabs, forKey: .compactIconTabs)
         try c.encode(horizontalTrackSwipeEnabled, forKey: .horizontalTrackSwipeEnabled)
         try c.encode(hideNowPlayingWhenAppFrontmost, forKey: .hideNowPlayingWhenAppFrontmost)
+        try c.encode(agentPrivacyMode, forKey: .agentPrivacyMode)
     }
 }

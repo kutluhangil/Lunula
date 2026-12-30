@@ -961,18 +961,37 @@ struct SystemStatsPopover: View {
             }
 
             let approvals = quickTools.pendingApprovals()
+            let completed = quickTools.completedAgentDecisions()
+            let privacyMode = quickTools.agentPrivacyMode()
             if !approvals.isEmpty {
                 Divider()
-                Text("tools.agent.approvals", bundle: .module)
-                    .font(TypeToken.caption.font)
-                    .foregroundStyle(Palette.signalOrange)
+                HStack {
+                    Text("tools.agent.approvals", bundle: .module)
+                        .font(TypeToken.caption.font)
+                        .foregroundStyle(Palette.signalOrange)
+                    Spacer()
+                    agentPrivacyToggleButton(privacyMode: privacyMode)
+                }
                 ForEach(approvals) { req in
                     VStack(alignment: .leading, spacing: 4) {
-                        HStack {
+                        HStack(spacing: 4) {
                             Text(req.agentName)
                                 .font(TypeToken.caption.font)
                                 .fontWeight(.semibold)
                             Spacer()
+                            Button {
+                                NSPasteboard.general.clearContents()
+                                NSPasteboard.general.setString(req.commandSummary, forType: .string)
+                            } label: {
+                                Image(systemName: "doc.on.doc")
+                                    .font(.system(size: 10, weight: .semibold))
+                                    .foregroundStyle(Palette.textSecondary)
+                                    .frame(width: 20, height: 20)
+                                    .background(Palette.inkRaised, in: Circle())
+                            }
+                            .buttonStyle(.plain)
+                            .help(String(localized: "tools.agent.copyCommand", bundle: .module))
+
                             Button {
                                 quickTools.resolveApproval(req.id, true)
                             } label: {
@@ -996,10 +1015,13 @@ struct SystemStatsPopover: View {
                             }
                             .buttonStyle(.plain)
                         }
-                        Text(req.commandSummary)
-                            .font(.system(size: 11, design: .monospaced))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(2)
+                        Text(
+                            privacyMode
+                                ? AIUsageStore.redactedCommand(req.commandSummary) : req.commandSummary
+                        )
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
                     }
                     .padding(6)
                     .background(Palette.inkPressed, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
@@ -1009,25 +1031,100 @@ struct SystemStatsPopover: View {
             let aiList = quickTools.aiProviders()
             if !aiList.isEmpty {
                 Divider()
-                Text("tools.ai.usage", bundle: .module)
-                    .font(TypeToken.caption.font)
-                    .foregroundStyle(.secondary)
+                HStack {
+                    Text("tools.ai.usage", bundle: .module)
+                        .font(TypeToken.caption.font)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    if approvals.isEmpty {
+                        agentPrivacyToggleButton(privacyMode: privacyMode)
+                    }
+                }
                 ForEach(aiList) { p in
-                    HStack {
-                        Text(p.provider)
-                            .font(TypeToken.caption.font)
-                        Spacer()
-                        Text("\(p.tokensUsed) tok · \(p.windowLimitPercent)%")
-                            .font(TypeToken.caption.font)
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack {
+                            Text(p.provider)
+                                .font(TypeToken.caption.font)
+                            Spacer()
+                            if let reset = p.resetLabel, !reset.isEmpty {
+                                Text(reset)
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(Palette.textTertiary)
+                            }
+                            Text("\(p.tokensUsed) tok · \(p.windowLimitPercent)%")
+                                .font(TypeToken.caption.font)
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                        }
+                        GeometryReader { geo in
+                            let fraction = CGFloat(p.windowLimitPercent) / 100.0
+                            ZStack(alignment: .leading) {
+                                Capsule()
+                                    .fill(Palette.inkPressed)
+                                Capsule()
+                                    .fill(
+                                        p.windowLimitPercent >= 85
+                                            ? Palette.signalRed
+                                            : (p.windowLimitPercent >= 60 ? Palette.signalOrange : Palette.signalGreen)
+                                    )
+                                    .frame(width: max(2, geo.size.width * fraction))
+                            }
+                        }
+                        .frame(height: 4)
+                    }
+                }
+            }
+
+            if !completed.isEmpty {
+                Divider()
+                HStack {
+                    Text("tools.agent.completed", bundle: .module)
+                        .font(TypeToken.caption.font)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button(action: quickTools.clearCompletedAgentDecisions) {
+                        Text("tools.agent.clearHistory", bundle: .module)
+                            .font(.system(size: 11))
+                            .foregroundStyle(Palette.textSecondary)
+                    }
+                    .buttonStyle(.plain)
+                }
+                ForEach(completed.prefix(4)) { item in
+                    HStack(spacing: 6) {
+                        Image(systemName: item.approved ? "checkmark.circle.fill" : "xmark.circle.fill")
+                            .font(.system(size: 11))
+                            .foregroundStyle(item.approved ? Palette.signalGreen : Palette.signalRed)
+                        Text(item.agentName)
+                            .font(.system(size: 11, weight: .semibold))
+                            .lineLimit(1)
+                        Text(
+                            privacyMode
+                                ? AIUsageStore.redactedCommand(item.commandSummary) : item.commandSummary
+                        )
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
                     }
                 }
             }
         }
         .padding(10)
-        .frame(width: 250)
+        .frame(width: 264)
         .islandPopoverChrome(quickTools.surfaceMaterial())
+    }
+
+    private func agentPrivacyToggleButton(privacyMode: Bool) -> some View {
+        Button {
+            quickTools.setAgentPrivacyMode(!privacyMode)
+        } label: {
+            Image(systemName: privacyMode ? "eye.slash.fill" : "eye")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(privacyMode ? Palette.amberGold : Palette.textSecondary)
+        }
+        .buttonStyle(.plain)
+        .help(String(localized: "tools.agent.privacyMode", bundle: .module))
+        .accessibilityLabel(Text("tools.agent.privacyMode", bundle: .module))
     }
 }
 

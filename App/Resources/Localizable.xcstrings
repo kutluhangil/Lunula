@@ -205,6 +205,40 @@
         }
       }
     },
+    "alert.agent.allowed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allowed"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İzin verildi"
+          }
+        }
+      }
+    },
+    "alert.agent.denied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denied"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reddedildi"
+          }
+        }
+      }
+    },
     "alert.micMuted": {
       "extractionState": "manual",
       "localizations": {
@@ -2377,6 +2411,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Claude Code Kancasını Kopyala"
+          }
+        }
+      }
+    },
+    "settings.customActivities.agentPrivacyMode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen-sharing privacy mode"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekran paylaşımı gizlilik modu"
+          }
+        }
+      }
+    },
+    "settings.customActivities.agentPrivacyMode.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mask agent commands and prompts in notch banners"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çentik kartlarında ajan komutlarını ve istemlerini maskele"
           }
         }
       }
