@@ -1,0 +1,30 @@
+{
+  "name": "lunula-js",
+  "version": "4.4.0",
+  "description": "Zero-dependency JavaScript/TypeScript SDK for driving the Lunula macOS notch island over its loopback HTTP bridge.",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.mjs"
+    }
+  },
+  "types": "./index.d.ts",
+  "scripts": {
+    "test": "node --test ./test.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "lunula",
+    "macos",
+    "notch",
+    "ai-agent",
+    "claude-code",
+    "codex",
+    "mcp"
+  ],
+  "license": "MIT"
+}

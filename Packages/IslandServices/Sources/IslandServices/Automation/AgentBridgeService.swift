@@ -437,6 +437,22 @@ public enum AgentBridgeError: Error, Sendable {
                 connection: connection, status: 200, reason: "OK", body: Data(#"{"ok":true}"#.utf8),
                 releaseSlot: releaseSlot)
 
+        case ("POST", "/v1/activity/end"):
+            struct EndPayload: Decodable { let id: String }
+            guard let payload = try? JSONDecoder().decode(EndPayload.self, from: request.body),
+                !payload.id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            else {
+                sendAndClose(
+                    connection: connection, status: 400, reason: "Bad Request",
+                    body: Data(#"{"error":"invalid_activity_id"}"#.utf8),
+                    releaseSlot: releaseSlot)
+                return
+            }
+            onActivityEnd?(String(payload.id.prefix(CustomActivityLimits.maxIDLength)))
+            sendAndClose(
+                connection: connection, status: 200, reason: "OK", body: Data(#"{"ok":true}"#.utf8),
+                releaseSlot: releaseSlot)
+
         case ("POST", "/v1/agent/state"):
             guard let payload = try? JSONDecoder().decode(AgentStatePayload.self, from: request.body),
                 !payload.id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
