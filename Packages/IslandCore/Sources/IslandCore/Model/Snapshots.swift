@@ -130,10 +130,13 @@ public struct CustomActivitySnapshot: Equatable, Sendable {
     public var endsAt: Date?
     public var badge: String?
     public var sparkline: [Double]?
+    public var agentProvider: AIProviderKind?
+    public var agentPhase: AgentPhase?
 
     public init(
         title: String, subtitle: String?, symbol: String?, progress: Double?, endsAt: Date?,
-        badge: String? = nil, sparkline: [Double]? = nil
+        badge: String? = nil, sparkline: [Double]? = nil,
+        agentProvider: AIProviderKind? = nil, agentPhase: AgentPhase? = nil
     ) {
         self.title = title
         self.subtitle = subtitle
@@ -142,6 +145,8 @@ public struct CustomActivitySnapshot: Equatable, Sendable {
         self.endsAt = endsAt
         self.badge = badge
         self.sparkline = sparkline
+        self.agentProvider = agentProvider
+        self.agentPhase = agentPhase
     }
 }
 

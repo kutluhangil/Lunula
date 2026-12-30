@@ -62,11 +62,15 @@ public struct AgentDecisionRecord: Identifiable, Codable, Equatable, Sendable {
 }
 
 /// Tracks AI coding assistant usage (Claude Code, Codex, Cursor, Copilot, Antigravity), pending approvals,
-/// and completed approval history via loopback/URL hooks.
+/// live agent sessions, API-equivalent cost ledger, 5h/7d quotas, and completed approval history.
 @MainActor @Observable public final class AIUsageStore {
     static let storageKey = "ai.usage.v1"
     static let decisionsKey = "ai.decisions.v1"
+    static let eventsKey = "ai.events.v1"
+    static let quotasKey = "ai.quotas.v1"
     public static let maxCompletedDecisions = 15
+    public static let maxStoredEvents = 4000
+    public static let maxEventRetentionSeconds: TimeInterval = 35 * 86_400
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let time: IslandTime
@@ -74,6 +78,10 @@ public struct AgentDecisionRecord: Identifiable, Codable, Equatable, Sendable {
     public private(set) var pendingApprovals: [AgentApprovalRequest] = []
     public private(set) var completedDecisions: [AgentDecisionRecord] = []
     public private(set) var lastDecisions: [String: Bool] = [:]
+    public private(set) var activeSessions: [AgentSessionState] = []
+    public private(set) var usageEvents: [AIUsageEvent] = []
+    public private(set) var measuredQuotas: [AIProviderKind: MeasuredProviderQuota] = [:]
+    @ObservationIgnored private var seenEventIDs: Set<String> = []
 
     public init(defaults: UserDefaults, time: IslandTime) {
         self.defaults = defaults
@@ -87,6 +95,8 @@ public struct AgentDecisionRecord: Identifiable, Codable, Equatable, Sendable {
                 AIProviderUsage(
                     provider: "Claude Code", tokensUsed: 0, costUSD: 0, windowLimitPercent: 0, updatedAt: time.now),
                 AIProviderUsage(
+                    provider: "Antigravity", tokensUsed: 0, costUSD: 0, windowLimitPercent: 0, updatedAt: time.now),
+                AIProviderUsage(
                     provider: "Codex", tokensUsed: 0, costUSD: 0, windowLimitPercent: 0, updatedAt: time.now),
                 AIProviderUsage(
                     provider: "Cursor", tokensUsed: 0, costUSD: 0, windowLimitPercent: 0, updatedAt: time.now),
@@ -96,6 +106,17 @@ public struct AgentDecisionRecord: Identifiable, Codable, Equatable, Sendable {
             let decodedHistory = try? JSONDecoder().decode([AgentDecisionRecord].self, from: historyData)
         {
             completedDecisions = Array(decodedHistory.prefix(Self.maxCompletedDecisions))
+        }
+        if let eventsData = defaults.data(forKey: Self.eventsKey),
+            let decodedEvents = try? JSONDecoder().decode([AIUsageEvent].self, from: eventsData)
+        {
+            usageEvents = decodedEvents
+            seenEventIDs = Set(decodedEvents.map(\.id))
+        }
+        if let quotasData = defaults.data(forKey: Self.quotasKey),
+            let decodedQuotas = try? JSONDecoder().decode([MeasuredProviderQuota].self, from: quotasData)
+        {
+            measuredQuotas = Dictionary(uniqueKeysWithValues: decodedQuotas.map { ($0.provider, $0) })
         }
     }
 
@@ -131,6 +152,290 @@ public struct AgentDecisionRecord: Identifiable, Codable, Equatable, Sendable {
             providers.append(entry)
         }
         persist()
+    }
+
+    public func recordUsageEvent(_ event: AIUsageEvent) {
+        guard seenEventIDs.insert(event.id).inserted else { return }
+        usageEvents.append(event)
+        pruneEventsIfNeeded()
+        syncProviderRow(for: event.provider)
+        persistEvents()
+    }
+
+    public func recordUsageEvents(_ events: [AIUsageEvent]) {
+        var changedProviders: Set<AIProviderKind> = []
+        for event in events where seenEventIDs.insert(event.id).inserted {
+            usageEvents.append(event)
+            changedProviders.insert(event.provider)
+        }
+        guard !changedProviders.isEmpty else { return }
+        pruneEventsIfNeeded()
+        for provider in changedProviders {
+            syncProviderRow(for: provider)
+        }
+        persistEvents()
+    }
+
+    public func updateQuota(
+        provider: AIProviderKind,
+        fiveHourPercent: Int? = nil,
+        fiveHourResetLabel: String? = nil,
+        fiveHourResetsAt: Date? = nil,
+        sevenDayPercent: Int? = nil,
+        sevenDayResetLabel: String? = nil,
+        sevenDayResetsAt: Date? = nil
+    ) {
+        var existing =
+            measuredQuotas[provider]
+            ?? MeasuredProviderQuota(provider: provider, updatedAt: time.now)
+        if let fiveHourPercent { existing.fiveHourPercent = min(max(fiveHourPercent, 0), 100) }
+        if let fiveHourResetLabel { existing.fiveHourResetLabel = fiveHourResetLabel }
+        if let fiveHourResetsAt { existing.fiveHourResetsAt = fiveHourResetsAt }
+        if let sevenDayPercent { existing.sevenDayPercent = min(max(sevenDayPercent, 0), 100) }
+        if let sevenDayResetLabel { existing.sevenDayResetLabel = sevenDayResetLabel }
+        if let sevenDayResetsAt { existing.sevenDayResetsAt = sevenDayResetsAt }
+        existing.updatedAt = time.now
+        measuredQuotas[provider] = existing
+        syncProviderRow(for: provider)
+        persistQuotas()
+    }
+
+    public func upsertSession(_ session: AgentSessionState) {
+        if let idx = activeSessions.firstIndex(where: { $0.id == session.id }) {
+            var merged = session
+            merged.startedAt = activeSessions[idx].startedAt
+            if merged.sessionTokens == 0 { merged.sessionTokens = activeSessions[idx].sessionTokens }
+            if merged.sessionCostUSD == 0 { merged.sessionCostUSD = activeSessions[idx].sessionCostUSD }
+            if merged.projectName == nil { merged.projectName = activeSessions[idx].projectName }
+            if merged.sourceAppBundleID == nil { merged.sourceAppBundleID = activeSessions[idx].sourceAppBundleID }
+            activeSessions[idx] = merged
+        } else {
+            activeSessions.insert(session, at: 0)
+        }
+    }
+
+    public func endSession(id: String) {
+        activeSessions.removeAll { $0.id == id }
+    }
+
+    public func pruneStaleSessions(maxAge: TimeInterval = 300) {
+        let cutoff = time.now.addingTimeInterval(-maxAge)
+        activeSessions.removeAll { $0.updatedAt < cutoff }
+    }
+
+    public var totalTodayCostUSD: Double {
+        let summary = burnSummary(provider: nil, period: .today, plan: .claudeMax5x)
+        if summary.costUSD > 0 { return summary.costUSD }
+        return providers.reduce(0) { $0 + $1.costUSD }
+    }
+
+    public func burnSummary(
+        provider: AIProviderKind?,
+        period: BurnratePeriod,
+        plan: AIPlanPreset
+    ) -> ProviderBurnSummary {
+        let now = time.now
+        let calendar = Calendar.current
+        let periodStart: Date =
+            switch period {
+            case .today: calendar.startOfDay(for: now)
+            case .sevenDays: now.addingTimeInterval(-7 * 86_400)
+            case .thirtyDays: now.addingTimeInterval(-30 * 86_400)
+            }
+
+        let providerEvents = usageEvents.filter { event in
+            if let provider { return event.provider == provider }
+            return true
+        }
+        let inPeriod = providerEvents.filter {
+            $0.timestamp >= periodStart && $0.timestamp <= now.addingTimeInterval(60)
+        }
+
+        var inputTokens = 0
+        var outputTokens = 0
+        var cacheTokens = 0
+        var costUSD = 0.0
+        var projectTotals: [String: (cost: Double, tokens: Int)] = [:]
+
+        for event in inPeriod {
+            inputTokens += event.usage.input
+            outputTokens += event.usage.output
+            cacheTokens += event.usage.cacheRead + event.usage.cacheWrite
+            costUSD += event.costUSD
+            if let project = event.projectName?.trimmingCharacters(in: .whitespacesAndNewlines), !project.isEmpty {
+                let prev = projectTotals[project] ?? (0, 0)
+                projectTotals[project] = (prev.cost + event.costUSD, prev.tokens + event.usage.total)
+            }
+        }
+
+        // Fall back to direct provider hook totals when no granular ledger events have been ingested yet.
+        var totalTokens = inputTokens + outputTokens + cacheTokens
+        if totalTokens == 0 && costUSD == 0 {
+            let matchingRows = providers.filter { row in
+                guard let provider else { return true }
+                return AIProviderKind.canonical(from: row.provider) == provider
+            }
+            totalTokens = matchingRows.reduce(0) { $0 + $1.tokensUsed }
+            costUSD = matchingRows.reduce(0) { $0 + $1.costUSD }
+        }
+
+        // Build 14-day daily burn chart series (oldest -> today).
+        let dayFormatter = DateFormatter()
+        dayFormatter.calendar = calendar
+        dayFormatter.locale = Locale(identifier: "en_US_POSIX")
+        dayFormatter.dateFormat = "yyyy-MM-dd"
+
+        var byDay: [String: (cost: Double, tokens: Int)] = [:]
+        for event in providerEvents {
+            let key = dayFormatter.string(from: event.timestamp)
+            let prev = byDay[key] ?? (0, 0)
+            byDay[key] = (prev.cost + event.costUSD, prev.tokens + event.usage.total)
+        }
+        let todayStart = calendar.startOfDay(for: now)
+        let dailySeries: [DailyBurnPoint] = (0..<14).reversed().map { offset in
+            let day = calendar.date(byAdding: .day, value: -offset, to: todayStart) ?? todayStart
+            let key = dayFormatter.string(from: day)
+            let val = byDay[key] ?? (0, 0)
+            return DailyBurnPoint(dayKey: key, costUSD: val.cost, tokens: val.tokens)
+        }
+
+        let topProjects =
+            projectTotals
+            .map { ProjectBurnSummary(projectName: $0.key, costUSD: $0.value.cost, tokens: $0.value.tokens) }
+            .sorted { lhs, rhs in
+                if lhs.costUSD != rhs.costUSD { return lhs.costUSD > rhs.costUSD }
+                return lhs.tokens > rhs.tokens
+            }
+            .prefix(5)
+
+        let windows = computeQuotaWindows(
+            provider: provider, providerEvents: providerEvents, plan: plan, now: now)
+
+        return ProviderBurnSummary(
+            provider: provider,
+            period: period,
+            tokens: totalTokens,
+            inputTokens: inputTokens,
+            outputTokens: outputTokens,
+            cacheTokens: cacheTokens,
+            costUSD: costUSD,
+            fiveHourWindow: windows.fiveHour,
+            sevenDayWindow: windows.sevenDay,
+            dailySeries: dailySeries,
+            topProjects: Array(topProjects))
+    }
+
+    private func computeQuotaWindows(
+        provider: AIProviderKind?,
+        providerEvents: [AIUsageEvent],
+        plan: AIPlanPreset,
+        now: Date
+    ) -> (fiveHour: AIQuotaWindow?, sevenDay: AIQuotaWindow?) {
+        let targetProvider = provider ?? .claude
+        let fiveHourCutoff = now.addingTimeInterval(-5 * 3600)
+        let sevenDayCutoff = now.addingTimeInterval(-7 * 86_400)
+        let oneHourCutoff = now.addingTimeInterval(-3600)
+
+        let fiveHourCost = providerEvents.filter { $0.timestamp >= fiveHourCutoff }.reduce(0.0) { $0 + $1.costUSD }
+        let sevenDayCost = providerEvents.filter { $0.timestamp >= sevenDayCutoff }.reduce(0.0) { $0 + $1.costUSD }
+        let lastHourCost = providerEvents.filter { $0.timestamp >= oneHourCutoff }.reduce(0.0) { $0 + $1.costUSD }
+
+        let measured = provider.flatMap { measuredQuotas[$0] }
+        let ceilings = AIPlanPreset.defaultCeiling(for: targetProvider, selectedPlan: plan)
+
+        // Fallback to direct provider row percentage when no granular events or measured quota exist
+        let rowFallback = providers.first {
+            AIProviderKind.canonical(from: $0.provider) == targetProvider && $0.windowLimitPercent > 0
+        }
+
+        let fiveHourWindow: AIQuotaWindow?
+        if let pct = measured?.fiveHourPercent {
+            fiveHourWindow = AIQuotaWindow(
+                label: "5h",
+                usedPercent: pct,
+                resetLabel: measured?.fiveHourResetLabel,
+                resetsAt: measured?.fiveHourResetsAt,
+                isMeasured: true,
+                burnRateUSDPerHour: lastHourCost,
+                estimatedExhaustionMinutes: nil)
+        } else if let ceiling = ceilings.fiveHour, ceiling > 0 {
+            let derivedPct = Int(((fiveHourCost / ceiling) * 100.0).rounded())
+            let pct = fiveHourCost > 0 ? min(100, derivedPct) : (rowFallback?.windowLimitPercent ?? 0)
+            let remainingUSD = max(0, ceiling - fiveHourCost)
+            let exhaustMins: Int? =
+                lastHourCost > 0.05 && remainingUSD > 0
+                ? max(1, Int((remainingUSD / lastHourCost) * 60.0))
+                : nil
+            fiveHourWindow = AIQuotaWindow(
+                label: "5h",
+                usedPercent: pct,
+                resetLabel: rowFallback?.resetLabel,
+                resetsAt: nil,
+                isMeasured: false,
+                burnRateUSDPerHour: lastHourCost,
+                estimatedExhaustionMinutes: exhaustMins)
+        } else if let rowFallback {
+            fiveHourWindow = AIQuotaWindow(
+                label: "5h",
+                usedPercent: rowFallback.windowLimitPercent,
+                resetLabel: rowFallback.resetLabel,
+                isMeasured: false,
+                burnRateUSDPerHour: lastHourCost)
+        } else {
+            fiveHourWindow = nil
+        }
+
+        let sevenDayWindow: AIQuotaWindow?
+        if let pct = measured?.sevenDayPercent {
+            sevenDayWindow = AIQuotaWindow(
+                label: "7d",
+                usedPercent: pct,
+                resetLabel: measured?.sevenDayResetLabel,
+                resetsAt: measured?.sevenDayResetsAt,
+                isMeasured: true,
+                burnRateUSDPerHour: lastHourCost)
+        } else if let ceiling = ceilings.sevenDay, ceiling > 0 {
+            let derivedPct = min(100, Int(((sevenDayCost / ceiling) * 100.0).rounded()))
+            sevenDayWindow = AIQuotaWindow(
+                label: "7d",
+                usedPercent: derivedPct,
+                resetLabel: nil,
+                isMeasured: false,
+                burnRateUSDPerHour: lastHourCost)
+        } else {
+            sevenDayWindow = nil
+        }
+
+        return (fiveHourWindow, sevenDayWindow)
+    }
+
+    private func syncProviderRow(for provider: AIProviderKind) {
+        let todayStart = Calendar.current.startOfDay(for: time.now)
+        let todayEvents = usageEvents.filter { $0.provider == provider && $0.timestamp >= todayStart }
+        let tokens = todayEvents.reduce(0) { $0 + $1.usage.total }
+        let cost = todayEvents.reduce(0.0) { $0 + $1.costUSD }
+        let measured = measuredQuotas[provider]
+        let existing = providers.first { AIProviderKind.canonical(from: $0.provider) == provider }
+        let pct = measured?.fiveHourPercent ?? existing?.windowLimitPercent ?? 0
+        let reset = measured?.fiveHourResetLabel ?? existing?.resetLabel
+        update(
+            provider: provider.displayName,
+            tokensUsed: max(tokens, existing?.tokensUsed ?? 0),
+            costUSD: max(cost, existing?.costUSD ?? 0),
+            windowLimitPercent: pct,
+            resetLabel: reset)
+    }
+
+    private func pruneEventsIfNeeded() {
+        let cutoff = time.now.addingTimeInterval(-Self.maxEventRetentionSeconds)
+        if usageEvents.count > Self.maxStoredEvents || usageEvents.contains(where: { $0.timestamp < cutoff }) {
+            usageEvents.removeAll { $0.timestamp < cutoff }
+            if usageEvents.count > Self.maxStoredEvents {
+                usageEvents.sort { $0.timestamp < $1.timestamp }
+                usageEvents = Array(usageEvents.suffix(Self.maxStoredEvents))
+            }
+            seenEventIDs = Set(usageEvents.map(\.id))
+        }
     }
 
     public func requestApproval(id: String, agentName: String, commandSummary: String) {
@@ -179,6 +484,19 @@ public struct AgentDecisionRecord: Identifiable, Codable, Equatable, Sendable {
     private func persistDecisions() {
         if let data = try? JSONEncoder().encode(completedDecisions) {
             defaults.set(data, forKey: Self.decisionsKey)
+        }
+    }
+
+    private func persistEvents() {
+        if let data = try? JSONEncoder().encode(usageEvents) {
+            defaults.set(data, forKey: Self.eventsKey)
+        }
+    }
+
+    private func persistQuotas() {
+        let values = Array(measuredQuotas.values)
+        if let data = try? JSONEncoder().encode(values) {
+            defaults.set(data, forKey: Self.quotasKey)
         }
     }
 }

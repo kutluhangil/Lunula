@@ -135,6 +135,20 @@ public struct IslandSettings: Codable, Equatable, Sendable {
     public var hideNowPlayingWhenAppFrontmost = false
     /// Masks AI agent commands and prompts in banners and popovers during screen sharing.
     public var agentPrivacyMode = false
+    /// Notch animation style for active AI coding agents (default: Brand Vector; Pixel Mascot and Off in Settings).
+    public var agentAnimationStyle: AgentAnimationStyle = .brandVector
+    /// Primary compact-wing metric shown beside an active AI agent.
+    public var agentCompactMetric: AgentCompactMetric = .apiCost
+    /// Display currency for API-equivalent AI burn totals (default: USD; TRY and EUR selectable in Settings).
+    public var aiCurrency: AICurrency = .usd
+    /// Cached exchange rates for TRY and EUR conversion (offline defaults + optional frankfurter.dev refresh).
+    public var aiExchangeRates: AIExchangeRates = .default
+    /// Subscription plan ceiling preset used to estimate 5h/7d quota bars when measured readings are absent.
+    public var aiPlanPreset: AIPlanPreset = .claudeMax5x
+    /// Plays subtle sound cues when an AI agent requests approval or completes a run.
+    public var agentSoundCuesEnabled = true
+    /// Shows a quick Teleprompter nudge banner when the camera activates for a video call.
+    public var meetingTeleprompterNudgeEnabled = false
 
     /// Enabled quick tools ordered according to `quickToolOrder`.
     public var orderedEnabledQuickTools: [String] {
@@ -168,7 +182,9 @@ public struct IslandSettings: Codable, Equatable, Sendable {
             floatingShelfBasket, liveAudioSpectrumEnabled, quickAIConfig, excludedClipboardBundleIDs,
             autoProfileEnabled, eyeRestEnabled, ambientSoundscape, ambientFollowsPomodoro,
             floatingBasketTrigger, hoverDwellMs, exitGraceMs, compactIconTabs,
-            horizontalTrackSwipeEnabled, hideNowPlayingWhenAppFrontmost, agentPrivacyMode
+            horizontalTrackSwipeEnabled, hideNowPlayingWhenAppFrontmost, agentPrivacyMode,
+            agentAnimationStyle, agentCompactMetric, aiCurrency, aiExchangeRates, aiPlanPreset,
+            agentSoundCuesEnabled, meetingTeleprompterNudgeEnabled
     }
 
     /// Missing, unknown or malformed keys fall back to the default per key, so old or future data never breaks.
@@ -240,6 +256,13 @@ public struct IslandSettings: Codable, Equatable, Sendable {
         horizontalTrackSwipeEnabled = value(.horizontalTrackSwipeEnabled, d.horizontalTrackSwipeEnabled)
         hideNowPlayingWhenAppFrontmost = value(.hideNowPlayingWhenAppFrontmost, d.hideNowPlayingWhenAppFrontmost)
         agentPrivacyMode = value(.agentPrivacyMode, d.agentPrivacyMode)
+        agentAnimationStyle = value(.agentAnimationStyle, d.agentAnimationStyle)
+        agentCompactMetric = value(.agentCompactMetric, d.agentCompactMetric)
+        aiCurrency = value(.aiCurrency, d.aiCurrency)
+        aiExchangeRates = value(.aiExchangeRates, d.aiExchangeRates)
+        aiPlanPreset = value(.aiPlanPreset, d.aiPlanPreset)
+        agentSoundCuesEnabled = value(.agentSoundCuesEnabled, d.agentSoundCuesEnabled)
+        meetingTeleprompterNudgeEnabled = value(.meetingTeleprompterNudgeEnabled, d.meetingTeleprompterNudgeEnabled)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -295,5 +318,12 @@ public struct IslandSettings: Codable, Equatable, Sendable {
         try c.encode(horizontalTrackSwipeEnabled, forKey: .horizontalTrackSwipeEnabled)
         try c.encode(hideNowPlayingWhenAppFrontmost, forKey: .hideNowPlayingWhenAppFrontmost)
         try c.encode(agentPrivacyMode, forKey: .agentPrivacyMode)
+        try c.encode(agentAnimationStyle, forKey: .agentAnimationStyle)
+        try c.encode(agentCompactMetric, forKey: .agentCompactMetric)
+        try c.encode(aiCurrency, forKey: .aiCurrency)
+        try c.encode(aiExchangeRates, forKey: .aiExchangeRates)
+        try c.encode(aiPlanPreset, forKey: .aiPlanPreset)
+        try c.encode(agentSoundCuesEnabled, forKey: .agentSoundCuesEnabled)
+        try c.encode(meetingTeleprompterNudgeEnabled, forKey: .meetingTeleprompterNudgeEnabled)
     }
 }
