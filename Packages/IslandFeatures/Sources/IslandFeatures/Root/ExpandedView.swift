@@ -110,6 +110,7 @@ struct ExpandedView: View {
             .frame(height: notch.size.height)
 
             let approvals = quickTools.pendingApprovals()
+            let activeAgents = quickTools.activeAgentSessions()
             if let nextApproval = approvals.first {
                 AgentApprovalBannerView(
                     request: nextApproval,
@@ -117,6 +118,16 @@ struct ExpandedView: View {
                     isPrivacyMode: quickTools.agentPrivacyMode(),
                     onApprove: { quickTools.resolveApproval(nextApproval.id, true) },
                     onDeny: { quickTools.resolveApproval(nextApproval.id, false) }
+                )
+                .padding(.top, 6)
+            } else if !activeAgents.isEmpty {
+                AgentMissionStripView(
+                    sessions: activeAgents,
+                    animationStyle: quickTools.agentAnimationStyle(),
+                    isPrivacyMode: quickTools.agentPrivacyMode(),
+                    currency: quickTools.aiCurrency(),
+                    exchangeRates: quickTools.aiExchangeRates(),
+                    onJumpToApp: quickTools.activateSourceApp
                 )
                 .padding(.top, 6)
             } else if let callApp = quickTools.activeCallApp() {

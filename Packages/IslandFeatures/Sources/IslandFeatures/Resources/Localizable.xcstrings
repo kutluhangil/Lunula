@@ -256,6 +256,23 @@
         }
       }
     },
+    "alert.dismiss": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dismiss alert"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uyarıyı kapat"
+          }
+        }
+      }
+    },
     "alert.download.addToShelf": {
       "extractionState": "manual",
       "localizations": {
@@ -337,23 +354,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Müzik bilgisi için izin gerekiyor"
-          }
-        }
-      }
-    },
-    "alert.dismiss": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dismiss alert"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uyarıyı kapat"
           }
         }
       }
@@ -1021,6 +1021,23 @@
         }
       }
     },
+    "nowPlaying.shuffle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toggle Shuffle"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karıştırmayı aç/kapat"
+          }
+        }
+      }
+    },
     "nowPlaying.upNext": {
       "extractionState": "manual",
       "localizations": {
@@ -1051,23 +1068,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mevcut listede sıradaki parça yok"
-          }
-        }
-      }
-    },
-    "nowPlaying.shuffle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toggle Shuffle"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Karıştırmayı aç/kapat"
           }
         }
       }
@@ -1769,6 +1769,23 @@
         }
       }
     },
+    "tools.agent.approve": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İzin ver"
+          }
+        }
+      }
+    },
     "tools.agent.clearHistory": {
       "extractionState": "manual",
       "localizations": {
@@ -1820,40 +1837,6 @@
         }
       }
     },
-    "tools.agent.privacyMode": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toggle command privacy mask"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Komut gizlilik maskesini aç/kapat"
-          }
-        }
-      }
-    },
-    "tools.agent.approve": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allow"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İzin ver"
-          }
-        }
-      }
-    },
     "tools.agent.deny": {
       "extractionState": "manual",
       "localizations": {
@@ -1867,6 +1850,142 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reddet"
+          }
+        }
+      }
+    },
+    "tools.agent.jumpTerminal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jump to Terminal / IDE"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminale / IDE'ye Geç"
+          }
+        }
+      }
+    },
+    "tools.agent.phase.approval": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approval"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Onay"
+          }
+        }
+      }
+    },
+    "tools.agent.phase.compacting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compacting"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sıkıştırıyor"
+          }
+        }
+      }
+    },
+    "tools.agent.phase.done": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamamlandı"
+          }
+        }
+      }
+    },
+    "tools.agent.phase.error": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hata"
+          }
+        }
+      }
+    },
+    "tools.agent.phase.thinking": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thinking"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Düşünüyor"
+          }
+        }
+      }
+    },
+    "tools.agent.phase.toolUse": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalışıyor"
+          }
+        }
+      }
+    },
+    "tools.agent.privacyMode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toggle command privacy mask"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komut gizlilik maskesini aç/kapat"
           }
         }
       }
@@ -2109,6 +2228,210 @@
         }
       }
     },
+    "tools.burnrate.30d": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30d"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30g"
+          }
+        }
+      }
+    },
+    "tools.burnrate.7d": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7d"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7g"
+          }
+        }
+      }
+    },
+    "tools.burnrate.all": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tümü"
+          }
+        }
+      }
+    },
+    "tools.burnrate.apiEquivalent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API Equivalent"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API Karşılığı"
+          }
+        }
+      }
+    },
+    "tools.burnrate.daily14": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "14-day burn"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "14 günlük yakım"
+          }
+        }
+      }
+    },
+    "tools.burnrate.estimated": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan"
+          }
+        }
+      }
+    },
+    "tools.burnrate.measured": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canlı"
+          }
+        }
+      }
+    },
+    "tools.burnrate.projects": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top projects"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En çok harcayan projeler"
+          }
+        }
+      }
+    },
+    "tools.burnrate.refresh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan logs & refresh FX rates"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logları tara ve kurları yenile"
+          }
+        }
+      }
+    },
+    "tools.burnrate.sourcesConnected %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld log sources"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld log kaynağı"
+          }
+        }
+      }
+    },
+    "tools.burnrate.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI Burn & Limits"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI Yakım & Limitler"
+          }
+        }
+      }
+    },
+    "tools.burnrate.today": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugün"
+          }
+        }
+      }
+    },
     "tools.clipboard": {
       "extractionState": "manual",
       "localizations": {
@@ -2122,23 +2445,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pano"
-          }
-        }
-      }
-    },
-    "tools.clipboard.clear": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clear unpinned"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sabitlenmeyenleri temizle"
           }
         }
       }
@@ -2245,6 +2551,23 @@
         }
       }
     },
+    "tools.clipboard.clear": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear unpinned"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sabitlenmeyenleri temizle"
+          }
+        }
+      }
+    },
     "tools.clipboard.empty": {
       "extractionState": "manual",
       "localizations": {
@@ -2347,23 +2670,6 @@
         }
       }
     },
-    "tools.clipboard.transformedCopied": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transformed result copied"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dönüştürülen sonuç kopyalandı"
-          }
-        }
-      }
-    },
     "tools.clipboard.privacyShield": {
       "extractionState": "manual",
       "localizations": {
@@ -2428,6 +2734,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Panoda ara…"
+          }
+        }
+      }
+    },
+    "tools.clipboard.transformedCopied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transformed result copied"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dönüştürülen sonuç kopyalandı"
           }
         }
       }
@@ -3129,23 +3452,6 @@
         }
       }
     },
-    "tools.quickNotes.empty": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No notes yet."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Henüz not yok."
-          }
-        }
-      }
-    },
     "tools.quickNotes.back": {
       "extractionState": "manual",
       "localizations": {
@@ -3180,19 +3486,19 @@
         }
       }
     },
-    "tools.quickNotes.save": {
+    "tools.quickNotes.empty": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save"
+            "value": "No notes yet."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kaydet"
+            "value": "Henüz not yok."
           }
         }
       }
@@ -3227,6 +3533,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hızlı not yaz…"
+          }
+        }
+      }
+    },
+    "tools.quickNotes.save": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydet"
           }
         }
       }
@@ -3673,6 +3996,23 @@
         }
       }
     },
+    "tools.teleprompter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teleprompter"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teleprompter"
+          }
+        }
+      }
+    },
     "tools.teleprompter.deleteScript": {
       "extractionState": "manual",
       "localizations": {
@@ -3788,23 +4128,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sesin takip ediliyor…"
-          }
-        }
-      }
-    },
-    "tools.teleprompter": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Teleprompter"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Teleprompter"
           }
         }
       }

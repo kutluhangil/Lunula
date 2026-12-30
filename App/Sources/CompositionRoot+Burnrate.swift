@@ -141,4 +141,23 @@ extension CompositionRoot {
             app.activate(options: [.activateAllWindows])
         }
     }
+
+    func pickAgentLogSource(_ kind: AgentLogSourceKind) {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = !kind.expectsDirectory
+        panel.canChooseDirectories = kind.expectsDirectory
+        panel.allowsMultipleSelection = false
+        panel.showsHiddenFiles = true
+        let home = getpwuid(getuid()).flatMap { String(validatingCString: $0.pointee.pw_dir) } ?? NSHomeDirectory()
+        let suggested = URL(fileURLWithPath: home).appending(path: kind.defaultRelativePath)
+        panel.directoryURL = kind.expectsDirectory ? suggested : suggested.deletingLastPathComponent()
+        panel.prompt = String(localized: "settings.burnrate.grantPrompt")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try agentLogWatcher.grantAccess(kind: kind, url: url)
+            feedback.play(.alignment)
+        } catch {
+            logger.error("agent log bookmark failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
 }

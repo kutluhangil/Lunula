@@ -27,7 +27,11 @@ import SwiftUI
         },
         resetDefaults: (@MainActor () -> Void)? = nil,
         agentBridgePort: @escaping @MainActor () -> UInt16? = { nil },
-        buildDiagnosticsReport: @escaping @MainActor () -> String = { "{}" }
+        buildDiagnosticsReport: @escaping @MainActor () -> String = { "{}" },
+        connectedLogSources: @escaping @MainActor () -> Set<AgentLogSourceKind> = { [] },
+        pickLogSource: @escaping @MainActor (AgentLogSourceKind) -> Void = { _ in },
+        disconnectLogSource: @escaping @MainActor (AgentLogSourceKind) -> Void = { _ in },
+        refreshExchangeRates: @escaping @MainActor () async -> Void = {}
     ) {
         self.settingsStore = settings
         self.tabs = SettingsTab.allTabs(
@@ -63,7 +67,11 @@ import SwiftUI
             testAIConnection: testAIConnection,
             resetDefaults: resetDefaults,
             agentBridgePort: agentBridgePort,
-            buildDiagnosticsReport: buildDiagnosticsReport
+            buildDiagnosticsReport: buildDiagnosticsReport,
+            connectedLogSources: connectedLogSources,
+            pickLogSource: pickLogSource,
+            disconnectLogSource: disconnectLogSource,
+            refreshExchangeRates: refreshExchangeRates
         )
         let hosting = NSHostingController(rootView: rootView)
 

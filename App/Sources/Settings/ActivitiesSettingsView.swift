@@ -1,6 +1,7 @@
 import AppKit
 import IslandCore
 import IslandDesign
+import IslandServices
 import SwiftUI
 
 public struct ActivitiesSettingsView: View {
@@ -17,6 +18,10 @@ public struct ActivitiesSettingsView: View {
     let requestExtraPermission: @MainActor (ExtraPermissionKind) -> Void
     let searchWeatherCity: @MainActor (String) async -> [GeoPlace]
     let agentBridgePort: @MainActor () -> UInt16?
+    let connectedLogSources: @MainActor () -> Set<AgentLogSourceKind>
+    let pickLogSource: @MainActor (AgentLogSourceKind) -> Void
+    let disconnectLogSource: @MainActor (AgentLogSourceKind) -> Void
+    let refreshExchangeRates: @MainActor () async -> Void
 
     @State private var locationMode: LocationMode = .automatic
     @State private var cityQuery = ""
@@ -24,6 +29,7 @@ public struct ActivitiesSettingsView: View {
     @State private var isSearchingCity = false
     @State private var hasSearchedCity = false
     @State private var copiedClaudeHook = false
+    @State private var isRefreshingFX = false
 
     public init(
         settings: SettingsStore,
@@ -32,7 +38,11 @@ public struct ActivitiesSettingsView: View {
         searchWeatherCity: @escaping @MainActor (String) async -> [GeoPlace] = { _ in [] },
         extraPermission: @escaping @MainActor (ExtraPermissionKind) -> PermissionState = { _ in .notRequested },
         requestExtraPermission: @escaping @MainActor (ExtraPermissionKind) -> Void = { _ in },
-        agentBridgePort: @escaping @MainActor () -> UInt16? = { nil }
+        agentBridgePort: @escaping @MainActor () -> UInt16? = { nil },
+        connectedLogSources: @escaping @MainActor () -> Set<AgentLogSourceKind> = { [] },
+        pickLogSource: @escaping @MainActor (AgentLogSourceKind) -> Void = { _ in },
+        disconnectLogSource: @escaping @MainActor (AgentLogSourceKind) -> Void = { _ in },
+        refreshExchangeRates: @escaping @MainActor () async -> Void = {}
     ) {
         self.settings = settings
         self.permission = permission
@@ -41,6 +51,10 @@ public struct ActivitiesSettingsView: View {
         self.extraPermission = extraPermission
         self.requestExtraPermission = requestExtraPermission
         self.agentBridgePort = agentBridgePort
+        self.connectedLogSources = connectedLogSources
+        self.pickLogSource = pickLogSource
+        self.disconnectLogSource = disconnectLogSource
+        self.refreshExchangeRates = refreshExchangeRates
         if case .city(let name, _, _) = settings.settings.weatherLocation {
             _locationMode = State(initialValue: .manual)
             _cityQuery = State(initialValue: name)
@@ -531,6 +545,147 @@ public struct ActivitiesSettingsView: View {
                             Toggle("", isOn: valueBinding(\.agentPrivacyMode))
                                 .toggleStyle(.lunulaSwitch)
                                 .fixedSize()
+                        }
+
+                        Divider().background(Palette.hairline)
+
+                        // Burnrate AI Command Center settings
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("settings.burnrate.sectionTitle")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundColor(Palette.amberGold)
+
+                            HStack(spacing: 12) {
+                                Text("settings.burnrate.animationStyle")
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundColor(Palette.textSecondary)
+                                Spacer()
+                                Picker("", selection: valueBinding(\.agentAnimationStyle)) {
+                                    Text("settings.burnrate.anim.brandVector").tag(AgentAnimationStyle.brandVector)
+                                    Text("settings.burnrate.anim.pixelMascot").tag(AgentAnimationStyle.pixelMascot)
+                                    Text("settings.burnrate.anim.off").tag(AgentAnimationStyle.off)
+                                }
+                                .labelsHidden()
+                                .pickerStyle(.segmented)
+                                .frame(width: 240)
+                            }
+
+                            HStack(spacing: 12) {
+                                Text("settings.burnrate.compactMetric")
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundColor(Palette.textSecondary)
+                                Spacer()
+                                Picker("", selection: valueBinding(\.agentCompactMetric)) {
+                                    Text("settings.burnrate.metric.apiCost").tag(AgentCompactMetric.apiCost)
+                                    Text("settings.burnrate.metric.quota").tag(AgentCompactMetric.quotaPercent)
+                                    Text("settings.burnrate.metric.elapsed").tag(AgentCompactMetric.elapsed)
+                                }
+                                .labelsHidden()
+                                .pickerStyle(.segmented)
+                                .frame(width: 240)
+                            }
+
+                            HStack(spacing: 12) {
+                                Text("settings.burnrate.currency")
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundColor(Palette.textSecondary)
+                                Spacer()
+                                Picker("", selection: valueBinding(\.aiCurrency)) {
+                                    Text("USD ($)").tag(AICurrency.usd)
+                                    Text("TRY (₺)").tag(AICurrency.try)
+                                    Text("EUR (€)").tag(AICurrency.eur)
+                                }
+                                .labelsHidden()
+                                .pickerStyle(.segmented)
+                                .frame(width: 190)
+
+                                Button {
+                                    guard !isRefreshingFX else { return }
+                                    isRefreshingFX = true
+                                    Task { @MainActor in
+                                        await refreshExchangeRates()
+                                        isRefreshingFX = false
+                                    }
+                                } label: {
+                                    Text(
+                                        isRefreshingFX
+                                            ? "settings.burnrate.refreshingFX"
+                                            : "settings.burnrate.refreshFX")
+                                }
+                                .buttonStyle(.lunulaSecondary)
+                            }
+
+                            HStack(spacing: 12) {
+                                Text("settings.burnrate.planPreset")
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundColor(Palette.textSecondary)
+                                Spacer()
+                                Picker("", selection: valueBinding(\.aiPlanPreset)) {
+                                    ForEach(AIPlanPreset.allCases) { plan in
+                                        Text(plan.label).tag(plan)
+                                    }
+                                }
+                                .labelsHidden()
+                                .frame(width: 200)
+                            }
+
+                            HStack(spacing: 12) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("settings.burnrate.soundCues")
+                                        .font(.system(size: 12, weight: .medium))
+                                        .foregroundColor(Palette.textSecondary)
+                                    Text("settings.burnrate.soundCues.subtitle")
+                                        .font(.system(size: 11, weight: .medium))
+                                        .foregroundColor(Palette.textTertiary)
+                                }
+                                Spacer()
+                                Toggle("", isOn: valueBinding(\.agentSoundCuesEnabled))
+                                    .toggleStyle(.lunulaSwitch)
+                                    .fixedSize()
+                            }
+
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text("settings.burnrate.logFolders")
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundColor(Palette.textSecondary)
+                                Text("settings.burnrate.logFolders.subtitle")
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundColor(Palette.textTertiary)
+                                let connected = connectedLogSources()
+                                LazyVGrid(columns: [GridItem(.adaptive(minimum: 155), spacing: 6)], spacing: 6) {
+                                    ForEach(AgentLogSourceKind.allCases) { kind in
+                                        let isOn = connected.contains(kind)
+                                        Button {
+                                            if isOn {
+                                                disconnectLogSource(kind)
+                                            } else {
+                                                pickLogSource(kind)
+                                            }
+                                        } label: {
+                                            HStack(spacing: 5) {
+                                                Circle()
+                                                    .fill(isOn ? Palette.signalGreen : Palette.textTertiary)
+                                                    .frame(width: 6, height: 6)
+                                                Text("~/\(kind.defaultRelativePath)")
+                                                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                                                    .lineLimit(1)
+                                                Spacer(minLength: 2)
+                                                Text(
+                                                    isOn
+                                                        ? "settings.burnrate.connected"
+                                                        : "settings.burnrate.connect"
+                                                )
+                                                .font(.system(size: 10, weight: .semibold))
+                                                .foregroundColor(isOn ? Palette.signalGreen : Palette.amberGold)
+                                            }
+                                            .padding(.horizontal, 8)
+                                            .padding(.vertical, 5)
+                                            .background(Palette.obsidian, in: RoundedRectangle(cornerRadius: 7))
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                }
+                            }
                         }
 
                         HStack(spacing: 8) {

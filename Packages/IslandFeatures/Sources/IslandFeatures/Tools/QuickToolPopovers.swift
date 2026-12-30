@@ -1028,50 +1028,14 @@ struct SystemStatsPopover: View {
                 }
             }
 
+            Divider()
+            BurnrateDashboardSection()
+
             let aiList = quickTools.aiProviders()
-            if !aiList.isEmpty {
-                Divider()
+            if !aiList.isEmpty && approvals.isEmpty {
                 HStack {
-                    Text("tools.ai.usage", bundle: .module)
-                        .font(TypeToken.caption.font)
-                        .foregroundStyle(.secondary)
                     Spacer()
-                    if approvals.isEmpty {
-                        agentPrivacyToggleButton(privacyMode: privacyMode)
-                    }
-                }
-                ForEach(aiList) { p in
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack {
-                            Text(p.provider)
-                                .font(TypeToken.caption.font)
-                            Spacer()
-                            if let reset = p.resetLabel, !reset.isEmpty {
-                                Text(reset)
-                                    .font(.system(size: 11))
-                                    .foregroundStyle(Palette.textTertiary)
-                            }
-                            Text("\(p.tokensUsed) tok · \(p.windowLimitPercent)%")
-                                .font(TypeToken.caption.font)
-                                .monospacedDigit()
-                                .foregroundStyle(.secondary)
-                        }
-                        GeometryReader { geo in
-                            let fraction = CGFloat(p.windowLimitPercent) / 100.0
-                            ZStack(alignment: .leading) {
-                                Capsule()
-                                    .fill(Palette.inkPressed)
-                                Capsule()
-                                    .fill(
-                                        p.windowLimitPercent >= 85
-                                            ? Palette.signalRed
-                                            : (p.windowLimitPercent >= 60 ? Palette.signalOrange : Palette.signalGreen)
-                                    )
-                                    .frame(width: max(2, geo.size.width * fraction))
-                            }
-                        }
-                        .frame(height: 4)
-                    }
+                    agentPrivacyToggleButton(privacyMode: privacyMode)
                 }
             }
 

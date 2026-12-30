@@ -1,6 +1,23 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "ai.error.appleIntelligenceUnavailable %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence unavailable: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence kullanılamıyor: %@"
+          }
+        }
+      }
+    },
     "ai.error.emptyResponse %@": {
       "extractionState": "manual",
       "localizations": {
@@ -31,23 +48,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%2$@ HTTP %1$lld hatası verdi"
-          }
-        }
-      }
-    },
-    "ai.error.appleIntelligenceUnavailable %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Intelligence unavailable: %@"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Intelligence kullanılamıyor: %@"
           }
         }
       }
@@ -116,6 +116,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ bağlandı"
+          }
+        }
+      }
+    },
+    "alert.agent.allowed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allowed"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İzin verildi"
+          }
+        }
+      }
+    },
+    "alert.agent.completed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Task completed"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görev tamamlandı"
+          }
+        }
+      }
+    },
+    "alert.agent.denied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denied"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reddedildi"
           }
         }
       }
@@ -205,53 +256,36 @@
         }
       }
     },
-    "alert.agent.allowed": {
+    "alert.eyeRest.subtitle": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Allowed"
+            "value": "Look 6 m away for 20 seconds"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "İzin verildi"
+            "value": "20 saniye boyunca uzağa bak"
           }
         }
       }
     },
-    "alert.agent.completed": {
+    "alert.eyeRest.title": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Task completed"
+            "value": "Rest your eyes"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Görev tamamlandı"
-          }
-        }
-      }
-    },
-    "alert.agent.denied": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Denied"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reddedildi"
+            "value": "Gözlerini dinlendir"
           }
         }
       }
@@ -528,6 +562,40 @@
         }
       }
     },
+    "intent.keepAwake.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toggle Keep Awake"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uyanık tutmayı aç/kapat"
+          }
+        }
+      }
+    },
+    "intent.micMute.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toggle microphone mute"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofonu sessize al"
+          }
+        }
+      }
+    },
     "intent.param.accent": {
       "extractionState": "manual",
       "localizations": {
@@ -592,6 +660,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dakika"
+          }
+        }
+      }
+    },
+    "intent.param.profile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profile"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil"
           }
         }
       }
@@ -664,91 +749,6 @@
         }
       }
     },
-    "intent.show.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show Activity"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Etkinlik göster"
-          }
-        }
-      }
-    },
-    "intent.timer.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Start Timer"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zamanlayıcı başlat"
-          }
-        }
-      }
-    },
-    "intent.keepAwake.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toggle Keep Awake"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uyanık tutmayı aç/kapat"
-          }
-        }
-      }
-    },
-    "intent.micMute.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toggle microphone mute"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mikrofonu sessize al"
-          }
-        }
-      }
-    },
-    "intent.param.profile": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Profile"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Profil"
-          }
-        }
-      }
-    },
     "intent.pomodoro.title": {
       "extractionState": "manual",
       "localizations": {
@@ -796,6 +796,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Çalışma Profili"
+          }
+        }
+      }
+    },
+    "intent.show.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Activity"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etkinlik göster"
+          }
+        }
+      }
+    },
+    "intent.timer.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Timer"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zamanlayıcı başlat"
           }
         }
       }
@@ -1344,6 +1378,74 @@
         }
       }
     },
+    "settings.about.diagnosticsCopied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopyalandı"
+          }
+        }
+      }
+    },
+    "settings.about.diagnosticsCopy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Report"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raporu Kopyala"
+          }
+        }
+      }
+    },
+    "settings.about.diagnosticsSubtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy version, display geometry, and permission states (no secrets or personal data)."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sürüm, ekran geometrisi ve izin durumlarını kopyala (sır veya kişisel veri içermez)."
+          }
+        }
+      }
+    },
+    "settings.about.diagnosticsTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnostics"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tanılama"
+          }
+        }
+      }
+    },
     "settings.about.licenses": {
       "extractionState": "manual",
       "localizations": {
@@ -1442,74 +1544,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hava durumu verileri"
-          }
-        }
-      }
-    },
-    "settings.about.diagnosticsTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diagnostics"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tanılama"
-          }
-        }
-      }
-    },
-    "settings.about.diagnosticsSubtitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copy version, display geometry, and permission states (no secrets or personal data)."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sürüm, ekran geometrisi ve izin durumlarını kopyala (sır veya kişisel veri içermez)."
-          }
-        }
-      }
-    },
-    "settings.about.diagnosticsCopy": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copy Report"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Raporu Kopyala"
-          }
-        }
-      }
-    },
-    "settings.about.diagnosticsCopied": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copied"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kopyalandı"
           }
         }
       }
@@ -2330,6 +2364,346 @@
         }
       }
     },
+    "settings.burnrate.anim.brandVector": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brand Vector"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marka Vektör"
+          }
+        }
+      }
+    },
+    "settings.burnrate.anim.off": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapalı"
+          }
+        }
+      }
+    },
+    "settings.burnrate.anim.pixelMascot": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pixel Mascot"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piksel Maskot"
+          }
+        }
+      }
+    },
+    "settings.burnrate.animationStyle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notch animation"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çentik animasyonu"
+          }
+        }
+      }
+    },
+    "settings.burnrate.compactMetric": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right wing readout"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sağ kanat göstergesi"
+          }
+        }
+      }
+    },
+    "settings.burnrate.connect": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağla"
+          }
+        }
+      }
+    },
+    "settings.burnrate.connected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linked"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlı"
+          }
+        }
+      }
+    },
+    "settings.burnrate.currency": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Display currency"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para birimi"
+          }
+        }
+      }
+    },
+    "settings.burnrate.grantPrompt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grant Read Access"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okuma İzni Ver"
+          }
+        }
+      }
+    },
+    "settings.burnrate.logFolders": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local log folders (Sandbox)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yerel log klasörleri (Sandbox)"
+          }
+        }
+      }
+    },
+    "settings.burnrate.logFolders.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read-only numeric token & quota tracking via kqueue (zero polling, prompts never read)."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kqueue ile salt okunur sayısal token ve kota takibi (sıfır yoklama, prompt metni okunmaz)."
+          }
+        }
+      }
+    },
+    "settings.burnrate.metric.apiCost": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API Cost"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API Maliyeti"
+          }
+        }
+      }
+    },
+    "settings.burnrate.metric.elapsed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elapsed"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Süre"
+          }
+        }
+      }
+    },
+    "settings.burnrate.metric.quota": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5h Limit %"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5s Limit %"
+          }
+        }
+      }
+    },
+    "settings.burnrate.planPreset": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscription plan"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abonelik planı"
+          }
+        }
+      }
+    },
+    "settings.burnrate.refreshFX": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update FX"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kuru Yenile"
+          }
+        }
+      }
+    },
+    "settings.burnrate.refreshingFX": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updating…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yenileniyor…"
+          }
+        }
+      }
+    },
+    "settings.burnrate.sectionTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI Burn & Notch Animations"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI Yakım & Çentik Animasyonları"
+          }
+        }
+      }
+    },
+    "settings.burnrate.soundCues": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent sound cues"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajan ses ipuçları"
+          }
+        }
+      }
+    },
+    "settings.burnrate.soundCues.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play a gentle cue when an agent asks for approval or finishes."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajan onay istediğinde veya görev bitince yumuşak ses çalar."
+          }
+        }
+      }
+    },
     "settings.common.days %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -2381,6 +2755,40 @@
         }
       }
     },
+    "settings.customActivities.agentPrivacyMode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen-sharing privacy mode"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekran paylaşımı gizlilik modu"
+          }
+        }
+      }
+    },
+    "settings.customActivities.agentPrivacyMode.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mask agent commands and prompts in notch banners"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çentik kartlarında ajan komutlarını ve istemlerini maskele"
+          }
+        }
+      }
+    },
     "settings.customActivities.bridgeActive %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -2428,40 +2836,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Claude Code Kancasını Kopyala"
-          }
-        }
-      }
-    },
-    "settings.customActivities.agentPrivacyMode": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Screen-sharing privacy mode"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ekran paylaşımı gizlilik modu"
-          }
-        }
-      }
-    },
-    "settings.customActivities.agentPrivacyMode.subtitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mask agent commands and prompts in notch banners"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Çentik kartlarında ajan komutlarını ve istemlerini maskele"
           }
         }
       }
@@ -2908,6 +3282,40 @@
         }
       }
     },
+    "settings.general.autoProfile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Context-aware auto-profile"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulamaya göre otomatik profil"
+          }
+        }
+      }
+    },
+    "settings.general.autoProfile.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch between Coding, Presenting, and Balanced when changing apps"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama değiştirirken Kodlama, Sunum ve Dengeli arasında geç"
+          }
+        }
+      }
+    },
     "settings.general.backup.export": {
       "extractionState": "manual",
       "localizations": {
@@ -3095,6 +3503,40 @@
         }
       }
     },
+    "settings.general.exitGrace": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close grace delay"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapanma bekleme süresi"
+          }
+        }
+      }
+    },
+    "settings.general.exitGrace.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How long the island stays open after the pointer leaves"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İmleç ayrıldıktan sonra adanın açık kalma süresi"
+          }
+        }
+      }
+    },
     "settings.general.hideInFullscreen": {
       "extractionState": "manual",
       "localizations": {
@@ -3125,6 +3567,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Oyun, film ve sunumda ada çekilir."
+          }
+        }
+      }
+    },
+    "settings.general.horizontalTrackSwipe": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizontal track swipe"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yatay şarkı değiştirme kaydırması"
+          }
+        }
+      }
+    },
+    "settings.general.horizontalTrackSwipe.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swipe two fingers left or right on the notch to skip or reverse songs"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çentikte iki parmağı sola veya sağa kaydırarak önceki/sonraki şarkıya geç"
+          }
+        }
+      }
+    },
+    "settings.general.hoverDwell": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hover open delay"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Üzerine gelince açılma gecikmesi"
+          }
+        }
+      }
+    },
+    "settings.general.hoverDwell.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wait time before opening peek when resting on the notch"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İmleç çentikte durduğunda önizlemenin açılma süresi"
           }
         }
       }
@@ -3244,74 +3754,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Giriş Öğeleri'ni Aç"
-          }
-        }
-      }
-    },
-    "alert.eyeRest.subtitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Look 6 m away for 20 seconds"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "20 saniye boyunca uzağa bak"
-          }
-        }
-      }
-    },
-    "alert.eyeRest.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rest your eyes"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gözlerini dinlendir"
-          }
-        }
-      }
-    },
-    "settings.general.autoProfile": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Context-aware auto-profile"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uygulamaya göre otomatik profil"
-          }
-        }
-      }
-    },
-    "settings.general.autoProfile.subtitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Switch between Coding, Presenting, and Balanced when changing apps"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uygulama değiştirirken Kodlama, Sunum ve Dengeli arasında geç"
           }
         }
       }
@@ -3588,40 +4030,6 @@
         }
       }
     },
-    "settings.general.horizontalTrackSwipe": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Horizontal track swipe"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yatay şarkı değiştirme kaydırması"
-          }
-        }
-      }
-    },
-    "settings.general.horizontalTrackSwipe.subtitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Swipe two fingers left or right on the notch to skip or reverse songs"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Çentikte iki parmağı sola veya sağa kaydırarak önceki/sonraki şarkıya geç"
-          }
-        }
-      }
-    },
     "settings.general.swipeGestures": {
       "extractionState": "manual",
       "localizations": {
@@ -3635,74 +4043,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "İki parmak kaydırma hareketleri"
-          }
-        }
-      }
-    },
-    "settings.general.exitGrace": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Close grace delay"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kapanma bekleme süresi"
-          }
-        }
-      }
-    },
-    "settings.general.exitGrace.subtitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How long the island stays open after the pointer leaves"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İmleç ayrıldıktan sonra adanın açık kalma süresi"
-          }
-        }
-      }
-    },
-    "settings.general.hoverDwell": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hover open delay"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Üzerine gelince açılma gecikmesi"
-          }
-        }
-      }
-    },
-    "settings.general.hoverDwell.subtitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wait time before opening peek when resting on the notch"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İmleç çentikte durduğunda önizlemenin açılma süresi"
           }
         }
       }
@@ -3758,23 +4098,6 @@
         }
       }
     },
-    "settings.nowPlaying.liveSpectrum": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Real-time audio spectrum"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gerçek zamanlı ses spektrumu"
-          }
-        }
-      }
-    },
     "settings.nowPlaying.hideWhenFrontmost": {
       "extractionState": "manual",
       "localizations": {
@@ -3788,6 +4111,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Müzik uygulaması öndeyken gizle"
+          }
+        }
+      }
+    },
+    "settings.nowPlaying.liveSpectrum": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Real-time audio spectrum"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerçek zamanlı ses spektrumu"
           }
         }
       }
@@ -4404,6 +4744,23 @@
         }
       }
     },
+    "settings.shelf.floatingBasket": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show floating drop basket while dragging files"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya sürüklerken yüzen bırakma sepetini göster"
+          }
+        }
+      }
+    },
     "settings.shelf.floatingBasket.always": {
       "extractionState": "manual",
       "localizations": {
@@ -4451,23 +4808,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sallayınca"
-          }
-        }
-      }
-    },
-    "settings.shelf.floatingBasket": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show floating drop basket while dragging files"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dosya sürüklerken yüzen bırakma sepetini göster"
           }
         }
       }
@@ -4727,23 +5067,6 @@
         }
       }
     },
-    "settings.timer.minutesShort %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld min"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld dk"
-          }
-        }
-      }
-    },
     "settings.timer.ambient": {
       "extractionState": "manual",
       "localizations": {
@@ -4897,6 +5220,23 @@
         }
       }
     },
+    "settings.timer.minutesShort %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld dk"
+          }
+        }
+      }
+    },
     "settings.timer.pomodoroCycles": {
       "extractionState": "manual",
       "localizations": {
@@ -4965,23 +5305,6 @@
         }
       }
     },
-    "settings.tools.ai.appleIntelligence.subtitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Runs on-device via macOS 26 Foundation Models with zero API key or network traffic"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "macOS 26 Foundation Models ile API anahtarı veya ağ trafiği olmadan aygıtta çalışır"
-          }
-        }
-      }
-    },
     "settings.tools.ai.apiKey": {
       "extractionState": "manual",
       "localizations": {
@@ -5012,6 +5335,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "API anahtarını yapıştır…"
+          }
+        }
+      }
+    },
+    "settings.tools.ai.appleIntelligence.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runs on-device via macOS 26 Foundation Models with zero API key or network traffic"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 26 Foundation Models ile API anahtarı veya ağ trafiği olmadan aygıtta çalışır"
           }
         }
       }
@@ -5645,23 +5985,6 @@
         }
       }
     },
-    "totp.touchID.reason": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unlock your local 2FA codes in Lunula"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lunula içindeki yerel 2FA kodlarının kilidini aç"
-          }
-        }
-      }
-    },
     "settings.tools.item.translate": {
       "extractionState": "manual",
       "localizations": {
@@ -6070,23 +6393,6 @@
         }
       }
     },
-    "shelf.basket.subtitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Release files here"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dosyaları buraya bırak"
-          }
-        }
-      }
-    },
     "shelf.basket.compress": {
       "extractionState": "manual",
       "localizations": {
@@ -6138,6 +6444,23 @@
         }
       }
     },
+    "shelf.basket.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release files here"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosyaları buraya bırak"
+          }
+        }
+      }
+    },
     "shelf.basket.title": {
       "extractionState": "manual",
       "localizations": {
@@ -6185,6 +6508,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dikte Açık"
+          }
+        }
+      }
+    },
+    "totp.touchID.reason": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock your local 2FA codes in Lunula"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lunula içindeki yerel 2FA kodlarının kilidini aç"
           }
         }
       }

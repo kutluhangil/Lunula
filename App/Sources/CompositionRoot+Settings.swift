@@ -293,6 +293,20 @@ extension CompositionRoot {
                 },
                 buildDiagnosticsReport: { [unowned self] in
                     buildDiagnosticsJSON()
+                },
+                connectedLogSources: { [unowned self] in
+                    agentLogWatcher.connectedSources
+                },
+                pickLogSource: { [unowned self] kind in
+                    pickAgentLogSource(kind)
+                },
+                disconnectLogSource: { [unowned self] kind in
+                    agentLogWatcher.revokeAccess(kind: kind)
+                },
+                refreshExchangeRates: { [unowned self] in
+                    if let rates = await agentLogWatcher.refreshExchangeRates() {
+                        settings.update { $0.aiExchangeRates = rates }
+                    }
                 }
             )
         }

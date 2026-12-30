@@ -24,6 +24,10 @@ public struct SettingsWindowView: View {
     let resetDefaults: (@MainActor () -> Void)?
     let agentBridgePort: @MainActor () -> UInt16?
     let buildDiagnosticsReport: @MainActor () -> String
+    let connectedLogSources: @MainActor () -> Set<AgentLogSourceKind>
+    let pickLogSource: @MainActor (AgentLogSourceKind) -> Void
+    let disconnectLogSource: @MainActor (AgentLogSourceKind) -> Void
+    let refreshExchangeRates: @MainActor () async -> Void
 
     @State private var selectedTab: SettingsTabID = .general
     @State private var previewFocusOverride: SettingsPreviewFocus?
@@ -48,6 +52,10 @@ public struct SettingsWindowView: View {
         resetDefaults: (@MainActor () -> Void)? = nil,
         agentBridgePort: @escaping @MainActor () -> UInt16? = { nil },
         buildDiagnosticsReport: @escaping @MainActor () -> String = { "{}" },
+        connectedLogSources: @escaping @MainActor () -> Set<AgentLogSourceKind> = { [] },
+        pickLogSource: @escaping @MainActor (AgentLogSourceKind) -> Void = { _ in },
+        disconnectLogSource: @escaping @MainActor (AgentLogSourceKind) -> Void = { _ in },
+        refreshExchangeRates: @escaping @MainActor () async -> Void = {},
         initialTab: SettingsTabID = .general
     ) {
         self.settings = settings
@@ -66,6 +74,10 @@ public struct SettingsWindowView: View {
         self.resetDefaults = resetDefaults
         self.agentBridgePort = agentBridgePort
         self.buildDiagnosticsReport = buildDiagnosticsReport
+        self.connectedLogSources = connectedLogSources
+        self.pickLogSource = pickLogSource
+        self.disconnectLogSource = disconnectLogSource
+        self.refreshExchangeRates = refreshExchangeRates
         self._selectedTab = State(initialValue: initialTab)
     }
 
@@ -248,7 +260,11 @@ public struct SettingsWindowView: View {
                             searchWeatherCity: searchWeatherCity,
                             extraPermission: extraPermission,
                             requestExtraPermission: requestExtraPermission,
-                            agentBridgePort: agentBridgePort
+                            agentBridgePort: agentBridgePort,
+                            connectedLogSources: connectedLogSources,
+                            pickLogSource: pickLogSource,
+                            disconnectLogSource: disconnectLogSource,
+                            refreshExchangeRates: refreshExchangeRates
                         )
                     case .tools:
                         ToolsSettingsView(
