@@ -33,7 +33,7 @@ cask "lunula" do
       verified: "github.com/kutluhangil/Lunula/"
   name "Lunula"
   desc "Native, sandboxed macOS notch island for media, timers, calendar, shelf, and tools"
-  homepage "https://github.com/kutluhangil/Lunula"
+  homepage "https://lunula.kutluhangil.dev"
 
   depends_on macos: ">= :tahoe"
 

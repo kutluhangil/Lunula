@@ -6,12 +6,13 @@
   <img alt="macOS 26" src="https://img.shields.io/badge/macOS-26%20Tahoe-f5d27a?style=for-the-badge&labelColor=050407">
   <img alt="Swift 6" src="https://img.shields.io/badge/Swift%206-SwiftUI%20%2B%20AppKit-8ab4ff?style=for-the-badge&labelColor=050407">
   <img alt="Sandbox" src="https://img.shields.io/badge/App%20Sandbox-on%20from%20day%20one-ff8fb1?style=for-the-badge&labelColor=050407">
+  <img alt="Release" src="https://img.shields.io/badge/release-v4.3.0-32d74b?style=for-the-badge&labelColor=050407">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-f5d27a?style=for-the-badge&labelColor=050407">
 </p>
 
 <p><em>A premium "island" around the MacBook notch, built natively with SwiftUI and AppKit.<br>
 Fast, quiet when idle, sandboxed, and designed to feel like it shipped with the Mac.<br>
-<strong>Live Website & Interactive Notch Demo:</strong> <a href="https://lunula.kutluhangil.dev">lunula.kutluhangil.dev</a> (<a href="https://lunula.kutluhangil.dev/en/">EN</a>)</em></p>
+<strong>Website &amp; Interactive Live Notch Demo:</strong> <a href="https://lunula.kutluhangil.dev">lunula.kutluhangil.dev</a> (<a href="https://lunula.kutluhangil.dev/en/">EN</a> · <a href="https://lunula.kutluhangil.dev/privacy/">Privacy</a>) · <strong>Direct DMG:</strong> <a href="https://github.com/kutluhangil/Lunula/releases/download/v4.3.0/Lunula-4.3.0.dmg">Lunula-4.3.0.dmg</a></em></p>
 
 <img src="docs/qa/shots/island-expanded-offscreen.png" alt="The expanded island under the notch" width="100%">
 
@@ -90,13 +91,16 @@ Four local Swift packages, generated into an Xcode project with XcodeGen so para
 
 ## Install
 
-Once a signed release is published on [GitHub Releases](https://github.com/kutluhangil/Lunula/releases):
-
-- **Direct DMG:** Download `Lunula-<version>.dmg`, drag `Lunula.app` to `Applications`, and verify against `SHA256SUMS.txt`.
+- **Website & Interactive Demo:** [lunula.kutluhangil.dev](https://lunula.kutluhangil.dev) ([English](https://lunula.kutluhangil.dev/en/) · [Privacy Policy](https://lunula.kutluhangil.dev/privacy/))
+- **Direct DMG (`v4.3.0` — 15.5 MB):** Download [Lunula-4.3.0.dmg](https://github.com/kutluhangil/Lunula/releases/download/v4.3.0/Lunula-4.3.0.dmg) from [GitHub Releases](https://github.com/kutluhangil/Lunula/releases/tag/v4.3.0), drag `Lunula.app` to `Applications`, and verify against `SHA256SUMS.txt` (`e105aaf8bec7b15c557914590682fe29134d8669f08c45f4d0135a7177f31afc`). For the pre-App Store ad-hoc signed DMG, clear the quarantine flag once on first launch:
+  ```sh
+  xattr -cr /Applications/Lunula.app
+  ```
 - **Homebrew Cask:** Install from the release cask (`Casks/lunula.rb`):
   ```sh
   brew install --cask ./Casks/lunula.rb
   ```
+- **Mac App Store Archive:** Build a pure App Store-compliant `.xcarchive` (App Sandbox + Hardened Runtime, zero temporary exceptions, `ITSAppUsesNonExemptEncryption=false`) using `./Scripts/release/archive-appstore.sh --team <TEAM_ID>`. Full submission metadata & review notes live in [docs/app-store/app-store-connect-pack.md](docs/app-store/app-store-connect-pack.md).
 
 ## Build and test
 

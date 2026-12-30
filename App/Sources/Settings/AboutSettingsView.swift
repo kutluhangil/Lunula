@@ -41,6 +41,23 @@ struct AboutSettingsView: View {
                     metricBadge(titleKey: "settings.about.badge.idle", dotColor: Palette.signalGreen)
                 }
                 .padding(.top, 4)
+
+                HStack(spacing: 12) {
+                    if let siteURL = URL(string: "https://lunula.kutluhangil.dev") {
+                        Link("lunula.kutluhangil.dev", destination: siteURL)
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(Palette.amberGold)
+                    }
+                    Text("·")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Palette.textSecondary)
+                    if let privacyURL = URL(string: "https://lunula.kutluhangil.dev/privacy/") {
+                        Link(String(localized: "settings.about.privacyPolicy"), destination: privacyURL)
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(Palette.textSecondary)
+                    }
+                }
+                .padding(.top, 2)
             }
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity)

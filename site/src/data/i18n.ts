@@ -141,6 +141,21 @@ export interface SiteCopy {
     heading: string
     sub: string
     copied: string
+    dmg: {
+      badge: string
+      title: string
+      meta: string
+      downloadCta: string
+      downloadUrl: string
+      shaLabel: string
+      sha256: string
+      copySha: string
+      copyCmd: string
+      quarantineCmd: string
+      stepsTitle: string
+      steps: [string, string, string]
+      masNote: string
+    }
     cards: [
       { label: string; badge?: string; price: string; unit: string; sub: string; cmd: string },
       { label: string; badge: string; price: string; unit: string; sub: string; cmd: string },
@@ -384,15 +399,34 @@ export const COPY: Record<Lang, SiteCopy> = {
     },
     install: {
       heading: "Ücretsiz & Açık Kaynak",
-      sub: "Abonelik yok, reklam yok, telemetri yok. GitHub'dan indir, Homebrew ile kur ya da Swift 6 ile kendin derle.",
-      copied: "Komut kopyalandı",
+      sub: "Abonelik yok, reklam yok, telemetri yok. Doğrudan DMG indir, Homebrew ile kur ya da Swift 6 ile kendin derle.",
+      copied: "Panoya kopyalandı",
+      dmg: {
+        badge: "v4.3.0 · Doğrudan DMG Paketi",
+        title: "Lunula-4.3.0.dmg",
+        meta: "15.5 MB · macOS 26 Tahoe+ · Apple Silicon · App Sandbox + Hardened Runtime",
+        downloadCta: "Lunula-4.3.0.dmg İndir",
+        downloadUrl: "https://github.com/kutluhangil/Lunula/releases/download/v4.3.0/Lunula-4.3.0.dmg",
+        shaLabel: "SHA-256",
+        sha256: "e105aaf8bec7b15c557914590682fe29134d8669f08c45f4d0135a7177f31afc",
+        copySha: "SHA-256 Kopyala",
+        copyCmd: "Komutu Kopyala",
+        quarantineCmd: "xattr -cr /Applications/Lunula.app",
+        stepsTitle: "3 Adımda Kurulum",
+        steps: [
+          "Lunula-4.3.0.dmg dosyasını açıp Lunula.app simgesini Applications (Uygulamalar) klasörüne sürükleyin.",
+          "Mac App Store yayını öncesi ad-hoc imzalı DMG için ilk açılışta Terminal’de aşağıdaki komutu bir kez çalıştırın:",
+          "Lunula’yı açın — başlangıçta hiçbir sistem izni istemez; yalnızca etkinleştirdiğiniz araçlar izin sorar.",
+        ],
+        masNote: "Mac App Store sürümü hazırlıkları tamamlandı (temporary-exception’sız saf Sandbox arşivi); yakında App Store’da.",
+      },
       cards: [
         {
           label: "Doğrudan DMG",
           price: "0",
-          unit: "MIT",
-          sub: "Notarized evrensel macOS 26+",
-          cmd: "https://github.com/kutluhangil/Lunula/releases",
+          unit: "15.5 MB",
+          sub: "Lunula-4.3.0.dmg · macOS 26+",
+          cmd: "https://github.com/kutluhangil/Lunula/releases/download/v4.3.0/Lunula-4.3.0.dmg",
         },
         {
           label: "Homebrew Cask",
@@ -445,6 +479,7 @@ export const COPY: Record<Lang, SiteCopy> = {
         { label: "Mac App Store", href: "#kurulum", badge: "soon" },
       ],
       col3: [
+        { label: "Gizlilik Politikası", href: "/privacy/" },
         { label: "MIT Lisansı", href: "https://github.com/kutluhangil/Lunula/blob/main/LICENSE" },
         { label: "Sürüm Günlüğü", href: "https://github.com/kutluhangil/Lunula/blob/main/CHANGELOG.md" },
         { label: "Destek", href: "mailto:destek@kutluhangil.dev" },
@@ -661,15 +696,34 @@ export const COPY: Record<Lang, SiteCopy> = {
     },
     install: {
       heading: "Free & Open Source",
-      sub: "No subscription, no ads, no telemetry. Download from GitHub, install via Homebrew Cask, or build with Swift 6.",
-      copied: "Command copied",
+      sub: "No subscription, no ads, no telemetry. Download the DMG directly, install via Homebrew Cask, or build with Swift 6.",
+      copied: "Copied to clipboard",
+      dmg: {
+        badge: "v4.3.0 · Direct DMG Package",
+        title: "Lunula-4.3.0.dmg",
+        meta: "15.5 MB · macOS 26 Tahoe+ · Apple Silicon · App Sandbox + Hardened Runtime",
+        downloadCta: "Download Lunula-4.3.0.dmg",
+        downloadUrl: "https://github.com/kutluhangil/Lunula/releases/download/v4.3.0/Lunula-4.3.0.dmg",
+        shaLabel: "SHA-256",
+        sha256: "e105aaf8bec7b15c557914590682fe29134d8669f08c45f4d0135a7177f31afc",
+        copySha: "Copy SHA-256",
+        copyCmd: "Copy Command",
+        quarantineCmd: "xattr -cr /Applications/Lunula.app",
+        stepsTitle: "Install in 3 Steps",
+        steps: [
+          "Open Lunula-4.3.0.dmg and drag Lunula.app into your Applications folder.",
+          "For this pre-App Store ad-hoc signed DMG, clear the download quarantine flag once in Terminal:",
+          "Launch Lunula — zero startup permission prompts; permissions are requested only when you enable a tool.",
+        ],
+        masNote: "Mac App Store build is ready (pure Sandbox archive with zero temporary exceptions) — coming to the App Store soon.",
+      },
       cards: [
         {
           label: "Direct DMG",
           price: "0",
-          unit: "MIT",
-          sub: "Universal macOS 26+ build",
-          cmd: "https://github.com/kutluhangil/Lunula/releases",
+          unit: "15.5 MB",
+          sub: "Lunula-4.3.0.dmg · macOS 26+",
+          cmd: "https://github.com/kutluhangil/Lunula/releases/download/v4.3.0/Lunula-4.3.0.dmg",
         },
         {
           label: "Homebrew Cask",
@@ -722,6 +776,7 @@ export const COPY: Record<Lang, SiteCopy> = {
         { label: "Mac App Store", href: "#kurulum", badge: "soon" },
       ],
       col3: [
+        { label: "Privacy Policy", href: "/privacy/" },
         { label: "MIT License", href: "https://github.com/kutluhangil/Lunula/blob/main/LICENSE" },
         { label: "Changelog", href: "https://github.com/kutluhangil/Lunula/blob/main/CHANGELOG.md" },
         { label: "Support", href: "mailto:destek@kutluhangil.dev" },

@@ -16,6 +16,7 @@ export default defineConfig({
       input: {
         tr: resolve(__dirname, "index.html"),
         en: resolve(__dirname, "en/index.html"),
+        privacy: resolve(__dirname, "privacy/index.html"),
       },
     },
   },

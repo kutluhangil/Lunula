@@ -1655,6 +1655,22 @@ body {
   transform: rotate(8deg);
 }
 
+.ea-dmg-box {
+  border-radius: 26px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  padding: clamp(20px, 2.8vw, 32px);
+  box-shadow: 0 24px 50px -36px rgba(0, 0, 0, 0.25);
+  opacity: 0;
+  transform: translate3d(0, 28px, 0);
+  transition: opacity 0.8s var(--ea-ease), transform 0.8s var(--ea-ease);
+}
+
+.ea-dmg-box.ea-in {
+  opacity: 1;
+  transform: none;
+}
+
 /* Section 10: Lime Band + 2D Physics Balls */
 .ea-lime-sec {
   padding: 0 clamp(16px, 8.75vw, 126px) clamp(16px, 2vh, 24px);

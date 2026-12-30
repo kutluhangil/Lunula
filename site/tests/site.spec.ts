@@ -46,9 +46,19 @@ test("Turkish landing renders with zero errors, zero broken images, and interact
   await page.getByRole("radio", { name: /Liquid Glass/i }).click()
   await page.getByRole("radio", { name: /Hap Modu/i }).click()
 
-  // Verify contact address in footer
+  // Verify direct DMG download card & install instructions
+  await expect(page.locator("#kurulum")).toContainText("Lunula-4.3.0.dmg")
+  await expect(page.locator("#kurulum")).toContainText("xattr -cr /Applications/Lunula.app")
+
+  // Verify contact address & privacy link in footer
   await expect(page.locator("footer")).toContainText("destek@kutluhangil.dev")
   expect(errors).toEqual([])
+})
+
+test("Privacy policy route /privacy/ renders cleanly for App Store Review", async ({ page }) => {
+  await page.goto("/privacy/", { waitUntil: "networkidle" })
+  await expect(page.locator("h1").first()).toContainText("Gizlilik Politikası")
+  await expect(page.locator("#en")).toContainText("Privacy Policy")
 })
 
 test("English route /en/ renders cleanly on mobile viewport", async ({ page }) => {

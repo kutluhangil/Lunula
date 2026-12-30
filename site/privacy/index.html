@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lunula — Gizlilik Politikası / Privacy Policy</title>
+    <meta
+      name="description"
+      content="Lunula Gizlilik Politikası ve Privacy Policy: Sıfır telemetri, sıfır bulut yüklemesi, ilk commit'ten beri açık App Sandbox."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      :root {
+        --bg: #f6f6f5;
+        --ink: #141416;
+        --mute: #5c5c62;
+        --card: #ffffff;
+        --line: #e4e4e2;
+        --accent: #0f766e;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f0f11;
+          --ink: #f4f4f6;
+          --mute: #9c9ca4;
+          --card: #18181b;
+          --line: #27272a;
+          --accent: #5fcfb8;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap {
+        max-width: 820px;
+        margin: 0 auto;
+        padding: 48px 22px 84px;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 32px;
+      }
+      a { color: var(--accent); text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 14px;
+        border-radius: 999px;
+        background: #0a0a0c;
+        color: #f5f5f7;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 24px;
+        padding: 28px;
+        margin-bottom: 20px;
+      }
+      h1 { font-size: clamp(28px, 4vw, 38px); letter-spacing: -0.03em; margin: 0 0 8px; line-height: 1.15; }
+      h2 { font-size: 19px; letter-spacing: -0.02em; margin: 24px 0 8px; }
+      p, li { color: var(--mute); font-size: 15px; }
+      ul { padding-left: 20px; }
+      strong { color: var(--ink); }
+      .badge {
+        display: inline-block;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(50, 215, 75, 0.14);
+        color: #16a34a;
+        margin-bottom: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="top">
+        <a class="pill" href="/">← Lunula</a>
+        <a href="#en">English</a>
+      </div>
+
+      <section class="card" lang="tr">
+        <span class="badge">Veri Toplanmaz · App Sandbox Açık · Sıfır Telemetri</span>
+        <h1>Gizlilik Politikası</h1>
+        <p><strong>Son güncelleme:</strong> 30 Aralık 2026 · <strong>Geliştirici:</strong> Kutluhan Gül</p>
+        <p>
+          <strong>Lunula</strong>, macOS 26+ için tamamen yerel olarak geliştirilen, açık kaynaklı ve
+          App Sandbox korumalı bir çentik adası uygulamasıdır. Lunula hiçbir kişisel verinizi toplamaz,
+          satmaz, reklam ağıyla paylaşmaz veya harici bir analiz sunucusuna göndermez.
+        </p>
+
+        <h2>1. Cihaz İçi Çalışma İlkesi</h2>
+        <ul>
+          <li><strong>Sıfır Telemetri:</strong> Analitik SDK, çökme takipçisi veya reklam tanımlayıcısı içermez.</li>
+          <li><strong>Pano, Notlar, Dosya Rafı &amp; 2FA:</strong> Tüm pano geçmişi, hızlı notlar, 5-cep dosya dönüşümleri (Vision OCR, QR tarama, arka plan silme, PDF/video sıkıştırma) ve TOTP 2FA sırları yalnızca sizin Mac’inizde (ve macOS Keychain’de) saklanır.</li>
+          <li><strong>AI Kullanım İzleyici:</strong> Yerel log dosyalarından yalnızca sayısal token ve kota verilerini salt-okunur biçimde okur; istem (prompt) veya yanıt içeriklerinizi asla okumaz ve iletmez.</li>
+        </ul>
+
+        <h2>2. İsteğe Bağlı Sistem İzinleri</h2>
+        <p>Her izin yalnızca ilgili aracı açtığınızda istenir ve kapatılabilir:</p>
+        <ul>
+          <li><strong>Takvim &amp; Hatırlatıcılar:</strong> Sıradaki toplantıyı ve hatırlatıcıları çentikte göstermek için.</li>
+          <li><strong>Kamera &amp; Mikrofon / Konuşma Tanıma:</strong> Yalnızca Kamera Aynası, cihaz içi Dikte veya Ses Takipli Teleprompter açıkken kullanılır; kayıtlar hiçbir yere yüklenmez.</li>
+          <li><strong>Konum:</strong> Hava durumu için isteğe bağlı yaklaşık konum (manuel şehir seçilebilir).</li>
+          <li><strong>Apple Music Otomasyonu:</strong> Çalan parçayı ve sıradaki listeyi göstermek için.</li>
+        </ul>
+
+        <h2>3. İsteğe Bağlı Ağ İstekleri</h2>
+        <ul>
+          <li><strong>Open-Meteo:</strong> Hava durumu etkinse yalnızca seçilen koordinat/şehir için anlık hava verisi çeker.</li>
+          <li><strong>LRCLIB:</strong> Senkronize şarkı sözleri etkinse parça adı/sanatçı sorgular.</li>
+          <li><strong>Frankfurter.dev:</strong> İsteğe bağlı kur yenilemesi (USD/TRY/EUR) için kamuya açık döviz kuru alır.</li>
+          <li><strong>Yerel Köprü (127.0.0.1):</strong> AI ajan kancaları ve dahili MCP sunucusu yalnızca kendi Mac’inizdeki loopback arayüzünde çalışır; dış ağa açılmaz.</li>
+        </ul>
+
+        <h2>4. İletişim</h2>
+        <p>Gizlilikle ilgili sorularınız için: <a href="mailto:destek@kutluhangil.dev">destek@kutluhangil.dev</a></p>
+      </section>
+
+      <section class="card" id="en" lang="en">
+        <span class="badge">Data Not Collected · App Sandbox Enabled · Zero Telemetry</span>
+        <h1>Privacy Policy</h1>
+        <p><strong>Last updated:</strong> December 30, 2026 · <strong>Developer:</strong> Kutluhan Gül</p>
+        <p>
+          <strong>Lunula</strong> is a native, open-source, App Sandboxed macOS 26+ notch island app.
+          Lunula does not collect, track, sell, or transmit your personal data to any analytics,
+          advertising, or developer-operated server.
+        </p>
+
+        <h2>1. On-Device by Design</h2>
+        <ul>
+          <li><strong>Zero Telemetry:</strong> No analytics SDKs, crash trackers, or third-party tracking beacons.</li>
+          <li><strong>Clipboard, Notes, File Lab &amp; 2FA:</strong> Clipboard history, Quick Notes, Vision OCR, QR scanning, subject background removal, file conversions, and RFC 6238 TOTP secrets stay strictly on your Mac (with secrets stored in macOS Keychain).</li>
+          <li><strong>AI Burnrate &amp; Log Watcher:</strong> Reads numeric token/quota counters only via user-selected security-scoped folders; never reads or transmits prompts or source code.</li>
+        </ul>
+
+        <h2>2. Optional macOS Permissions</h2>
+        <p>Permissions are requested only when you opt in to the corresponding feature:</p>
+        <ul>
+          <li><strong>Calendar &amp; Reminders:</strong> Displays upcoming meetings and optional Apple Reminders sync.</li>
+          <li><strong>Camera, Microphone &amp; Speech:</strong> Active strictly while Camera Mirror, on-device Dictation, or Voice-Tracked Teleprompter is in use.</li>
+          <li><strong>Location:</strong> Optional approximate location for Open-Meteo local weather (manual city search supported).</li>
+          <li><strong>Apple Music Automation:</strong> Displays Now Playing metadata, Playing Next queue, and playback controls.</li>
+        </ul>
+
+        <h2>3. Optional Public Network Lookups</h2>
+        <ul>
+          <li><strong>Open-Meteo:</strong> Fetches weather for your chosen city or coordinates when Weather is enabled.</li>
+          <li><strong>LRCLIB:</strong> Fetches time-synced lyrics for the current track when Lyrics are enabled.</li>
+          <li><strong>Frankfurter.dev:</strong> Optional public FX rates for USD/TRY/EUR cost formatting.</li>
+          <li><strong>Loopback Bridge (127.0.0.1):</strong> Local AI agent approvals and built-in MCP server bind exclusively to loopback with a per-session Bearer token and never accept remote network connections.</li>
+        </ul>
+
+        <h2>4. Contact</h2>
+        <p>Questions about privacy: <a href="mailto:destek@kutluhangil.dev">destek@kutluhangil.dev</a></p>
+      </section>
+    </main>
+  </body>
+</html>

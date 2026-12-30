@@ -1,12 +1,12 @@
 cask "lunula" do
-  version "0.1.0"
-  sha256 :no_check # Replaced automatically with the notarized DMG SHA-256 on tagged releases
+  version "4.3.0"
+  sha256 "e105aaf8bec7b15c557914590682fe29134d8669f08c45f4d0135a7177f31afc"
 
-  url "https://github.com/kutluhangil/Lunula/releases/download/v#{version}/Lunula-#{version}.dmg",
+  url "https://github.com/kutluhangil/Lunula/releases/download/v4.3.0/Lunula-#{version}.dmg",
       verified: "github.com/kutluhangil/Lunula/"
   name "Lunula"
   desc "Native, sandboxed macOS notch island for media, timers, calendar, shelf, and tools"
-  homepage "https://github.com/kutluhangil/Lunula"
+  homepage "https://lunula.kutluhangil.dev"
 
   depends_on macos: ">= :tahoe"
 

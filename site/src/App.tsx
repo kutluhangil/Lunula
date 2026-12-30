@@ -6,7 +6,9 @@ import {
   ChevronRight,
   ChevronUp,
   CloudRain,
+  Copy,
   Cpu,
+  Download,
   Eye,
   Github,
   Globe,
@@ -1161,12 +1163,12 @@ export function App({ initialLang }: { initialLang: Lang }) {
         </div>
       </section>
 
-      {/* Section 9: 3 Fanned Free Install Cards */}
+      {/* Section 9: 3 Fanned Free Install Cards + Direct DMG Download Panel */}
       <section id="kurulum" className="ea-sec ea-price" aria-label="Install">
         <div className="ea-wrap ea-price-grid">
           <div data-rv>
             <span className="ea-eye">
-              <Mail size={16} />
+              <Download size={16} />
             </span>
             <h2 className="ea-h3">
               <WordReveal parts={[copy.install.heading]} />
@@ -1199,6 +1201,94 @@ export function App({ initialLang }: { initialLang: Lang }) {
                 <em>{card.sub}</em>
               </button>
             ))}
+          </div>
+        </div>
+
+        {/* Direct DMG Package & 3-Step macOS Install Guide */}
+        <div className="ea-wrap mt-10">
+          <div className="ea-dmg-box" data-rv>
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#32d74b]/15 px-3 py-1 font-mono text-[11px] font-semibold text-[#16a34a]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e]" />
+                  {copy.install.dmg.badge}
+                </span>
+                <h3 className="ea-h3 mt-2.5">{copy.install.dmg.title}</h3>
+                <p className="ea-small mt-1">{copy.install.dmg.meta}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <a
+                  className="ea-btn"
+                  href={copy.install.dmg.downloadUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Download size={13} />
+                  {copy.install.dmg.downloadCta}
+                </a>
+                <button
+                  type="button"
+                  onClick={() => handleInstallCard(98, copy.install.dmg.sha256)}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--bg)] px-4 text-xs font-medium text-[var(--ink)] transition hover:border-[var(--ink)]"
+                >
+                  <Copy size={12} />
+                  {copy.install.dmg.copySha}
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-5 grid gap-5 md:grid-cols-[1.25fr_0.75fr]">
+              <div>
+                <div className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--mute)]">
+                  {copy.install.dmg.stepsTitle}
+                </div>
+                <ol className="mt-2.5 space-y-2 text-[13px] leading-relaxed text-[var(--ink)]">
+                  <li>
+                    <span className="mr-2 inline-grid h-5 w-5 place-items-center rounded-full bg-[var(--ink)] text-[10px] font-bold text-[var(--bg)]">
+                      1
+                    </span>
+                    {copy.install.dmg.steps[0]}
+                  </li>
+                  <li>
+                    <span className="mr-2 inline-grid h-5 w-5 place-items-center rounded-full bg-[var(--ink)] text-[10px] font-bold text-[var(--bg)]">
+                      2
+                    </span>
+                    {copy.install.dmg.steps[1]}
+                    <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-[#0a0a0c] px-3.5 py-2.5 font-mono text-[11.5px] text-[#f5f5f7]">
+                      <code className="truncate">{copy.install.dmg.quarantineCmd}</code>
+                      <button
+                        type="button"
+                        onClick={() => handleInstallCard(99, copy.install.dmg.quarantineCmd)}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/14 px-2.5 py-1 text-[10.5px] font-semibold text-white transition hover:bg-white/24"
+                      >
+                        <Copy size={10} />
+                        {copy.install.dmg.copyCmd}
+                      </button>
+                    </div>
+                  </li>
+                  <li>
+                    <span className="mr-2 inline-grid h-5 w-5 place-items-center rounded-full bg-[var(--ink)] text-[10px] font-bold text-[var(--bg)]">
+                      3
+                    </span>
+                    {copy.install.dmg.steps[2]}
+                  </li>
+                </ol>
+              </div>
+
+              <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--line)] bg-[var(--bg)] p-4">
+                <div>
+                  <div className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[var(--mute)]">
+                    {copy.install.dmg.shaLabel}
+                  </div>
+                  <div className="mt-1 break-all font-mono text-[11px] leading-snug text-[var(--ink)]">
+                    {copy.install.dmg.sha256}
+                  </div>
+                </div>
+                <div className="border-t border-[var(--line)] pt-3 text-[12px] leading-relaxed text-[var(--mute)]">
+                  {copy.install.dmg.masNote}
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
