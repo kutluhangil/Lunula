@@ -749,6 +749,40 @@
         }
       }
     },
+    "home.card.aiBurnrate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI Burnrate"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI Kullanım"
+          }
+        }
+      }
+    },
+    "home.card.worldClock": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "World Clock"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dünya Saati"
+          }
+        }
+      }
+    },
     "home.card.timerQuickStart": {
       "extractionState": "manual",
       "localizations": {

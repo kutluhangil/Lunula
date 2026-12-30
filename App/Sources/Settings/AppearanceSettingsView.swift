@@ -360,6 +360,118 @@ public struct AppearanceSettingsView: View {
                     }
                     .padding(.horizontal, 12)
                     .frame(minHeight: 44)
+                    Divider().background(Palette.hairline)
+
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("settings.appearance.externalIdle")
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundColor(Palette.textPrimary)
+                            Text("settings.appearance.externalIdle.subtitle")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundColor(Palette.textSecondary)
+                        }
+                        Spacer()
+                        LunulaSegmentPicker(
+                            selection: styleBinding(\.externalIdleStyle),
+                            items: [
+                                (
+                                    value: ExternalIdleStyle.hidden,
+                                    label: String(localized: "settings.appearance.externalIdle.hidden")
+                                ),
+                                (
+                                    value: ExternalIdleStyle.minimalClock,
+                                    label: String(localized: "settings.appearance.externalIdle.clock")
+                                ),
+                                (
+                                    value: ExternalIdleStyle.quotaRing,
+                                    label: String(localized: "settings.appearance.externalIdle.quota")
+                                ),
+                                (
+                                    value: ExternalIdleStyle.minimalGlow,
+                                    label: String(localized: "settings.appearance.externalIdle.glow")
+                                ),
+                            ]
+                        )
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .frame(minHeight: 44)
+                }
+                .background(Palette.inkRaised)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(Palette.hairline, lineWidth: 0.5)
+                )
+            }
+
+            // MARK: - Home Cards Layout
+            VStack(alignment: .leading, spacing: 8) {
+                Text("settings.appearance.homeCards")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(Palette.textPrimary)
+                    .padding(.horizontal, 4)
+
+                VStack(spacing: 0) {
+                    let ordered = HomeCardKind.normalizedOrder(settings.settings.homeCardOrder)
+                    ForEach(Array(ordered.enumerated()), id: \.element) { idx, kind in
+                        if idx > 0 { Divider().background(Palette.hairline) }
+                        HStack(spacing: 10) {
+                            Image(systemName: Self.homeCardSymbol(kind))
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundColor(Palette.amberGold)
+                                .frame(width: 18)
+                            Text(Self.homeCardTitleKey(kind))
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundColor(Palette.textPrimary)
+                            Spacer()
+                            HStack(spacing: 4) {
+                                Button {
+                                    moveHomeCard(at: idx, offset: -1)
+                                } label: {
+                                    Image(systemName: "chevron.up")
+                                        .font(.system(size: 10, weight: .semibold))
+                                        .frame(width: 22, height: 22)
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(idx == 0)
+                                .foregroundColor(idx == 0 ? Palette.textTertiary : Palette.textSecondary)
+
+                                Button {
+                                    moveHomeCard(at: idx, offset: 1)
+                                } label: {
+                                    Image(systemName: "chevron.down")
+                                        .font(.system(size: 10, weight: .semibold))
+                                        .frame(width: 22, height: 22)
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(idx == ordered.count - 1)
+                                .foregroundColor(
+                                    idx == ordered.count - 1 ? Palette.textTertiary : Palette.textSecondary)
+                            }
+                            Toggle(
+                                "",
+                                isOn: Binding(
+                                    get: { settings.settings.enabledHomeCards.contains(kind) },
+                                    set: { on in
+                                        settings.update {
+                                            if on {
+                                                $0.enabledHomeCards.insert(kind)
+                                            } else {
+                                                $0.enabledHomeCards.remove(kind)
+                                            }
+                                        }
+                                        onStyleChanged?()
+                                    }
+                                )
+                            )
+                            .toggleStyle(.lunulaSwitch)
+                            .fixedSize()
+                        }
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 38)
+                    }
                 }
                 .background(Palette.inkRaised)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -483,6 +595,37 @@ public struct AppearanceSettingsView: View {
         Binding(
             get: { settings.settings[keyPath: keyPath] },
             set: { value in settings.update { $0[keyPath: keyPath] = value } })
+    }
+
+    private func moveHomeCard(at index: Int, offset: Int) {
+        var order = HomeCardKind.normalizedOrder(settings.settings.homeCardOrder)
+        let target = index + offset
+        guard order.indices.contains(index), order.indices.contains(target) else { return }
+        order.swapAt(index, target)
+        settings.update { $0.homeCardOrder = order }
+        onStyleChanged?()
+    }
+
+    private static func homeCardSymbol(_ kind: HomeCardKind) -> String {
+        switch kind {
+        case .nowPlaying: "music.note"
+        case .weather: "cloud.sun.fill"
+        case .calendar: "calendar"
+        case .timer: "timer"
+        case .aiBurnrate: "flame.fill"
+        case .worldClock: "globe"
+        }
+    }
+
+    private static func homeCardTitleKey(_ kind: HomeCardKind) -> LocalizedStringKey {
+        switch kind {
+        case .nowPlaying: "settings.feature.nowPlaying"
+        case .weather: "settings.feature.weather"
+        case .calendar: "settings.feature.calendar"
+        case .timer: "settings.feature.timer"
+        case .aiBurnrate: "settings.appearance.homeCard.aiBurnrate"
+        case .worldClock: "settings.appearance.homeCard.worldClock"
+        }
     }
 
     private func styleBinding<T>(_ keyPath: WritableKeyPath<IslandSettings, T>) -> Binding<T> {

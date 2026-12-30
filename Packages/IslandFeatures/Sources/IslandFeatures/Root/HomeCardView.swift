@@ -12,6 +12,7 @@ struct HomeCardView: View {
     @Environment(\.nowPlayingActions) private var nowPlaying
     @Environment(\.calendarActions) private var calendar
     @Environment(\.weatherInfo) private var weather
+    @Environment(\.quickTools) private var quickTools
 
     var body: some View {
         switch card {
@@ -49,7 +50,69 @@ struct HomeCardView: View {
             } else {
                 fallbackCard
             }
+        case .aiBurnrate:
+            aiBurnrateTile
+        case .worldClock:
+            worldClockTile
         }
+    }
+
+    private var aiBurnrateTile: some View {
+        let summary = quickTools.aiBurnSummary(nil, .today)
+        let currency = quickTools.aiCurrency()
+        let rates = quickTools.aiExchangeRates()
+        let activeCount = quickTools.activeAgentSessions().count
+        let costText = currency.format(usd: summary.costUSD, rates: rates, compact: true)
+        return VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 4) {
+                Image(systemName: "flame.fill")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Palette.amberGold)
+                Text(verbatim: activeCount > 0 ? "AI ×\(activeCount)" : "Burnrate")
+                    .font(TypeToken.caption.font)
+                    .foregroundStyle(Palette.textSecondary)
+                Spacer(minLength: 2)
+                if let w5 = summary.fiveHourWindow {
+                    Text(verbatim: "5h \(w5.usedPercent)%")
+                        .font(.system(size: 10, weight: .semibold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(w5.usedPercent >= 80 ? Palette.amberGold : Palette.signalGreen)
+                }
+            }
+            Text(verbatim: costText)
+                .font(.system(size: 14, weight: .semibold, design: .rounded).monospacedDigit())
+                .foregroundStyle(Palette.textPrimary)
+                .lineLimit(1)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .islandCard()
+    }
+
+    private var worldClockTile: some View {
+        let readings = Array(quickTools.worldClocks().prefix(2))
+        return VStack(alignment: .leading, spacing: 3) {
+            if readings.isEmpty {
+                fallbackCard
+            } else {
+                ForEach(readings) { reading in
+                    HStack(spacing: 6) {
+                        Text(reading.city.name)
+                            .font(TypeToken.caption.font)
+                            .foregroundStyle(Palette.textSecondary)
+                            .lineLimit(1)
+                        Spacer(minLength: 4)
+                        Text(verbatim: reading.timeText)
+                            .font(TypeToken.caption.font.monospacedDigit())
+                            .foregroundStyle(Palette.textPrimary)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .islandCard()
     }
 
     private var fallbackCard: some View {
@@ -75,6 +138,8 @@ struct HomeCardView: View {
         case .nextEvent: ("calendar", "home.card.nextEvent")
         case .timerQuickStart: ("timer", "home.card.timerQuickStart")
         case .calendarAccess: ("calendar.badge.plus", "home.card.calendarAccess")
+        case .aiBurnrate: ("flame.fill", "home.card.aiBurnrate")
+        case .worldClock: ("globe", "home.card.worldClock")
         }
     }
 }

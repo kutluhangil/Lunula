@@ -32,6 +32,39 @@ public enum QuickToolID: String, Codable, Equatable, Sendable, CaseIterable, Ide
     }
 }
 
+public enum HomeCardKind: String, Codable, Equatable, Sendable, CaseIterable, Identifiable {
+    case nowPlaying, weather, calendar, timer, aiBurnrate, worldClock
+
+    public var id: String { rawValue }
+
+    public static let defaultOrder: [HomeCardKind] = allCases
+    public static let defaultEnabled: Set<HomeCardKind> = Set(allCases)
+
+    public static func normalizedOrder(_ raw: [HomeCardKind]) -> [HomeCardKind] {
+        var seen: Set<HomeCardKind> = []
+        var result: [HomeCardKind] = []
+        for kind in raw where seen.insert(kind).inserted {
+            result.append(kind)
+        }
+        for kind in allCases where seen.insert(kind).inserted {
+            result.append(kind)
+        }
+        return result
+    }
+}
+
+public enum ExternalIdleStyle: String, Codable, Equatable, Sendable, CaseIterable, Identifiable {
+    case hidden, minimalClock, quotaRing, minimalGlow
+
+    public var id: String { rawValue }
+}
+
+public enum AgentSoundPack: String, Codable, Equatable, Sendable, CaseIterable, Identifiable {
+    case subtle, retro8Bit, off
+
+    public var id: String { rawValue }
+}
+
 public enum TimerMascot: String, Codable, Equatable, Sendable, CaseIterable {
     case none, hare, tortoise, cat, bird, flame
 
@@ -153,10 +186,23 @@ public struct IslandSettings: Codable, Equatable, Sendable {
     public var autoCleanTrackingLinks = false
     /// Switches Now Playing skip buttons between next/prev track and ±15s podcast/audiobook seek.
     public var podcastSkipMode = false
+    /// Home cards enabled by the user in the expanded Home tab.
+    public var enabledHomeCards: Set<HomeCardKind> = HomeCardKind.defaultEnabled
+    /// Display priority order of Home cards in the expanded Home tab.
+    public var homeCardOrder: [HomeCardKind] = HomeCardKind.defaultOrder
+    /// Idle presentation mode on external / notchless displays.
+    public var externalIdleStyle: ExternalIdleStyle = .hidden
+    /// Sound theme played for AI agent approval / completion / error events.
+    public var agentSoundPack: AgentSoundPack = .subtle
 
     /// Enabled quick tools ordered according to `quickToolOrder`.
     public var orderedEnabledQuickTools: [String] {
         QuickToolID.normalizedOrder(quickToolOrder).filter { enabledQuickTools.contains($0) }
+    }
+
+    /// Enabled Home cards ordered according to `homeCardOrder`.
+    public var orderedEnabledHomeCards: [HomeCardKind] {
+        HomeCardKind.normalizedOrder(homeCardOrder).filter { enabledHomeCards.contains($0) }
     }
 
     public static let `default` = IslandSettings()
@@ -189,7 +235,8 @@ public struct IslandSettings: Codable, Equatable, Sendable {
             horizontalTrackSwipeEnabled, hideNowPlayingWhenAppFrontmost, agentPrivacyMode,
             agentAnimationStyle, agentCompactMetric, aiCurrency, aiExchangeRates, aiPlanPreset,
             agentSoundCuesEnabled, meetingTeleprompterNudgeEnabled,
-            autoCleanTrackingLinks, podcastSkipMode
+            autoCleanTrackingLinks, podcastSkipMode,
+            enabledHomeCards, homeCardOrder, externalIdleStyle, agentSoundPack
     }
 
     /// Missing, unknown or malformed keys fall back to the default per key, so old or future data never breaks.
@@ -270,6 +317,10 @@ public struct IslandSettings: Codable, Equatable, Sendable {
         meetingTeleprompterNudgeEnabled = value(.meetingTeleprompterNudgeEnabled, d.meetingTeleprompterNudgeEnabled)
         autoCleanTrackingLinks = value(.autoCleanTrackingLinks, d.autoCleanTrackingLinks)
         podcastSkipMode = value(.podcastSkipMode, d.podcastSkipMode)
+        enabledHomeCards = value(.enabledHomeCards, d.enabledHomeCards)
+        homeCardOrder = HomeCardKind.normalizedOrder(value(.homeCardOrder, d.homeCardOrder))
+        externalIdleStyle = value(.externalIdleStyle, d.externalIdleStyle)
+        agentSoundPack = value(.agentSoundPack, agentSoundCuesEnabled ? d.agentSoundPack : .off)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -334,5 +385,9 @@ public struct IslandSettings: Codable, Equatable, Sendable {
         try c.encode(meetingTeleprompterNudgeEnabled, forKey: .meetingTeleprompterNudgeEnabled)
         try c.encode(autoCleanTrackingLinks, forKey: .autoCleanTrackingLinks)
         try c.encode(podcastSkipMode, forKey: .podcastSkipMode)
+        try c.encode(enabledHomeCards, forKey: .enabledHomeCards)
+        try c.encode(HomeCardKind.normalizedOrder(homeCardOrder), forKey: .homeCardOrder)
+        try c.encode(externalIdleStyle, forKey: .externalIdleStyle)
+        try c.encode(agentSoundPack, forKey: .agentSoundPack)
     }
 }

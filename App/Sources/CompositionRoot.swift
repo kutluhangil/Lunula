@@ -754,12 +754,20 @@ final class CompositionRoot {
     }
 
     var homeInputs: HomeInputs {
-        HomeInputs(
+        let burnSummary = aiUsageStore.burnSummary(
+            provider: nil, period: .today, plan: settings.settings.aiPlanPreset)
+        let hasBurn =
+            !aiUsageStore.activeSessions.isEmpty || burnSummary.costUSD > 0 || burnSummary.fiveHourWindow != nil
+        return HomeInputs(
             pendingPermission: nowPlaying.pendingConsent, hasNowPlaying: !nowPlaying.activities.isEmpty,
             hasImminentMeeting: calendar.activities.isEmpty == false,
             hasRunningTimer: timer.current != nil, hasWeather: weatherForHome != nil,
             hasUpcomingEvent: calendar.nextEvent != nil,
-            calendarAccessUndetermined: calendar.authorization == .notDetermined)
+            calendarAccessUndetermined: calendar.authorization == .notDetermined,
+            hasAIBurnrate: hasBurn,
+            hasWorldClock: !worldClock.cities.isEmpty,
+            enabledCards: settings.settings.enabledHomeCards,
+            cardOrder: settings.settings.homeCardOrder)
     }
 
     var weatherForHome: (snapshot: WeatherSnapshot, units: UnitChoice)? {

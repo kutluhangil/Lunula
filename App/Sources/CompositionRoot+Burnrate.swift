@@ -51,8 +51,8 @@ extension CompositionRoot {
         if !phase.isActive {
             aiUsageStore.endSession(id: sessionID)
             if phase == .done || phase == .error {
-                if settings.settings.agentSoundCuesEnabled && previousPhase?.isActive == true {
-                    feedback.play(.generic)
+                if previousPhase?.isActive == true {
+                    playAgentFeedback(phase == .error ? .error : .done)
                 }
                 if phase == .done,
                     case .success(let doneReq) = CustomActivityRequest.make(
@@ -92,8 +92,8 @@ extension CompositionRoot {
             updatedAt: time.now)
         aiUsageStore.upsertSession(session)
 
-        if phase == .awaitingApproval && previousPhase != .awaitingApproval && settings.settings.agentSoundCuesEnabled {
-            feedback.play(.alignment)
+        if phase == .awaitingApproval && previousPhase != .awaitingApproval {
+            playAgentFeedback(.approval)
         }
 
         let subtitleParts = [session.projectName, session.activeTool, session.commandPreview]
@@ -113,6 +113,25 @@ extension CompositionRoot {
             agentPhase: phase)
         {
             custom.show(req)
+        }
+    }
+
+    enum AgentFeedbackEvent {
+        case approval, done, error
+    }
+
+    func playAgentFeedback(_ event: AgentFeedbackEvent) {
+        let pack = settings.settings.agentSoundCuesEnabled ? settings.settings.agentSoundPack : .off
+        guard pack != .off else { return }
+        feedback.play(event == .approval ? .alignment : .generic)
+        switch (pack, event) {
+        case (.subtle, .approval): feedback.play(.agentApproval)
+        case (.subtle, .done): feedback.play(.agentDone)
+        case (.subtle, .error): feedback.play(.agentError)
+        case (.retro8Bit, .approval): feedback.play(.agentRetroApproval)
+        case (.retro8Bit, .done): feedback.play(.agentRetroDone)
+        case (.retro8Bit, .error): feedback.play(.agentRetroError)
+        case (.off, _): break
         }
     }
 

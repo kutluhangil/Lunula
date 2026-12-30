@@ -14,6 +14,12 @@ public enum HapticKind: Hashable, Sendable {
 
 public enum SoundKind: Hashable, Sendable {
     case timerFinished
+    case agentApproval
+    case agentDone
+    case agentError
+    case agentRetroApproval
+    case agentRetroDone
+    case agentRetroError
 }
 
 /// Scheduling a timer of a kind that is already pending replaces the old one (executor contract, T3.4).

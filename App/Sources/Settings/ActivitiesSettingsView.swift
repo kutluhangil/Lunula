@@ -656,9 +656,28 @@ public struct ActivitiesSettingsView: View {
                                         .foregroundColor(Palette.textTertiary)
                                 }
                                 Spacer()
-                                Toggle("", isOn: valueBinding(\.agentSoundCuesEnabled))
-                                    .toggleStyle(.lunulaSwitch)
-                                    .fixedSize()
+                                Picker(
+                                    "",
+                                    selection: Binding(
+                                        get: {
+                                            settings.settings.agentSoundCuesEnabled
+                                                ? settings.settings.agentSoundPack : .off
+                                        },
+                                        set: { pack in
+                                            settings.update {
+                                                $0.agentSoundPack = pack
+                                                $0.agentSoundCuesEnabled = (pack != .off)
+                                            }
+                                        }
+                                    )
+                                ) {
+                                    Text("settings.burnrate.soundPack.subtle").tag(AgentSoundPack.subtle)
+                                    Text("settings.burnrate.soundPack.retro").tag(AgentSoundPack.retro8Bit)
+                                    Text("settings.burnrate.anim.off").tag(AgentSoundPack.off)
+                                }
+                                .labelsHidden()
+                                .pickerStyle(.segmented)
+                                .frame(width: 210)
                             }
 
                             VStack(alignment: .leading, spacing: 5) {

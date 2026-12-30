@@ -420,7 +420,8 @@ extension CompositionRoot {
                 case .gemini:
                     return (false, "Gemini API")
                 }
-            })
+            },
+            externalIdleStyle: { [unowned self] in settings.settings.externalIdleStyle })
     }
 
     func syncAudioSpectrum() {

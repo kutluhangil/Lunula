@@ -37,4 +37,15 @@ final class FeedbackFakePerformer: NSObject, NSHapticFeedbackPerformer {
         ).play(.timerFinished)
         #expect(played.isEmpty)
     }
+    @Test func agentSubtleAndRetroSoundPacksMapToDistinctSystemSounds() {
+        var played: [String] = []
+        let player = SystemFeedbackPlayer(
+            performer: FeedbackFakePerformer(), playSound: { played.append($0) }, preferences: { (true, true) })
+        player.play(.agentApproval)
+        player.play(.agentDone)
+        player.play(.agentRetroApproval)
+        player.play(.agentRetroDone)
+        player.play(.agentRetroError)
+        #expect(played == ["Tink", "Pop", "Morse", "Funk", "Sosumi"])
+    }
 }

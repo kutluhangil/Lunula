@@ -265,6 +265,7 @@ public struct QuickToolsActions {
     public var pendingPlans: @MainActor () -> [AgentPlanReviewRequest] = { [] }
     public var resolvePlanReview: @MainActor (String, Bool) -> Void = { _, _ in }
     public var quickAIPrivacyBadge: @MainActor () -> (isLocal: Bool, label: String) = { (true, "On-Device") }
+    public var externalIdleStyle: @MainActor () -> ExternalIdleStyle = { .hidden }
 
     public init(
         isKeepAwakeActive: @escaping @MainActor () -> Bool = { false },
@@ -426,7 +427,8 @@ public struct QuickToolsActions {
         answerQuestion: @escaping @MainActor (String, String?) -> Void = { _, _ in },
         pendingPlans: @escaping @MainActor () -> [AgentPlanReviewRequest] = { [] },
         resolvePlanReview: @escaping @MainActor (String, Bool) -> Void = { _, _ in },
-        quickAIPrivacyBadge: @escaping @MainActor () -> (isLocal: Bool, label: String) = { (true, "On-Device") }
+        quickAIPrivacyBadge: @escaping @MainActor () -> (isLocal: Bool, label: String) = { (true, "On-Device") },
+        externalIdleStyle: @escaping @MainActor () -> ExternalIdleStyle = { .hidden }
     ) {
         self.isKeepAwakeActive = isKeepAwakeActive
         self.toggleKeepAwake = toggleKeepAwake
@@ -583,6 +585,7 @@ public struct QuickToolsActions {
         self.pendingPlans = pendingPlans
         self.resolvePlanReview = resolvePlanReview
         self.quickAIPrivacyBadge = quickAIPrivacyBadge
+        self.externalIdleStyle = externalIdleStyle
     }
 }
 

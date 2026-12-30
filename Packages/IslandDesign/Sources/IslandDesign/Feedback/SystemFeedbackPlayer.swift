@@ -31,6 +31,12 @@ import IslandCore
         guard preferences().sounds else { return }
         switch sound {
         case .timerFinished: playSound("Glass")
+        case .agentApproval: playSound("Tink")
+        case .agentDone: playSound("Pop")
+        case .agentError: playSound("Basso")
+        case .agentRetroApproval: playSound("Morse")
+        case .agentRetroDone: playSound("Funk")
+        case .agentRetroError: playSound("Sosumi")
         }
     }
 }

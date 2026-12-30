@@ -29,8 +29,11 @@ struct IslandSurface: View {
 
     var body: some View {
         let expandedWidth = CGFloat(min(max(quickTools.expandedWidth(), 520), 600))
+        let externalIdle: ExternalIdleStyle =
+            (!notch.hasHardwareNotch && state.phase == .idle) ? quickTools.externalIdleStyle() : .hidden
         let size = Self.islandSize(
-            state: state, notch: notch, shelfIsEmpty: shelfActions.items().isEmpty, expandedWidth: expandedWidth)
+            state: state, notch: notch, shelfIsEmpty: shelfActions.items().isEmpty, expandedWidth: expandedWidth,
+            externalIdleStyle: externalIdle)
         let island = Self.islandRect(
             size: size, notch: notch, phase: state.phase, pillOffset: CGFloat(quickTools.pillVerticalOffset()))
         let baseShape = Self.islandShape(phase: state.phase, hasPrimary: state.layout.primary != nil, notch: notch)
@@ -44,7 +47,8 @@ struct IslandSurface: View {
             ? .off
             : scaled(homeHalo(HaloDerivation.state(phase: state.phase, layout: state.layout, now: now)))
         let privacy = privacyInfo.current()
-        let isHidden = state.phase == .hidden || (!notch.hasHardwareNotch && state.phase == .idle)
+        let isHidden =
+            state.phase == .hidden || (!notch.hasHardwareNotch && state.phase == .idle && externalIdle == .hidden)
 
         ZStack(alignment: .topLeading) {
             ZStack {
@@ -57,7 +61,7 @@ struct IslandSurface: View {
                     visualStyle: visualStyle
                 )
                 ZStack {
-                    content(size: size, expandedWidth: expandedWidth)
+                    content(size: size, expandedWidth: expandedWidth, externalIdle: externalIdle)
                         .environment(\.islandCardGlass, quickTools.useGlassCards() || material == .liquidGlass)
                         .environment(\.islandMorphNamespace, reduceMotion ? nil : islandMorph)
                     DropletSpecularOverlay(tension: tension, shape: fluidShape)
@@ -154,11 +158,19 @@ struct IslandSurface: View {
         }
     }
 
-    @ViewBuilder private func content(size: CGSize, expandedWidth: CGFloat) -> some View {
+    @ViewBuilder private func content(
+        size: CGSize, expandedWidth: CGFloat, externalIdle: ExternalIdleStyle
+    ) -> some View {
         Group {
             switch state.phase {
-            case .hidden, .idle:
+            case .hidden:
                 EmptyView()
+            case .idle:
+                if externalIdle != .hidden {
+                    externalIdleContent(style: externalIdle)
+                } else {
+                    EmptyView()
+                }
             case .compact:
                 if let primary = state.layout.primary {
                     CompactLayoutView(
@@ -176,6 +188,62 @@ struct IslandSurface: View {
         }
         .frame(width: size.width, height: size.height, alignment: .top)
         .transition(reduceMotion ? MotionToken.reducedTransition : Self.contentTransition)
+    }
+
+    @ViewBuilder private func externalIdleContent(style: ExternalIdleStyle) -> some View {
+        switch style {
+        case .hidden:
+            EmptyView()
+        case .minimalClock:
+            TimelineView(.everyMinute) { context in
+                HStack(spacing: 5) {
+                    Circle()
+                        .fill(Palette.amberGold.opacity(0.85))
+                        .frame(width: 5, height: 5)
+                    Text(context.date, format: .dateTime.hour().minute())
+                        .font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(Palette.textPrimary)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        case .quotaRing:
+            let summary = quickTools.aiBurnSummary(nil, .today)
+            let pct = summary.fiveHourWindow?.usedPercent ?? 0
+            let progress = min(max(Double(pct) / 100.0, 0), 1)
+            let tint: Color = pct >= 95 ? Palette.signalRed : (pct >= 80 ? Palette.amberGold : Palette.signalGreen)
+            HStack(spacing: 6) {
+                ZStack {
+                    Circle()
+                        .stroke(Color.white.opacity(0.18), lineWidth: 2)
+                    Circle()
+                        .trim(from: 0, to: max(progress, 0.06))
+                        .stroke(tint, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                }
+                .frame(width: 12, height: 12)
+                Text(
+                    verbatim: summary.fiveHourWindow != nil
+                        ? "\(pct)%"
+                        : quickTools.aiCurrency().format(
+                            usd: summary.costUSD, rates: quickTools.aiExchangeRates(), compact: true)
+                )
+                .font(.system(size: 10, weight: .semibold, design: .rounded).monospacedDigit())
+                .foregroundStyle(Palette.textPrimary)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .minimalGlow:
+            Capsule()
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Palette.amberGold.opacity(0.2), Palette.amberGold.opacity(0.75),
+                            Palette.amberGold.opacity(0.2),
+                        ],
+                        startPoint: .leading, endPoint: .trailing)
+                )
+                .frame(width: 48, height: 3)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
     }
 
     /// Clean opacity crossfade so `matchedGeometryEffect` hero artwork morphs cleanly across phases.
@@ -262,8 +330,16 @@ struct IslandSurface: View {
     }
 
     static func islandSize(
-        state: IslandState, notch: NotchMetrics, shelfIsEmpty: Bool = false, expandedWidth: CGFloat = expandedWidth
+        state: IslandState, notch: NotchMetrics, shelfIsEmpty: Bool = false, expandedWidth: CGFloat = expandedWidth,
+        externalIdleStyle: ExternalIdleStyle = .hidden
     ) -> CGSize {
+        if !notch.hasHardwareNotch && state.phase == .idle && externalIdleStyle != .hidden {
+            switch externalIdleStyle {
+            case .hidden: break
+            case .minimalClock, .quotaRing: return CGSize(width: 88, height: 24)
+            case .minimalGlow: return CGSize(width: 64, height: 8)
+            }
+        }
         let clampedWidth = min(max(expandedWidth, 520), 600)
         let request: IslandSizeRequest =
             switch state.phase {
