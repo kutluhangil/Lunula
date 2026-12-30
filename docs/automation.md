@@ -27,9 +27,10 @@ Lunula'ya terminalden, betiklerden, Kestirmeler'den ve AI ajan kancalarından ca
 
 Özel Etkinlikler açıkken Lunula yalnızca `127.0.0.1` üzerinde rastgele bir port ve oturumluk 256-bit Bearer belirteci başlatır ve bunu `0600` izinleriyle `~/Library/Containers/com.kutluhangul.lunula/Data/Library/Application Support/Lunula/agent-bridge.json` dosyasına yazar.
 
-- `POST /v1/approval`: Claude Code / Codex `PermissionRequest` kancaları için uzun beklemeli onay (`{"decision":"allow"|"deny"|"timeout"}`).
+- `POST /v1/approval`: Claude Code / Codex / Antigravity / Cursor / Copilot `PermissionRequest` kancaları için uzun beklemeli onay (`{"decision":"allow"|"deny"|"timeout"}`).
+- `POST /v1/agent/state`: Canlı sağlayıcı (`claude`, `antigravity`, `codex`, `gemini`, `cursor`, `copilot`), durum (`thinking`, `toolUse`, `awaitingApproval`, `compacting`, `done`, `error`), proje, araç ve kaynak terminal bundle ID güncellemesi (çentik animasyonları ve aktif ajan şeridi için).
 - `POST /v1/activity`: `badge` ve `sparkline` dahil canlı etkinlik güncellemesi (LaunchServices açmadan).
-- `POST /v1/usage`: AI token/maliyet güncellemesi.
+- `POST /v1/usage`: AI token/model/maliyet ve 5h/7d kota güncellemesi.
 - `POST /mcp`: Dahili **Model Context Protocol (JSON-RPC 2.0)** sunucusu (`lunula_show_status`, `lunula_end_status`, `lunula_request_approval`, `lunula_start_timer`, `lunula_stage_file`, `lunula_get_clipboard_context`). Claude Code, Cursor veya Gemini CLI ile doğrudan bağlanmak için `examples/mcp/lunula-mcp.py` köprüsünü ve `examples/mcp/README.md` kurulum kılavuzunu kullan.
 
 ```bash

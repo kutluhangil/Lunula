@@ -2,6 +2,7 @@ import AppKit
 import IslandCore
 import IslandDesign
 import SwiftUI
+import UniformTypeIdentifiers
 
 enum ActiveToolPopover: String, Identifiable {
     case notes, clipboard, search, teleprompter, stats, hub, ai, mirror, dictate, translate, totp
@@ -27,6 +28,7 @@ struct ExpandedView: View {
     @State private var draftNote = ""
     @State private var editingNoteID: UUID?
     @State private var editingNoteText = ""
+    @State private var isTextDropTargeted = false
 
     private var hasLeadingSymbol: Bool {
         layout.primary != nil || page == .shelf || page == .tools
@@ -194,6 +196,33 @@ struct ExpandedView: View {
                 return .handled
             }
             return .ignored
+        }
+        .overlay {
+            if isTextDropTargeted && page != .shelf {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(Palette.amberGold.opacity(0.75), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                    .allowsHitTesting(false)
+            }
+        }
+        .onDrop(of: [.utf8PlainText], isTargeted: $isTextDropTargeted) { providers in
+            guard page != .shelf, let provider = providers.first else { return false }
+            provider.loadItem(forTypeIdentifier: UTType.utf8PlainText.identifier, options: nil) { item, _ in
+                let text: String?
+                if let str = item as? String {
+                    text = str
+                } else if let data = item as? Data {
+                    text = String(data: data, encoding: .utf8)
+                } else {
+                    text = nil
+                }
+                guard let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else {
+                    return
+                }
+                Task { @MainActor in
+                    quickTools.addNote(String(trimmed.prefix(400)))
+                }
+            }
+            return true
         }
     }
 

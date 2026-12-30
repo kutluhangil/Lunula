@@ -145,10 +145,12 @@ public struct AgentStatePayload: Codable, Equatable, Sendable {
 public struct BrowserMediaCommandPayload: Codable, Equatable, Sendable {
     public var action: String
     public var seconds: Double?
+    public var rate: Double?
 
-    public init(action: String, seconds: Double? = nil) {
+    public init(action: String, seconds: Double? = nil, rate: Double? = nil) {
         self.action = action
         self.seconds = seconds
+        self.rate = rate
     }
 }
 

@@ -52,6 +52,7 @@ final class CompositionRoot {
         send: { [unowned self] id, event in islands[id]?.store.send(event) })
     var shelfIcons: [UUID: NSImage] = [:]
     var activeCallAppName: String?
+    var wasCameraInUse = false
     let power = PowerMonitor()
     lazy var keepAwake = KeepAwakeService(time: time)
     lazy var audioDevices = AudioDeviceService()
@@ -759,7 +760,15 @@ final class CompositionRoot {
             requestConsent: { [unowned self] source in Task { await nowPlaying.requestConsent(for: source) } },
             availableSources: { [unowned self] in nowPlaying.availableSources },
             selectSource: { [unowned self] source in nowPlaying.selectSource(source) },
-            upcomingTracks: { [unowned self] in await nowPlaying.upcomingTracks() })
+            upcomingTracks: { [unowned self] in await nowPlaying.upcomingTracks() },
+            setPlaybackRate: { [unowned self] rate in
+                agentBridge.enqueueBrowserMediaCommand(BrowserMediaCommandPayload(action: "setRate", rate: rate))
+                feedback.play(.levelChange)
+            },
+            skipBy: { [unowned self] delta in
+                agentBridge.enqueueBrowserMediaCommand(BrowserMediaCommandPayload(action: "skipDelta", seconds: delta))
+                feedback.play(.generic)
+            })
     }
 
     private func artwork(for key: String) -> NSImage? {

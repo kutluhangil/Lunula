@@ -25,6 +25,7 @@ struct NowPlayingVolumeSlider: View {
     @State private var dragLevel: Int?
     @State private var lastNonZero = 50
     @State private var lastTick: Int?
+    @State private var overdrag: CGFloat = 0
 
     private var displayedLevel: Int { min(max(dragLevel ?? volume, 0), 100) }
 
@@ -48,6 +49,9 @@ struct NowPlayingVolumeSlider: View {
                         .frame(width: proxy.size.width * fraction)
                 }
                 .frame(height: 4)
+                .scaleEffect(x: 1 + abs(overdrag) * 0.08, y: 1 - abs(overdrag) * 0.14)
+                .offset(x: overdrag * 3.0)
+                .animation(.spring(response: 0.24, dampingFraction: 0.55), value: overdrag)
                 .frame(maxHeight: .infinity)
                 .contentShape(Rectangle())
                 .gesture(
@@ -84,6 +88,13 @@ struct NowPlayingVolumeSlider: View {
     private func drag(to fraction: Double) {
         let level = NowPlayingVolume.level(for: fraction)
         dragLevel = level
+        if fraction < 0 {
+            overdrag = max(-1, CGFloat(fraction) * 2.5)
+        } else if fraction > 1 {
+            overdrag = min(1, CGFloat(fraction - 1) * 2.5)
+        } else {
+            overdrag = 0
+        }
         let tick = level / 10
         if tick != lastTick, lastTick != nil { actions.haptic(.generic) }
         lastTick = tick
@@ -96,5 +107,6 @@ struct NowPlayingVolumeSlider: View {
         }
         dragLevel = nil
         lastTick = nil
+        overdrag = 0
     }
 }

@@ -82,6 +82,7 @@ private struct HapticMinuteWheelView: View {
     @Binding var minutes: Double
     let onTick: @MainActor () -> Void
     @State private var dragBase: Double?
+    @State private var boundarySquash: CGFloat = 0
 
     var body: some View {
         let current = Int(minutes)
@@ -112,14 +113,24 @@ private struct HapticMinuteWheelView: View {
                 }
             }
         }
+        .scaleEffect(x: 1 + abs(boundarySquash) * 0.06, y: 1 - abs(boundarySquash) * 0.08)
+        .offset(x: boundarySquash * 4)
+        .animation(.spring(response: 0.24, dampingFraction: 0.55), value: boundarySquash)
         .contentShape(Rectangle())
         .gesture(
             DragGesture(minimumDistance: 4)
                 .onChanged { value in
                     let base = dragBase ?? minutes
                     if dragBase == nil { dragBase = minutes }
-                    let steps = Int((-value.translation.width / 16.0).rounded())
-                    let clamped = min(max(Int(base) + steps, 1), 180)
+                    let rawTarget = Int(base) + Int((-value.translation.width / 16.0).rounded())
+                    let clamped = min(max(rawTarget, 1), 180)
+                    if rawTarget < 1 {
+                        boundarySquash = max(-1, CGFloat(rawTarget - 1) * 0.18)
+                    } else if rawTarget > 180 {
+                        boundarySquash = min(1, CGFloat(rawTarget - 180) * 0.18)
+                    } else {
+                        boundarySquash = 0
+                    }
                     if clamped != Int(minutes) {
                         minutes = Double(clamped)
                         onTick()
@@ -127,6 +138,7 @@ private struct HapticMinuteWheelView: View {
                 }
                 .onEnded { _ in
                     dragBase = nil
+                    boundarySquash = 0
                 }
         )
     }

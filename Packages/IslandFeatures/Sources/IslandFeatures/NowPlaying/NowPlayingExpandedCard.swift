@@ -92,6 +92,9 @@ struct NowPlayingExpandedCard: View {
                             }
                             .buttonStyle(.plain)
                         }
+                        if snapshot.source == .browser {
+                            BrowserPlaybackSpeedControls(actions: actions)
+                        }
                     }
                     .padding(.top, 2)
                 }
@@ -372,6 +375,55 @@ struct NowPlayingExpandedCard: View {
         case .music: "Music"
         case .spotify: "Spotify"
         case .browser: "Web"
+        }
+    }
+}
+
+private struct BrowserPlaybackSpeedControls: View {
+    let actions: NowPlayingActions
+    private static let speeds: [Double] = [1.0, 1.25, 1.5, 2.0]
+    @State private var speedIndex = 0
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Button {
+                actions.skipBy(-10)
+            } label: {
+                Image(systemName: "gobackward.10")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Palette.textSecondary)
+                    .frame(width: 20, height: 18)
+                    .background(Palette.inkPressed, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .help(String(localized: "nowPlaying.browser.skipBack", bundle: .module))
+
+            Button {
+                speedIndex = (speedIndex + 1) % Self.speeds.count
+                actions.setPlaybackRate(Self.speeds[speedIndex])
+            } label: {
+                let speed = Self.speeds[speedIndex]
+                Text(speed == floor(speed) ? "\(Int(speed))×" : String(format: "%.2g×", speed))
+                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(speedIndex == 0 ? Palette.textSecondary : Palette.amberGold)
+                    .padding(.horizontal, 6)
+                    .frame(height: 18)
+                    .background(Palette.inkPressed, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .help(String(localized: "nowPlaying.browser.speed", bundle: .module))
+
+            Button {
+                actions.skipBy(10)
+            } label: {
+                Image(systemName: "goforward.10")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Palette.textSecondary)
+                    .frame(width: 20, height: 18)
+                    .background(Palette.inkPressed, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .help(String(localized: "nowPlaying.browser.skipForward", bundle: .module))
         }
     }
 }

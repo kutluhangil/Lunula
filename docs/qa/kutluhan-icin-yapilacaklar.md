@@ -1,6 +1,6 @@
 # Kutluhan için yapılacaklar (güncellendi: 2026-12-30)
 
-v1–v4.1 tüm yazılım fazları tamamlandı (`0d13ecb` v3.0, `425d916` v3.1 sertleştirme, `dd5abd9` v3.2 çift yönlü tarayıcı medya / akıllı pano, `d02cd70` v4.0 `FoundationModels` Apple Intelligence / dahili `POST /mcp` sunucusu / Oto-Profiller / 20-20-20 Göz Dinlendirme / 0 KB `AVAudioEngine` Odak Sesleri / 5-Cep Sepet / Touch ID TOTP 2FA / genişletilmiş `AppIntents`, ve v4.1 NotchNook Pro parite paketi: Salla-Aç Pocket, özelleştirilebilir açılma/kapanma süreleri, yatay iki parmak şarkı değiştirme, Apple Music Sıradaki Şarkılar, ses takipli çoklu metin Teleprompter, kategorili pano, çok satırlı Not Editörü, zamanlayıcı Tekrarla kartı, uyarı kapatma, Ajan Gizlilik Modu ve Antigravity/Copilot CLI kancaları). 114 test dosyasının tamamı yeşil.
+v1–v4.2 tüm yazılım fazları tamamlandı (`0d13ecb` v3.0, `425d916` v3.1 sertleştirme, `dd5abd9` v3.2 çift yönlü tarayıcı medya / akıllı pano, `d02cd70` v4.0 `FoundationModels` Apple Intelligence / dahili `POST /mcp` sunucusu / Oto-Profiller / 20-20-20 Göz Dinlendirme / 0 KB `AVAudioEngine` Odak Sesleri / 5-Cep Sepet / Touch ID TOTP 2FA / genişletilmiş `AppIntents`, v4.1 NotchNook Pro parite paketi ve **v4.2 Burnrate AI Command Center & Flagship Polish**: saf Swift `AIPricingCatalog` API karşılığı USD/TRY/EUR, 5h/7d kota çubukları, 14 günlük yakım grafiği, sandbox kqueue log okuyucu, sağlayıcıya özel Marka Vektör / Piksel Maskot çentik animasyonları, çoklu oturum şeridi + tek tık terminale dönüş, tarayıcı video `1×–2×` hız / `±10 sn` sarma, elastik sınır fiziği, metin sürükle-yut ve kamera Teleprompter önerisi). Tüm test paketleri yeşil.
 
 Kod tarafında açık iş kalmadı; aşağıdakiler yalnızca **çentikli MacBook donanımı, Apple Developer dağıtım sırları veya ürün kararı** gerektiriyor:
 
@@ -49,6 +49,12 @@ Kod tarafında açık iş kalmadı; aşağıdakiler yalnızca **çentikli MacBoo
   - Teleprompter'da **Ses (Voice)** modunda konuşurken kelimelerin altın vurguyla ilerlemesi ve çoklu metin geçişi
   - Biten zamanlayıcı kartında **Tekrarla / Durdur** düğmeleri ve geçici uyarıları `×` veya yana kaydırarak kapatma
   - Ajan onay kartında **Komutu Kopyala**, karar sonrası *İzin verildi / Reddedildi* uyarısı ve **Ekran Paylaşımı Gizlilik Modu** maskelemesi
+- **v4.2 Burnrate AI Command Center & Flagship UX kontrolleri:**
+  - Claude Code / Antigravity / Codex çalışırken çentik sol kanatta **Marka Vektör** (ve Ayarlar'dan **Piksel Maskot**) animasyonları, sağ kanatta API karşılığı (`$` / `₺` / `€`) veya `5h %` rozeti ve müzik çalarken kopuk metaball baloncukta görünüm
+  - Ayarlar › Etkinlikler'den `~/.claude` / `~/.codex` / `~/.gemini` / `~/.claude.json` klasör/dosya yer imi bağlayıp kqueue ile 5h/7d kota çubukları, 14 günlük yakım grafiği ve proje kırılımının canlı güncellenmesi
+  - Genişletilmiş adadaki aktif ajan şeridinden tek tıkla kaynak terminale/IDE'ye dönme
+  - Tarayıcıda YouTube videosu oynarken çentikten `1× / 1.25× / 1.5× / 2×` hız değiştirme ve `-10s / +10s` sarma
+  - Seçili metni genişletilmiş adaya sürükleyip Hızlı Notlar'a yutturma
 - **VoiceOver turu:** Bulguları `docs/qa/accessibility.md` tablosuna yaz.
 - **Ekran görüntüleri:** Double-Length Pseudolanguage + RTL (`docs/qa/shots/pseudo-*.png`), Hava TR/EN (`docs/qa/shots/weather-{tr,en}.png`).
 - **Gerçek cihaz fikstürleri:** `ScreenDescriptor` değerleri (14"/16" MBP, Air, harici, kapak kapalı) ve rakip bundle ID'leri (`mdls -name kMDItemCFBundleIdentifier`).

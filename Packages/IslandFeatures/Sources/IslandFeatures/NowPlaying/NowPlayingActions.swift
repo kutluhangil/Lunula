@@ -20,6 +20,8 @@ public struct NowPlayingActions {
     public var availableSources: @MainActor () -> [MediaSourceID] = { [] }
     public var selectSource: @MainActor (MediaSourceID) -> Void = { _ in }
     public var upcomingTracks: @MainActor () async -> [UpNextTrack] = { [] }
+    public var setPlaybackRate: @MainActor (Double) -> Void = { _ in }
+    public var skipBy: @MainActor (TimeInterval) -> Void = { _ in }
 
     public init(
         playPause: @escaping @MainActor () -> Void, next: @escaping @MainActor () -> Void,
@@ -32,7 +34,9 @@ public struct NowPlayingActions {
         requestConsent: @escaping @MainActor (MediaSourceID) -> Void,
         availableSources: @escaping @MainActor () -> [MediaSourceID] = { [] },
         selectSource: @escaping @MainActor (MediaSourceID) -> Void = { _ in },
-        upcomingTracks: @escaping @MainActor () async -> [UpNextTrack] = { [] }
+        upcomingTracks: @escaping @MainActor () async -> [UpNextTrack] = { [] },
+        setPlaybackRate: @escaping @MainActor (Double) -> Void = { _ in },
+        skipBy: @escaping @MainActor (TimeInterval) -> Void = { _ in }
     ) {
         self.requestConsent = requestConsent
         self.playPause = playPause
@@ -48,6 +52,8 @@ public struct NowPlayingActions {
         self.availableSources = availableSources
         self.selectSource = selectSource
         self.upcomingTracks = upcomingTracks
+        self.setPlaybackRate = setPlaybackRate
+        self.skipBy = skipBy
     }
 
     init() {}

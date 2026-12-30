@@ -500,6 +500,22 @@ public struct ActivitiesSettingsView: View {
                                 NSWorkspace.shared.open(PermissionRow.extraSettingsURL(.speechRecognition))
                             }
                         )
+
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("settings.privacy.meetingTeleprompter")
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundColor(Palette.textSecondary)
+                                Text("settings.privacy.meetingTeleprompter.subtitle")
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundColor(Palette.textTertiary)
+                            }
+                            Spacer()
+                            Toggle("", isOn: valueBinding(\.meetingTeleprompterNudgeEnabled))
+                                .toggleStyle(.lunulaSwitch)
+                                .fixedSize()
+                        }
+                        .padding(.top, 4)
                     }
                     .padding(.leading, 52)
                     .padding(.trailing, 12)

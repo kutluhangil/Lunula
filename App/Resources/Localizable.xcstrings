@@ -290,6 +290,40 @@
         }
       }
     },
+    "alert.meetingTeleprompter.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teleprompter is ready in Tools"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teleprompter Araçlar'da hazır"
+          }
+        }
+      }
+    },
+    "alert.meetingTeleprompter.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera active"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamera açık"
+          }
+        }
+      }
+    },
     "alert.micMuted": {
       "extractionState": "manual",
       "localizations": {
@@ -4655,6 +4689,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gece Yankısı"
+          }
+        }
+      }
+    },
+    "settings.privacy.meetingTeleprompter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meeting Teleprompter nudge"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toplantı Teleprompter önerisi"
+          }
+        }
+      }
+    },
+    "settings.privacy.meetingTeleprompter.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show a gentle reminder when the camera turns on."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamera açıldığında nazik bir Teleprompter hatırlatması gösterir."
           }
         }
       }

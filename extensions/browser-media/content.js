@@ -68,6 +68,17 @@
           media.currentTime = command.seconds;
         }
         break;
+      case "skipDelta":
+        if (media && Number.isFinite(command.seconds)) {
+          const maxTime = Number.isFinite(media.duration) && media.duration > 0 ? media.duration : Infinity;
+          media.currentTime = Math.min(maxTime, Math.max(0, media.currentTime + command.seconds));
+        }
+        break;
+      case "setRate":
+        if (media && Number.isFinite(command.rate) && command.rate >= 0.5 && command.rate <= 3.0) {
+          media.playbackRate = command.rate;
+        }
+        break;
       default:
         break;
     }

@@ -82,9 +82,9 @@ import os
         let rampStep = Float(1.0 / max(1.0, sampleRate * 0.25))
 
         let node = AVAudioSourceNode(format: format) { _, _, frameCount, audioBufferList -> OSStatus in
-            let buffers = UnsafeMutableAudioBufferListPointer(audioBufferList)
             let frames = Int(frameCount)
-            sharedState.withLock { render in
+            sharedState.withLockUnchecked { render in
+                let buffers = UnsafeMutableAudioBufferListPointer(audioBufferList)
                 for frame in 0..<frames {
                     if render.currentGain < render.targetGain {
                         render.currentGain = min(render.targetGain, render.currentGain + rampStep)

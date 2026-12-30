@@ -449,6 +449,19 @@ extension CompositionRoot {
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
                 guard let self else { return }
+                let cameraNow = deviceUsage.privacy.cameraInUse
+                if cameraNow && !wasCameraInUse && settings.settings.meetingTeleprompterNudgeEnabled {
+                    broadcast(
+                        .alertRaised(
+                            TransientAlert(
+                                id: UUID(), kind: .custom,
+                                detail: .text(
+                                    title: String(localized: "alert.meetingTeleprompter.title"),
+                                    subtitle: String(localized: "alert.meetingTeleprompter.subtitle"),
+                                    symbol: "text.alignleft"),
+                                tint: .orange, duration: 3.0, priority: .normal)))
+                }
+                wasCameraInUse = cameraNow
                 let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
                 if let appName = CallActivityDetector.activeCallApp(
                     privacy: deviceUsage.privacy, runningBundleIDs: running)
