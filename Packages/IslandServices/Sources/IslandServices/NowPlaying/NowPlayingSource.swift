@@ -26,6 +26,11 @@ public protocol NowPlayingSource: Sendable {
     func snapshot(now: Date) async -> NowPlayingSnapshot?
     func artwork(for trackID: String) async -> Data?
     func perform(_ command: PlaybackCommand) async
+    func upcomingTracks() async -> [UpNextTrack]
+}
+
+extension NowPlayingSource {
+    public func upcomingTracks() async -> [UpNextTrack] { [] }
 }
 
 /// Shared AppleScript text for the two scriptable players (same verbs in Music and Spotify).

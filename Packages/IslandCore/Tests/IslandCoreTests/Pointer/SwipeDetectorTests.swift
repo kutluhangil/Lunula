@@ -35,4 +35,14 @@ import Testing
         _ = d.feed(deltaY: -30, phase: .began, isMomentum: false, inverted: false)
         #expect(d.feed(deltaY: -30, phase: .changed, isMomentum: false, inverted: false) == nil)
     }
+
+    @Test func horizontalTwoFingerSwipeRecognizesLeftAndRightDominantAxis() {
+        var d = SwipeDetector()
+        // Natural scrolling (`inverted: true`): fingers moving left yield negative deltaX.
+        #expect(d.feed(deltaX: -14, deltaY: 2, phase: .began, isMomentum: false, inverted: true) == nil)
+        #expect(d.feed(deltaX: -16, deltaY: 1, phase: .changed, isMomentum: false, inverted: true) == .left)
+        _ = d.feed(deltaX: 0, deltaY: 0, phase: .ended, isMomentum: false, inverted: true)
+
+        #expect(d.feed(deltaX: 28, deltaY: -3, phase: .began, isMomentum: false, inverted: true) == .right)
+    }
 }

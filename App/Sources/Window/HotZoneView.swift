@@ -7,7 +7,8 @@ enum HotZoneButton { case left, right }
     func hotZoneExited()
     func hotZoneMoved(to: NSPoint, at: TimeInterval)
     func hotZoneClicked(at: NSPoint, button: HotZoneButton)
-    func hotZoneScrolled(deltaY: CGFloat, phase: NSEvent.Phase, momentumPhase: NSEvent.Phase, inverted: Bool)
+    func hotZoneScrolled(
+        deltaX: CGFloat, deltaY: CGFloat, phase: NSEvent.Phase, momentumPhase: NSEvent.Phase, inverted: Bool)
 }
 
 /// Forwards pointer events to its delegate with points in screen coordinates.
@@ -49,8 +50,8 @@ final class HotZoneView: NSView {
 
     override func scrollWheel(with event: NSEvent) {
         delegate?.hotZoneScrolled(
-            deltaY: event.scrollingDeltaY, phase: event.phase, momentumPhase: event.momentumPhase,
-            inverted: event.isDirectionInvertedFromDevice)
+            deltaX: event.scrollingDeltaX, deltaY: event.scrollingDeltaY, phase: event.phase,
+            momentumPhase: event.momentumPhase, inverted: event.isDirectionInvertedFromDevice)
     }
 
     private func screenPoint(_ event: NSEvent) -> NSPoint {

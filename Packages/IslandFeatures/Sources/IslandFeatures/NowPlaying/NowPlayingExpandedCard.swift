@@ -8,6 +8,9 @@ struct NowPlayingExpandedCard: View {
     @Environment(\.nowPlayingActions) private var actions
     @Environment(\.quickTools) private var quickTools
     @Environment(\.calendarActions) private var calendarActions
+    @State private var showingUpNext = false
+    @State private var upNextTracks: [UpNextTrack] = []
+    @State private var isLoadingUpNext = false
 
     init(snapshot: NowPlayingSnapshot, accent: RGBAColor?) {
         self.snapshot = snapshot
@@ -135,6 +138,7 @@ struct NowPlayingExpandedCard: View {
             HStack(spacing: 2) {
                 if snapshot.source == .music {
                     favoriteButton(side: 24)
+                    upNextButton(side: 24)
                 }
                 secondaryControl("shuffle", "nowPlaying.shuffle", side: 24, actions.toggleShuffle)
                 control("backward.fill", AccessibilityLabels.previous, side: 28, actions.previous)
@@ -154,6 +158,7 @@ struct NowPlayingExpandedCard: View {
             HStack(spacing: 4) {
                 if snapshot.source == .music {
                     favoriteButton(side: 26)
+                    upNextButton(side: 26)
                 }
                 control("backward.fill", AccessibilityLabels.previous, actions.previous)
                 if style == .lunula {
@@ -182,6 +187,72 @@ struct NowPlayingExpandedCard: View {
         .buttonStyle(.plain)
         .foregroundStyle(Palette.textSecondary)
         .accessibilityLabel(Text("nowPlaying.favorite", bundle: .module))
+    }
+
+    private func upNextButton(side: CGFloat) -> some View {
+        Button {
+            showingUpNext.toggle()
+            if showingUpNext {
+                isLoadingUpNext = true
+                Task { @MainActor in
+                    upNextTracks = await actions.upcomingTracks()
+                    isLoadingUpNext = false
+                }
+            }
+        } label: {
+            Image(systemName: "list.bullet")
+                .font(.system(size: 12, weight: .medium))
+                .symbolRenderingMode(.hierarchical)
+                .frame(width: side, height: side)
+                .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(showingUpNext ? Palette.amberGold : Palette.textSecondary)
+        .accessibilityLabel(Text("nowPlaying.upNext", bundle: .module))
+        .popover(isPresented: $showingUpNext) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("nowPlaying.upNext", bundle: .module)
+                    .font(TypeToken.caption.font.weight(.semibold))
+                    .foregroundStyle(Palette.textPrimary)
+
+                if isLoadingUpNext {
+                    ProgressView()
+                        .controlSize(.small)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.vertical, 8)
+                } else if upNextTracks.isEmpty {
+                    Text("nowPlaying.upNext.empty", bundle: .module)
+                        .font(TypeToken.caption.font)
+                        .foregroundStyle(Palette.textSecondary)
+                        .padding(.vertical, 4)
+                } else {
+                    ForEach(Array(upNextTracks.enumerated()), id: \.element.id) { idx, track in
+                        HStack(spacing: 6) {
+                            Text("\(idx + 1)")
+                                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                                .monospacedDigit()
+                                .foregroundStyle(Palette.amberGold)
+                                .frame(width: 14, alignment: .leading)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(track.title)
+                                    .font(TypeToken.caption.font)
+                                    .foregroundStyle(Palette.textPrimary)
+                                    .lineLimit(1)
+                                if !track.artist.isEmpty {
+                                    Text(track.artist)
+                                        .font(.system(size: 11))
+                                        .foregroundStyle(Palette.textSecondary)
+                                        .lineLimit(1)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(10)
+            .frame(width: 224, alignment: .leading)
+            .islandPopoverChrome(quickTools.surfaceMaterial())
+        }
     }
 
     private func playPauseFilledButton(side: CGFloat = 32) -> some View {

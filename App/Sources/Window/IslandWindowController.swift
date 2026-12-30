@@ -205,7 +205,7 @@ final class IslandContainerView: NSView {
     override func scrollWheel(with event: NSEvent) {
         guard let scrollDelegate else { return super.scrollWheel(with: event) }
         scrollDelegate.hotZoneScrolled(
-            deltaY: event.scrollingDeltaY, phase: event.phase, momentumPhase: event.momentumPhase,
-            inverted: event.isDirectionInvertedFromDevice)
+            deltaX: event.scrollingDeltaX, deltaY: event.scrollingDeltaY, phase: event.phase,
+            momentumPhase: event.momentumPhase, inverted: event.isDirectionInvertedFromDevice)
     }
 }

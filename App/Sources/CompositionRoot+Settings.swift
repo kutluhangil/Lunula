@@ -69,6 +69,10 @@ extension CompositionRoot {
             audioSpectrum.stop()
             syncAudioSpectrum()
         }
+        if old.hideNowPlayingWhenAppFrontmost != new.hideNowPlayingWhenAppFrontmost {
+            nowPlaying.setHideWhenPlayerFrontmost(new.hideNowPlayingWhenAppFrontmost)
+            nowPlaying.setFrontmostBundleID(NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
+        }
         if !new.waterDropletEffect {
             for island in islands.values where island.dropletTension != .zero {
                 island.dropletTension = .zero

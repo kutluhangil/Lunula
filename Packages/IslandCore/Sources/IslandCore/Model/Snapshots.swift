@@ -2,6 +2,18 @@ import Foundation
 
 public enum MediaSourceID: String, Codable, Sendable { case music, spotify, browser }
 
+public struct UpNextTrack: Equatable, Sendable, Codable, Identifiable {
+    public var id: String
+    public var title: String
+    public var artist: String
+
+    public init(id: String, title: String, artist: String) {
+        self.id = id
+        self.title = title
+        self.artist = artist
+    }
+}
+
 public struct NowPlayingSnapshot: Equatable, Sendable {
     public var source: MediaSourceID
     public var trackID: String

@@ -13,6 +13,7 @@ import IslandCore
     private var lastMoveTime: TimeInterval = 0
     private var lastHotZoneSample: (point: NSPoint, timestamp: TimeInterval)?
     var onHotZonePointerChanged: (@MainActor (_ screenPoint: NSPoint?, _ velocity: CGSize) -> Void)?
+    var onHorizontalSwipe: (@MainActor (SwipeDirection) -> Void)?
 
     init(
         send: @escaping @MainActor (IslandEvent) -> Void, phase: @escaping @MainActor () -> IslandPhase,
@@ -74,8 +75,13 @@ import IslandCore
         }
     }
 
-    func hotZoneScrolled(deltaY: CGFloat, phase eventPhase: NSEvent.Phase, momentumPhase: NSEvent.Phase, inverted: Bool)
-    {
+    func hotZoneScrolled(
+        deltaX: CGFloat = 0,
+        deltaY: CGFloat,
+        phase eventPhase: NSEvent.Phase,
+        momentumPhase: NSEvent.Phase,
+        inverted: Bool
+    ) {
         let scrollPhase: ScrollPhase =
             if eventPhase.contains(.began) {
                 .began
@@ -86,9 +92,13 @@ import IslandCore
             } else {
                 .none
             }
-        switch swipe.feed(deltaY: deltaY, phase: scrollPhase, isMomentum: !momentumPhase.isEmpty, inverted: inverted) {
+        switch swipe.feed(
+            deltaX: deltaX, deltaY: deltaY, phase: scrollPhase, isMomentum: !momentumPhase.isEmpty, inverted: inverted)
+        {
         case .down: send(.swipedDown)
         case .up: send(.swipedUp)
+        case .left: onHorizontalSwipe?(.left)
+        case .right: onHorizontalSwipe?(.right)
         case nil: break
         }
     }

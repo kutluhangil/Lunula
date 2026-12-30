@@ -119,7 +119,9 @@ import Testing
     func hotZoneExited() {}
     func hotZoneMoved(to: NSPoint, at: TimeInterval) {}
     func hotZoneClicked(at: NSPoint, button: HotZoneButton) {}
-    func hotZoneScrolled(deltaY: CGFloat, phase: NSEvent.Phase, momentumPhase: NSEvent.Phase, inverted: Bool) {
+    func hotZoneScrolled(
+        deltaX: CGFloat, deltaY: CGFloat, phase: NSEvent.Phase, momentumPhase: NSEvent.Phase, inverted: Bool
+    ) {
         calls += 1
     }
 }

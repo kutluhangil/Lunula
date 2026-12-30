@@ -970,6 +970,40 @@
         }
       }
     },
+    "nowPlaying.upNext": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playing Next"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sıradaki Şarkılar"
+          }
+        }
+      }
+    },
+    "nowPlaying.upNext.empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No upcoming tracks in current playlist"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mevcut listede sıradaki parça yok"
+          }
+        }
+      }
+    },
     "nowPlaying.shuffle": {
       "extractionState": "manual",
       "localizations": {

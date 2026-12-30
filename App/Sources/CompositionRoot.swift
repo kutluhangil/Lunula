@@ -204,6 +204,8 @@ final class CompositionRoot {
         hub.register(alerts: timer, feature: .timer)
         hub.register(nowPlaying, feature: .nowPlaying)
         hub.register(alerts: nowPlaying, feature: .nowPlaying)
+        nowPlaying.setHideWhenPlayerFrontmost(settings.settings.hideNowPlayingWhenAppFrontmost)
+        nowPlaying.setFrontmostBundleID(NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
         if settings.settings.enabledFeatures.contains(.nowPlaying) { nowPlaying.start() }
         if settings.settings.enabledFeatures.contains(.shelf) {
             shelf.cleanUp()
@@ -332,9 +334,11 @@ final class CompositionRoot {
                 for await notification in NSWorkspace.shared.notificationCenter.notifications(
                     named: NSWorkspace.didActivateApplicationNotification)
                 {
+                    let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+                    let bundleID = app?.bundleIdentifier
+                    nowPlaying.setFrontmostBundleID(bundleID)
                     guard settings.settings.autoProfileEnabled,
-                        let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-                        let bundleID = app.bundleIdentifier,
+                        let bundleID,
                         let recommended = AutoProfileRules.recommendedProfile(forBundleID: bundleID),
                         recommended != lastAutoProfile
                     else { continue }
@@ -564,6 +568,17 @@ final class CompositionRoot {
             let localVelocity = CGSize(width: velocity.width, height: -velocity.height)
             updateDroplet(for: island, localPoint: localPoint, velocity: localVelocity)
         }
+        router.onHorizontalSwipe = { [weak self] direction in
+            guard let self,
+                settings.settings.swipeGesturesEnabled,
+                settings.settings.horizontalTrackSwipeEnabled,
+                nowPlaying.snapshot != nil
+            else { return }
+            feedback.play(.alignment)
+            Task { @MainActor [weak self] in
+                await self?.nowPlaying.perform(direction == .left ? .next : .previous)
+            }
+        }
         island.router = router
         panel.speed = { [weak router] in router?.currentSpeed ?? 0 }
         store.send(.optionsChanged(settings.settings.islandOptions))
@@ -674,7 +689,7 @@ final class CompositionRoot {
 
     var homeInputs: HomeInputs {
         HomeInputs(
-            pendingPermission: nowPlaying.pendingConsent, hasNowPlaying: nowPlaying.snapshot != nil,
+            pendingPermission: nowPlaying.pendingConsent, hasNowPlaying: !nowPlaying.activities.isEmpty,
             hasImminentMeeting: calendar.activities.isEmpty == false,
             hasRunningTimer: timer.current != nil, hasWeather: weatherForHome != nil,
             hasUpcomingEvent: calendar.nextEvent != nil,
@@ -703,7 +718,8 @@ final class CompositionRoot {
             haptic: { [unowned self] in feedback.play($0) },
             requestConsent: { [unowned self] source in Task { await nowPlaying.requestConsent(for: source) } },
             availableSources: { [unowned self] in nowPlaying.availableSources },
-            selectSource: { [unowned self] source in nowPlaying.selectSource(source) })
+            selectSource: { [unowned self] source in nowPlaying.selectSource(source) },
+            upcomingTracks: { [unowned self] in await nowPlaying.upcomingTracks() })
     }
 
     private func artwork(for key: String) -> NSImage? {

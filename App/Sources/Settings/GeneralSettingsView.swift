@@ -305,6 +305,27 @@ public struct GeneralSettingsView: View {
 
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {
+                            Text("settings.general.horizontalTrackSwipe")
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundColor(Palette.textPrimary)
+                            Text("settings.general.horizontalTrackSwipe.subtitle")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundColor(Palette.textSecondary)
+                        }
+                        Spacer()
+                        Toggle("", isOn: binding(\.horizontalTrackSwipeEnabled))
+                            .toggleStyle(.lunulaSwitch)
+                            .disabled(!settings.settings.swipeGesturesEnabled)
+                            .opacity(settings.settings.swipeGesturesEnabled ? 1.0 : 0.5)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
+
+                    Divider()
+                        .background(Palette.hairline)
+
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 2) {
                             Text("settings.general.hoverDwell")
                                 .font(.system(size: 13, weight: .medium))
                                 .foregroundColor(Palette.textPrimary)

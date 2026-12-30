@@ -93,6 +93,16 @@ public struct ActivitiesSettingsView: View {
                         Text("settings.nowPlaying.liveSpectrum.note")
                             .font(.system(size: 11, weight: .medium))
                             .foregroundColor(Palette.textSecondary)
+
+                        HStack(spacing: 12) {
+                            Text("settings.nowPlaying.hideWhenFrontmost")
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundColor(Palette.textSecondary)
+                            Spacer()
+                            Toggle("", isOn: valueBinding(\.hideNowPlayingWhenAppFrontmost))
+                                .toggleStyle(.lunulaSwitch)
+                                .fixedSize()
+                        }
                     }
                     .padding(.leading, 52)
                     .padding(.trailing, 12)

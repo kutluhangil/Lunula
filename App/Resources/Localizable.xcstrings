@@ -3503,6 +3503,40 @@
         }
       }
     },
+    "settings.general.horizontalTrackSwipe": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizontal track swipe"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yatay şarkı değiştirme kaydırması"
+          }
+        }
+      }
+    },
+    "settings.general.horizontalTrackSwipe.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swipe two fingers left or right on the notch to skip or reverse songs"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çentikte iki parmağı sola veya sağa kaydırarak önceki/sonraki şarkıya geç"
+          }
+        }
+      }
+    },
     "settings.general.swipeGestures": {
       "extractionState": "manual",
       "localizations": {
@@ -3652,6 +3686,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gerçek zamanlı ses spektrumu"
+          }
+        }
+      }
+    },
+    "settings.nowPlaying.hideWhenFrontmost": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide while music app is in front"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Müzik uygulaması öndeyken gizle"
           }
         }
       }

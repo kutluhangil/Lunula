@@ -24,4 +24,11 @@ public final class MusicSource: NowPlayingSource {
     public func perform(_ command: PlaybackCommand) async {
         _ = await runner.run(MusicScripts.command(command), target: bundleID)
     }
+
+    public func upcomingTracks() async -> [UpNextTrack] {
+        guard case .success(let value) = await runner.run(MusicScripts.upNext, target: bundleID) else {
+            return []
+        }
+        return MusicScriptParser.parseUpNext(value)
+    }
 }

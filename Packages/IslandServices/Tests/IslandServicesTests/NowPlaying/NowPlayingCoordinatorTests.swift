@@ -144,4 +144,31 @@ import Testing
         #expect(forwarded == [.playPause, .seek(75)])
         #expect(c.snapshot?.position == 75)
     }
+
+    @Test func hidesActivitiesWhileActivePlayerAppIsFrontmostAndParsesUpNextQueue() async {
+        let music = FakeSource(.music, playing: true)
+        let c = make([music])
+        c.start()
+        await waitUntil { c.activities.count == 1 }
+
+        c.setHideWhenPlayerFrontmost(true)
+        c.setFrontmostBundleID(music.bundleID)
+        #expect(c.isHiddenBecausePlayerFrontmost == true)
+        #expect(c.activities.isEmpty)
+
+        c.setFrontmostBundleID("com.apple.dt.Xcode")
+        #expect(c.isHiddenBecausePlayerFrontmost == false)
+        #expect(c.activities.count == 1)
+
+        let rawQueue = ScriptValue.list([
+            .text("id-101\tMidnight City\tM83"),
+            .text("id-102\tStarboy\tThe Weeknd"),
+        ])
+        let parsed = MusicScriptParser.parseUpNext(rawQueue)
+        #expect(
+            parsed == [
+                UpNextTrack(id: "id-101", title: "Midnight City", artist: "M83"),
+                UpNextTrack(id: "id-102", title: "Starboy", artist: "The Weeknd"),
+            ])
+    }
 }

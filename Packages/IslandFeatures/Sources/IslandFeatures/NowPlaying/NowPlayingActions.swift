@@ -19,6 +19,7 @@ public struct NowPlayingActions {
     public var requestConsent: @MainActor (MediaSourceID) -> Void = { _ in }
     public var availableSources: @MainActor () -> [MediaSourceID] = { [] }
     public var selectSource: @MainActor (MediaSourceID) -> Void = { _ in }
+    public var upcomingTracks: @MainActor () async -> [UpNextTrack] = { [] }
 
     public init(
         playPause: @escaping @MainActor () -> Void, next: @escaping @MainActor () -> Void,
@@ -30,7 +31,8 @@ public struct NowPlayingActions {
         artwork: @escaping @MainActor (String) -> NSImage?, haptic: @escaping @MainActor (HapticKind) -> Void,
         requestConsent: @escaping @MainActor (MediaSourceID) -> Void,
         availableSources: @escaping @MainActor () -> [MediaSourceID] = { [] },
-        selectSource: @escaping @MainActor (MediaSourceID) -> Void = { _ in }
+        selectSource: @escaping @MainActor (MediaSourceID) -> Void = { _ in },
+        upcomingTracks: @escaping @MainActor () async -> [UpNextTrack] = { [] }
     ) {
         self.requestConsent = requestConsent
         self.playPause = playPause
@@ -45,6 +47,7 @@ public struct NowPlayingActions {
         self.haptic = haptic
         self.availableSources = availableSources
         self.selectSource = selectSource
+        self.upcomingTracks = upcomingTracks
     }
 
     init() {}

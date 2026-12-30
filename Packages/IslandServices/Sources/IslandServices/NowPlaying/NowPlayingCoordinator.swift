@@ -22,6 +22,8 @@ import Observation
     @ObservationIgnored private var consentAlerted: Set<MediaSourceID> = []
     @ObservationIgnored private var verification: ScheduledToken?
     @ObservationIgnored private var isExpanded = false
+    @ObservationIgnored private var hideWhenPlayerFrontmost = false
+    @ObservationIgnored private var frontmostBundleID: String?
     @ObservationIgnored public var onActivitiesChange: (@MainActor () -> Void)?
     @ObservationIgnored public var onAlert: (@MainActor (TransientAlert) -> Void)?
     @ObservationIgnored public var onBrowserCommand: (@MainActor (PlaybackCommand) -> Void)?
@@ -66,8 +68,39 @@ import Observation
         permissionChecker = permissions
     }
 
+    public var isHiddenBecausePlayerFrontmost: Bool {
+        guard hideWhenPlayerFrontmost,
+            let frontmost = frontmostBundleID,
+            let active = activeSource
+        else { return false }
+        return active.bundleID.caseInsensitiveCompare(frontmost) == .orderedSame
+    }
+
+    public func setHideWhenPlayerFrontmost(_ hide: Bool) {
+        guard hideWhenPlayerFrontmost != hide else { return }
+        let wasHidden = isHiddenBecausePlayerFrontmost
+        hideWhenPlayerFrontmost = hide
+        if wasHidden != isHiddenBecausePlayerFrontmost {
+            onActivitiesChange?()
+        }
+    }
+
+    public func setFrontmostBundleID(_ bundleID: String?) {
+        guard frontmostBundleID != bundleID else { return }
+        let wasHidden = isHiddenBecausePlayerFrontmost
+        frontmostBundleID = bundleID
+        if wasHidden != isHiddenBecausePlayerFrontmost {
+            onActivitiesChange?()
+        }
+    }
+
+    public func upcomingTracks() async -> [UpNextTrack] {
+        guard let source = activeSource, permissions[source.id] == .granted else { return [] }
+        return await source.upcomingTracks()
+    }
+
     public var activities: [Activity] {
-        guard let snapshot else { return [] }
+        guard let snapshot, !isHiddenBecausePlayerFrontmost else { return [] }
         let content = ActivityContent.nowPlaying(snapshot)
         return [
             Activity(
@@ -253,7 +286,7 @@ import Observation
             pausedSince = time.now
         }
 
-        if let current, let previous, current.trackID != previous.trackID {
+        if let current, let previous, current.trackID != previous.trackID, !isHiddenBecausePlayerFrontmost {
             onAlert?(
                 TransientAlert(
                     id: UUID(), kind: .trackChanged,

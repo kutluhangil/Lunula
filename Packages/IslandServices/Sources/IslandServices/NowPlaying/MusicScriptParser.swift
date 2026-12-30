@@ -14,4 +14,20 @@ enum MusicScriptParser {
             artworkKey: "music:" + id, duration: items[4].double, position: items[5].double ?? 0,
             positionTimestamp: now, isPlaying: state == "playing", soundVolume: volume)
     }
+
+    static func parseUpNext(_ value: ScriptValue) -> [UpNextTrack] {
+        guard let items = PlayerScripts.texts(value) else { return [] }
+        var tracks: [UpNextTrack] = []
+        for entry in items {
+            guard let raw = entry.string else { continue }
+            let parts = raw.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+            guard parts.count >= 2 else { continue }
+            let id = parts[0].trimmingCharacters(in: .whitespacesAndNewlines)
+            let title = parts[1].trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !id.isEmpty, !title.isEmpty else { continue }
+            let artist = parts.count >= 3 ? parts[2].trimmingCharacters(in: .whitespacesAndNewlines) : ""
+            tracks.append(UpNextTrack(id: id, title: title, artist: artist))
+        }
+        return tracks
+    }
 }

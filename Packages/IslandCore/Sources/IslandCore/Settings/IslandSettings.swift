@@ -129,6 +129,10 @@ public struct IslandSettings: Codable, Equatable, Sendable {
     public var exitGraceMs: Int = 250
     /// Shows compact SF Symbol icons instead of text labels for Home / Shelf / Tools tabs.
     public var compactIconTabs = false
+    /// Two-finger horizontal swipes on the notch skip or reverse Now Playing tracks.
+    public var horizontalTrackSwipeEnabled = true
+    /// Hides Now Playing in the notch while the active music player app is frontmost.
+    public var hideNowPlayingWhenAppFrontmost = false
 
     /// Enabled quick tools ordered according to `quickToolOrder`.
     public var orderedEnabledQuickTools: [String] {
@@ -161,7 +165,8 @@ public struct IslandSettings: Codable, Equatable, Sendable {
         case waterDropletEffect, dropletSensitivity, visualStyle, surfaceMaterial, compactWingLyrics,
             floatingShelfBasket, liveAudioSpectrumEnabled, quickAIConfig, excludedClipboardBundleIDs,
             autoProfileEnabled, eyeRestEnabled, ambientSoundscape, ambientFollowsPomodoro,
-            floatingBasketTrigger, hoverDwellMs, exitGraceMs, compactIconTabs
+            floatingBasketTrigger, hoverDwellMs, exitGraceMs, compactIconTabs,
+            horizontalTrackSwipeEnabled, hideNowPlayingWhenAppFrontmost
     }
 
     /// Missing, unknown or malformed keys fall back to the default per key, so old or future data never breaks.
@@ -230,6 +235,8 @@ public struct IslandSettings: Codable, Equatable, Sendable {
         hoverDwellMs = min(max(value(.hoverDwellMs, d.hoverDwellMs), 50), 500)
         exitGraceMs = min(max(value(.exitGraceMs, d.exitGraceMs), 150), 1000)
         compactIconTabs = value(.compactIconTabs, d.compactIconTabs)
+        horizontalTrackSwipeEnabled = value(.horizontalTrackSwipeEnabled, d.horizontalTrackSwipeEnabled)
+        hideNowPlayingWhenAppFrontmost = value(.hideNowPlayingWhenAppFrontmost, d.hideNowPlayingWhenAppFrontmost)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -282,5 +289,7 @@ public struct IslandSettings: Codable, Equatable, Sendable {
         try c.encode(hoverDwellMs, forKey: .hoverDwellMs)
         try c.encode(exitGraceMs, forKey: .exitGraceMs)
         try c.encode(compactIconTabs, forKey: .compactIconTabs)
+        try c.encode(horizontalTrackSwipeEnabled, forKey: .horizontalTrackSwipeEnabled)
+        try c.encode(hideNowPlayingWhenAppFrontmost, forKey: .hideNowPlayingWhenAppFrontmost)
     }
 }
