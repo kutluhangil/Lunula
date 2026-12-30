@@ -25,6 +25,8 @@ struct ExpandedView: View {
     @State private var activePopover: ActiveToolPopover?
     @State private var showsOverflowPopover = false
     @State private var draftNote = ""
+    @State private var editingNoteID: UUID?
+    @State private var editingNoteText = ""
 
     private var hasLeadingSymbol: Bool {
         layout.primary != nil || page == .shelf || page == .tools
@@ -790,65 +792,120 @@ struct ExpandedView: View {
     private var quickNotesPopover: some View {
         let notes = quickTools.notes()
         return VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                TextField(String(localized: "tools.quickNotes.placeholder", bundle: .module), text: $draftNote)
-                    .textFieldStyle(.roundedBorder)
-                    .onSubmit(submitDraftNote)
-                Button(action: submitDraftNote) {
-                    Image(systemName: "plus.circle.fill")
+            if let editingID = editingNoteID {
+                HStack {
+                    Button {
+                        editingNoteID = nil
+                        editingNoteText = ""
+                    } label: {
+                        HStack(spacing: 3) {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 10, weight: .semibold))
+                            Text("tools.quickNotes.back", bundle: .module)
+                                .font(TypeToken.caption.font)
+                        }
+                        .foregroundStyle(Palette.textSecondary)
+                    }
+                    .buttonStyle(.plain)
+
+                    Spacer()
+
+                    Button {
+                        quickTools.updateNote(editingID, editingNoteText)
+                        editingNoteID = nil
+                        editingNoteText = ""
+                    } label: {
+                        Text("tools.quickNotes.save", bundle: .module)
+                            .font(TypeToken.caption.font.weight(.semibold))
+                            .foregroundStyle(Palette.obsidian)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 3)
+                            .background(Palette.amberGold, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(editingNoteText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
-                .buttonStyle(.plain)
-                .disabled(draftNote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
-            if notes.isEmpty {
-                Text("tools.quickNotes.empty", bundle: .module)
-                    .font(TypeToken.caption.font)
-                    .foregroundStyle(.secondary)
+
+                TextEditor(text: $editingNoteText)
+                    .font(TypeToken.body.font)
+                    .frame(height: 156)
             } else {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 6) {
-                        ForEach(notes) { note in
-                            HStack(alignment: .top, spacing: 8) {
-                                Text(note.text)
-                                    .font(TypeToken.caption.font)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                Button {
-                                    quickTools.toggleNotePin(note.id)
-                                } label: {
-                                    Image(systemName: note.isPinned ? "pin.fill" : "pin")
-                                        .font(.system(size: 11))
-                                        .foregroundStyle(note.isPinned ? Palette.signalOrange : .secondary)
+                HStack(spacing: 6) {
+                    TextField(String(localized: "tools.quickNotes.placeholder", bundle: .module), text: $draftNote)
+                        .textFieldStyle(.roundedBorder)
+                        .onSubmit(submitDraftNote)
+                    Button(action: submitDraftNote) {
+                        Image(systemName: "plus.circle.fill")
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(draftNote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+                if notes.isEmpty {
+                    Text("tools.quickNotes.empty", bundle: .module)
+                        .font(TypeToken.caption.font)
+                        .foregroundStyle(.secondary)
+                } else {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 6) {
+                            ForEach(notes) { note in
+                                HStack(alignment: .top, spacing: 8) {
+                                    Text(note.text)
+                                        .font(TypeToken.caption.font)
+                                        .lineLimit(3)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .contentShape(Rectangle())
+                                        .onTapGesture {
+                                            editingNoteID = note.id
+                                            editingNoteText = note.text
+                                        }
+                                    Button {
+                                        editingNoteID = note.id
+                                        editingNoteText = note.text
+                                    } label: {
+                                        Image(systemName: "pencil")
+                                            .font(.system(size: 11))
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel(Text("tools.quickNotes.edit", bundle: .module))
+                                    Button {
+                                        quickTools.toggleNotePin(note.id)
+                                    } label: {
+                                        Image(systemName: note.isPinned ? "pin.fill" : "pin")
+                                            .font(.system(size: 11))
+                                            .foregroundStyle(note.isPinned ? Palette.signalOrange : .secondary)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel(
+                                        Text(
+                                            note.isPinned ? "tools.quickNotes.unpin" : "tools.quickNotes.pin",
+                                            bundle: .module))
+                                    Button {
+                                        NSPasteboard.general.clearContents()
+                                        NSPasteboard.general.setString(note.text, forType: .string)
+                                    } label: {
+                                        Image(systemName: "doc.on.doc")
+                                            .font(.system(size: 11))
+                                    }
+                                    .buttonStyle(.plain)
+                                    Button {
+                                        quickTools.removeNote(note.id)
+                                    } label: {
+                                        Image(systemName: "xmark.circle.fill")
+                                            .font(.system(size: 11))
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    .buttonStyle(.plain)
                                 }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel(
-                                    Text(
-                                        note.isPinned ? "tools.quickNotes.unpin" : "tools.quickNotes.pin",
-                                        bundle: .module))
-                                Button {
-                                    NSPasteboard.general.clearContents()
-                                    NSPasteboard.general.setString(note.text, forType: .string)
-                                } label: {
-                                    Image(systemName: "doc.on.doc")
-                                        .font(.system(size: 11))
-                                }
-                                .buttonStyle(.plain)
-                                Button {
-                                    quickTools.removeNote(note.id)
-                                } label: {
-                                    Image(systemName: "xmark.circle.fill")
-                                        .font(.system(size: 11))
-                                        .foregroundStyle(.secondary)
-                                }
-                                .buttonStyle(.plain)
                             }
                         }
                     }
+                    .frame(maxHeight: 150)
                 }
-                .frame(maxHeight: 140)
             }
         }
         .padding(10)
-        .frame(width: 240)
+        .frame(width: editingNoteID != nil ? 304 : 256)
         .islandPopoverChrome(quickTools.surfaceMaterial())
     }
 

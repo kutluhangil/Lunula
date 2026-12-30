@@ -50,6 +50,7 @@ extension CompositionRoot {
             },
             notes: { [unowned self] in quickNotes.notes },
             addNote: { [unowned self] text in quickNotes.add(text) },
+            updateNote: { [unowned self] id, text in quickNotes.update(id, text: text) },
             toggleNotePin: { [unowned self] id in quickNotes.togglePin(id) },
             removeNote: { [unowned self] id in quickNotes.remove(id) },
             clipboardEntries: { [unowned self] in

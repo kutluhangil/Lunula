@@ -32,6 +32,12 @@ import Testing
         time.advance(by: 120)
         #expect(alerts.count == 1 && alerts[0].kind == .timerFinished && alerts[0].priority == .critical)
         #expect(c.activities.isEmpty)
+        #expect(c.lastCompletedDurationMinutes == 1)
+        #expect(c.lastCompletedLabel == "Çay")
+
+        c.repeatLast()
+        #expect(c.current?.duration == 60)
+        #expect(c.current?.label == "Çay")
     }
 
     @Test func pomodoroAdvancesToBreakAndAutoStarts() {

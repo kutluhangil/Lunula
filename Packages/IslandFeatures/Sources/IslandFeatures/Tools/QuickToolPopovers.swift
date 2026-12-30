@@ -6,6 +6,7 @@ import SwiftUI
 struct ClipboardAndSnippetsPopover: View {
     @Environment(\.quickTools) private var quickTools
     @State private var searchQuery = ""
+    @State private var selectedCategory: ClipboardCategory = .all
     @State private var showingSnippets = false
     @State private var newSnippetTitle = ""
     @State private var newSnippetBody = ""
@@ -73,13 +74,39 @@ struct ClipboardAndSnippetsPopover: View {
     private var clipboardView: some View {
         let filtered: [ClipboardEntry] = {
             let indexed = quickTools.filteredClipboardEntries(searchQuery)
-            if !indexed.isEmpty || searchQuery.isEmpty { return indexed }
-            let all = quickTools.clipboardEntries()
-            return all.filter { $0.text.localizedCaseInsensitiveContains(searchQuery) }
+            let base: [ClipboardEntry]
+            if !indexed.isEmpty || searchQuery.isEmpty {
+                base = indexed
+            } else {
+                let all = quickTools.clipboardEntries()
+                base = all.filter { $0.text.localizedCaseInsensitiveContains(searchQuery) }
+            }
+            return selectedCategory == .all ? base : base.filter { $0.matches(category: selectedCategory) }
         }()
         return VStack(alignment: .leading, spacing: 6) {
             TextField(String(localized: "tools.clipboard.search", bundle: .module), text: $searchQuery)
                 .textFieldStyle(.roundedBorder)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 4) {
+                    ForEach(ClipboardCategory.allCases) { category in
+                        let active = selectedCategory == category
+                        Button {
+                            selectedCategory = category
+                        } label: {
+                            Text(categoryTitleKey(category), bundle: .module)
+                                .font(.system(size: 11, weight: active ? .semibold : .medium))
+                                .foregroundStyle(active ? Palette.amberGold : Palette.textSecondary)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(
+                                    active ? Palette.amberGold.opacity(0.18) : Palette.inkPressed,
+                                    in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
             if let ocrStatusText {
                 Text(ocrStatusText)
                     .font(TypeToken.caption.font)
@@ -300,6 +327,17 @@ struct ClipboardAndSnippetsPopover: View {
             Circle()
                 .fill(Palette.color(color))
                 .frame(width: 10, height: 10)
+        }
+    }
+
+    private func categoryTitleKey(_ category: ClipboardCategory) -> LocalizedStringKey {
+        switch category {
+        case .all: "tools.clipboard.cat.all"
+        case .text: "tools.clipboard.cat.text"
+        case .links: "tools.clipboard.cat.links"
+        case .images: "tools.clipboard.cat.images"
+        case .colors: "tools.clipboard.cat.colors"
+        case .code: "tools.clipboard.cat.code"
         }
     }
 

@@ -36,6 +36,8 @@ import Testing
         let firstID = store.notes[1].id
         store.togglePin(firstID)
         #expect(store.notes[0].id == firstID && store.notes[0].isPinned)
+        store.update(firstID, text: "  Buy specialty espresso beans  ")
+        #expect(store.notes[0].text == "Buy specialty espresso beans")
 
         // Legacy payload without `isPinned` decodes cleanly as unpinned.
         let legacyJSON = #"[{"id":"00000000-0000-0000-0000-000000000001","text":"Legacy","createdAt":0}]"#
@@ -72,6 +74,15 @@ import Testing
         #expect(store.snippets.count == 1)
         store.removeSnippet(store.snippets[0].id)
         #expect(store.snippets.isEmpty)
+
+        store.record("https://lo.cafe/tr/notchnook/")
+        store.record("#32D74B")
+        store.record("func greet() -> String { return \"hi\" }")
+        store.recordImage(fileName: "shot.png", width: 200, height: 100, summaryText: "Screenshot")
+        #expect(store.filteredEntries(query: "", category: .links).count == 1)
+        #expect(store.filteredEntries(query: "", category: .colors).count == 2)
+        #expect(store.filteredEntries(query: "", category: .code).count == 1)
+        #expect(store.filteredEntries(query: "", category: .images).count == 1)
     }
 
     @Test func quickExpressionEvaluatorComputesArithmeticAndBuildsSearchURLs() {

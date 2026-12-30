@@ -2,16 +2,23 @@ import IslandCore
 import IslandDesign
 import SwiftUI
 
-/// Actions for alerts that offer buttons (download finished); injected by the App, no-ops by default.
+/// Actions for alerts that offer buttons or early dismissal; injected by the App, no-ops by default.
 public struct AlertActions {
     public var revealInFinder: @MainActor (URL) -> Void = { _ in }
     public var addToShelf: @MainActor (URL) -> Void = { _ in }
+    public var repeatTimer: @MainActor () -> Void = {}
+    public var dismiss: @MainActor () -> Void = {}
 
     public init(
-        revealInFinder: @escaping @MainActor (URL) -> Void, addToShelf: @escaping @MainActor (URL) -> Void
+        revealInFinder: @escaping @MainActor (URL) -> Void,
+        addToShelf: @escaping @MainActor (URL) -> Void,
+        repeatTimer: @escaping @MainActor () -> Void = {},
+        dismiss: @escaping @MainActor () -> Void = {}
     ) {
         self.revealInFinder = revealInFinder
         self.addToShelf = addToShelf
+        self.repeatTimer = repeatTimer
+        self.dismiss = dismiss
     }
 
     init() {}
@@ -23,14 +30,15 @@ extension EnvironmentValues {
 
 /// Transient alerts (J1–J4):
 /// - Battery alerts (J1/J2, 276 × 32 pt): symbol in the left wing, tinted percentage in the right wing.
-/// - Download finished (J3, 380 × 70 pt): 42×42 file box on the left, "Downloaded" in the right wing, and filename +
-///   two pill buttons along the bottom row.
-/// - Compact text alerts (J4, 316 × 32 pt): symbol in the left wing, 11 pt label in the right wing.
+/// - Download finished & Timer finished (J3, 380 × 70 pt): 42×42 icon box on the left, status in the right wing,
+///   and title + two pill buttons along the bottom row.
+/// - Compact text alerts (J4, 316 × 32 pt): symbol in the left wing, 11 pt label + hover `×` dismiss in the right wing.
 struct TransientAlertView: View {
     let alert: TransientAlert
     var notchWidth: CGFloat = 0
     var notchHeight: CGFloat = 32
     @Environment(\.alertActions) private var actions
+    @State private var isHovering = false
 
     init(alert: TransientAlert) { self.alert = alert }
 
@@ -41,7 +49,12 @@ struct TransientAlertView: View {
     }
 
     static func needsButtons(_ alert: TransientAlert) -> Bool {
-        if case .file = alert.detail, alert.kind == .downloadFinished { true } else { false }
+        switch (alert.kind, alert.detail) {
+        case (.downloadFinished, .file), (.timerFinished, .timer):
+            true
+        default:
+            false
+        }
     }
 
     private var isBatteryAlert: Bool {
@@ -53,13 +66,26 @@ struct TransientAlertView: View {
 
     var body: some View {
         let p = AlertPresentations.make(alert)
-        if case .file(let name, let url) = alert.detail, Self.needsButtons(alert) {
-            downloadBody(presentation: p, name: name, url: url)
-        } else if isBatteryAlert {
-            batteryBody(presentation: p)
-        } else {
-            compactTextBody(presentation: p)
+        Group {
+            if case .file(let name, let url) = alert.detail, alert.kind == .downloadFinished {
+                downloadBody(presentation: p, name: name, url: url)
+            } else if case .timer(let label, let phase) = alert.detail, alert.kind == .timerFinished {
+                timerFinishedBody(presentation: p, label: label, phase: phase)
+            } else if isBatteryAlert {
+                batteryBody(presentation: p)
+            } else {
+                compactTextBody(presentation: p)
+            }
         }
+        .onHover { isHovering = $0 }
+        .gesture(
+            DragGesture(minimumDistance: 18)
+                .onEnded { value in
+                    if abs(value.translation.width) >= 24 {
+                        actions.dismiss()
+                    }
+                }
+        )
     }
 
     private func batteryBody(presentation p: AlertPresentation) -> some View {
@@ -77,11 +103,16 @@ struct TransientAlertView: View {
                 .foregroundStyle(tintColor)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Color.clear.frame(width: notchWidth)
-            Text(verbatim: percentText)
-                .font(TypeToken.numeralCompact.font)
-                .foregroundStyle(tintColor)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .trailing)
+            HStack(spacing: 4) {
+                Text(verbatim: percentText)
+                    .font(TypeToken.numeralCompact.font)
+                    .foregroundStyle(tintColor)
+                    .lineLimit(1)
+                if isHovering {
+                    dismissButton
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .padding(.horizontal, Radii.closedShoulder + Spacing.compactPadding)
         .frame(height: notchHeight)
@@ -95,11 +126,16 @@ struct TransientAlertView: View {
             HStack(spacing: 0) {
                 Spacer(minLength: 0)
                 Color.clear.frame(width: notchWidth)
-                title(p)
-                    .font(TypeToken.caption.font)
-                    .foregroundStyle(Palette.textSecondary)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                HStack(spacing: 4) {
+                    title(p)
+                        .font(TypeToken.caption.font)
+                        .foregroundStyle(Palette.textSecondary)
+                        .lineLimit(1)
+                    if isHovering {
+                        dismissButton
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
             }
             .padding(.horizontal, Spacing.expandedPadding)
             .frame(height: notchHeight)
@@ -136,6 +172,58 @@ struct TransientAlertView: View {
         }
     }
 
+    private func timerFinishedBody(presentation p: AlertPresentation, label: String?, phase: TimerPhase) -> some View {
+        ZStack(alignment: .topLeading) {
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
+                Color.clear.frame(width: notchWidth)
+                title(p)
+                    .font(TypeToken.caption.font)
+                    .foregroundStyle(Palette.signalOrange)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            .padding(.horizontal, Spacing.expandedPadding)
+            .frame(height: notchHeight)
+
+            HStack(alignment: .bottom, spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: Radii.card, style: .continuous)
+                        .fill(Palette.signalOrange.opacity(0.18))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: Radii.card, style: .continuous)
+                                .strokeBorder(Palette.signalOrange.opacity(0.45), lineWidth: 0.75)
+                        }
+                    Image(systemName: phase.symbol)
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(Palette.signalOrange)
+                }
+                .frame(width: 42, height: 42)
+
+                HStack(spacing: 6) {
+                    Group {
+                        if let label, !label.isEmpty {
+                            Text(label)
+                        } else {
+                            Text(phase.titleKey, bundle: .module)
+                        }
+                    }
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Palette.textPrimary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                    button("alert.timer.repeat") { actions.repeatTimer() }
+                    button("alert.timer.stop") { actions.dismiss() }
+                }
+                .frame(height: 24)
+            }
+            .padding(Spacing.expandedPadding)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        }
+    }
+
     private func compactTextBody(presentation p: AlertPresentation) -> some View {
         HStack(spacing: 0) {
             Image(systemName: p.symbol)
@@ -144,17 +232,34 @@ struct TransientAlertView: View {
                 .foregroundStyle(Palette.tint(alert.tint))
                 .frame(maxWidth: .infinity, alignment: .leading)
             Color.clear.frame(width: notchWidth)
-            VStack(alignment: .trailing, spacing: 0) {
-                title(p).font(TypeToken.caption.font).foregroundStyle(Palette.textPrimary)
-                if let subtitle = p.subtitle {
-                    Text(subtitle).font(TypeToken.caption.font).foregroundStyle(Palette.textSecondary)
+            HStack(spacing: 5) {
+                VStack(alignment: .trailing, spacing: 0) {
+                    title(p).font(TypeToken.caption.font).foregroundStyle(Palette.textPrimary)
+                    if let subtitle = p.subtitle {
+                        Text(subtitle).font(TypeToken.caption.font).foregroundStyle(Palette.textSecondary)
+                    }
+                }
+                .lineLimit(1)
+                if isHovering {
+                    dismissButton
                 }
             }
-            .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .padding(.horizontal, Radii.closedShoulder + Spacing.compactPadding)
         .frame(height: notchHeight)
+    }
+
+    private var dismissButton: some View {
+        Button(action: actions.dismiss) {
+            Image(systemName: "xmark")
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(Palette.textSecondary)
+                .frame(width: 16, height: 16)
+                .background(Palette.inkPressed, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("alert.dismiss", bundle: .module))
     }
 
     @ViewBuilder private func title(_ p: AlertPresentation) -> some View {

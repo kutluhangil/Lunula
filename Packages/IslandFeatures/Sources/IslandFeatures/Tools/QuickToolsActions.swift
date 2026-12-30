@@ -105,6 +105,7 @@ public struct QuickToolsActions {
     public var pickColor: @MainActor () -> Void = {}
     public var notes: @MainActor () -> [QuickNote] = { [] }
     public var addNote: @MainActor (String) -> Void = { _ in }
+    public var updateNote: @MainActor (UUID, String) -> Void = { _, _ in }
     public var toggleNotePin: @MainActor (UUID) -> Void = { _ in }
     public var removeNote: @MainActor (UUID) -> Void = { _ in }
     public var clipboardEntries: @MainActor () -> [ClipboardEntry] = { [] }
@@ -230,6 +231,7 @@ public struct QuickToolsActions {
         pickColor: @escaping @MainActor () -> Void = {},
         notes: @escaping @MainActor () -> [QuickNote] = { [] },
         addNote: @escaping @MainActor (String) -> Void = { _ in },
+        updateNote: @escaping @MainActor (UUID, String) -> Void = { _, _ in },
         toggleNotePin: @escaping @MainActor (UUID) -> Void = { _ in },
         removeNote: @escaping @MainActor (UUID) -> Void = { _ in },
         clipboardEntries: @escaping @MainActor () -> [ClipboardEntry] = { [] },
@@ -354,6 +356,7 @@ public struct QuickToolsActions {
         self.pickColor = pickColor
         self.notes = notes
         self.addNote = addNote
+        self.updateNote = updateNote
         self.toggleNotePin = toggleNotePin
         self.removeNote = removeNote
         self.clipboardEntries = clipboardEntries

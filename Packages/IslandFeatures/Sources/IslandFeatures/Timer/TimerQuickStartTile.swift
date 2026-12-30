@@ -1,7 +1,9 @@
+import AppKit
+import IslandCore
 import IslandDesign
 import SwiftUI
 
-/// Home tile: 5 / 15 / 25 minute presets, Pomodoro and a custom duration.
+/// Home tile: 5 / 15 / 25 minute presets, Pomodoro, Stopwatch, and a haptic scroll-wheel custom duration dial.
 struct TimerQuickStartTile: View {
     static let presetMinutes: [Double] = [5, 15, 25]
     @Environment(\.timerActions) private var actions
@@ -28,8 +30,25 @@ struct TimerQuickStartTile: View {
                 chip(Text("timer.custom", bundle: .module)) { showsCustom.toggle() }
                     .popover(isPresented: $showsCustom) {
                         VStack(spacing: 10) {
-                            Stepper(value: $customMinutes, in: 1...180, step: 1) {
-                                Text("timer.minutes \(Int(customMinutes))", bundle: .module).monospacedDigit()
+                            HapticMinuteWheelView(minutes: $customMinutes) {
+                                actions.haptic(.levelChange)
+                            }
+                            Stepper(
+                                value: Binding(
+                                    get: { customMinutes },
+                                    set: { next in
+                                        if Int(next) != Int(customMinutes) {
+                                            actions.haptic(.levelChange)
+                                        }
+                                        customMinutes = next
+                                    }
+                                ),
+                                in: 1...180,
+                                step: 1
+                            ) {
+                                Text("timer.minutes \(Int(customMinutes))", bundle: .module)
+                                    .font(TypeToken.title.font)
+                                    .monospacedDigit()
                             }
                             Button {
                                 showsCustom = false
@@ -56,5 +75,59 @@ struct TimerQuickStartTile: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(Palette.textPrimary)
+    }
+}
+
+private struct HapticMinuteWheelView: View {
+    @Binding var minutes: Double
+    let onTick: @MainActor () -> Void
+    @State private var dragBase: Double?
+
+    var body: some View {
+        let current = Int(minutes)
+        HStack(spacing: 8) {
+            ForEach([-2, -1, 0, 1, 2], id: \.self) { delta in
+                let candidate = current + delta
+                if (1...180).contains(candidate) {
+                    Text("\(candidate)")
+                        .font(
+                            .system(
+                                size: delta == 0 ? 15 : 11,
+                                weight: delta == 0 ? .bold : .medium,
+                                design: .monospaced)
+                        )
+                        .monospacedDigit()
+                        .foregroundStyle(delta == 0 ? Palette.amberGold : Palette.textSecondary)
+                        .frame(width: 28, height: 26)
+                        .background(
+                            delta == 0 ? Palette.amberGold.opacity(0.18) : Palette.inkPressed.opacity(0.5),
+                            in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        )
+                        .onTapGesture {
+                            if candidate != current {
+                                minutes = Double(candidate)
+                                onTick()
+                            }
+                        }
+                }
+            }
+        }
+        .contentShape(Rectangle())
+        .gesture(
+            DragGesture(minimumDistance: 4)
+                .onChanged { value in
+                    let base = dragBase ?? minutes
+                    if dragBase == nil { dragBase = minutes }
+                    let steps = Int((-value.translation.width / 16.0).rounded())
+                    let clamped = min(max(Int(base) + steps, 1), 180)
+                    if clamped != Int(minutes) {
+                        minutes = Double(clamped)
+                        onTick()
+                    }
+                }
+                .onEnded { _ in
+                    dragBase = nil
+                }
+        )
     }
 }

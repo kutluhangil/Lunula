@@ -1,3 +1,4 @@
+import IslandCore
 import SwiftUI
 
 /// Timer commands injected by the App (Integrator); defaults are no-ops so views render in previews and tests.
@@ -9,12 +10,14 @@ public struct TimerActions {
     public var resume: @MainActor () -> Void = {}
     public var cancel: @MainActor () -> Void = {}
     public var skip: @MainActor () -> Void = {}
+    public var haptic: @MainActor (HapticKind) -> Void = { _ in }
 
     public init(
         start: @escaping @MainActor (Double) -> Void, startPomodoro: @escaping @MainActor () -> Void,
         startStopwatch: @escaping @MainActor () -> Void = {},
         pause: @escaping @MainActor () -> Void, resume: @escaping @MainActor () -> Void,
-        cancel: @escaping @MainActor () -> Void, skip: @escaping @MainActor () -> Void
+        cancel: @escaping @MainActor () -> Void, skip: @escaping @MainActor () -> Void,
+        haptic: @escaping @MainActor (HapticKind) -> Void = { _ in }
     ) {
         self.start = start
         self.startPomodoro = startPomodoro
@@ -23,6 +26,7 @@ public struct TimerActions {
         self.resume = resume
         self.cancel = cancel
         self.skip = skip
+        self.haptic = haptic
     }
 
     init() {}

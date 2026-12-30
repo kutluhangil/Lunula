@@ -23,6 +23,9 @@ import Observation
 
     public private(set) var current: CountdownTimer?
     public private(set) var pomodoro: PomodoroProgress?
+    public private(set) var lastCompletedDurationMinutes: Double?
+    public private(set) var lastCompletedLabel: String?
+    public private(set) var lastCompletedWasPomodoro = false
 
     private var plan: PomodoroPlan { planProvider() }
 
@@ -105,6 +108,17 @@ import Observation
         advancePomodoro(label: current?.label)
     }
 
+    /// Repeats the most recently completed simple timer or restarts Pomodoro.
+    public func repeatLast() {
+        if lastCompletedWasPomodoro {
+            startPomodoro()
+        } else if let mins = lastCompletedDurationMinutes, mins > 0 {
+            start(minutes: mins, label: lastCompletedLabel)
+        } else {
+            start(minutes: 5, label: nil)
+        }
+    }
+
     public func restore() {
         guard let timer = current else { return }
         let now = time.now
@@ -113,6 +127,7 @@ import Observation
             return
         }
         if let end = timer.endDate(), now.timeIntervalSince(end) <= Self.missedAlertWindow {
+            rememberCompleted(timer, isPomodoro: pomodoro != nil)
             recordFocusCompletionIfApplicable(timer)
             onAlert?(Self.finishedAlert(timer))
         }
@@ -125,6 +140,12 @@ import Observation
         guard timer.phase == .simple || timer.phase == .focus else { return }
         let minutes = max(1, Int(round(timer.duration / 60)))
         onFocusCompleted?(minutes)
+    }
+
+    private func rememberCompleted(_ timer: CountdownTimer, isPomodoro: Bool) {
+        lastCompletedWasPomodoro = isPomodoro
+        lastCompletedDurationMinutes = max(1, round(timer.duration / 60))
+        lastCompletedLabel = timer.label
     }
 
     private func begin(_ timer: CountdownTimer) {
@@ -151,6 +172,7 @@ import Observation
             scheduleFinish()
             return
         }
+        rememberCompleted(timer, isPomodoro: pomodoro != nil)
         recordFocusCompletionIfApplicable(timer)
         onAlert?(Self.finishedAlert(timer))
         if pomodoro != nil {

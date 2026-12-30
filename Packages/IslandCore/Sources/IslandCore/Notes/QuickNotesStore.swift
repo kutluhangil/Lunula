@@ -62,6 +62,13 @@ public struct QuickNote: Identifiable, Codable, Equatable, Sendable {
         persist()
     }
 
+    public func update(_ id: UUID, text rawText: String) {
+        let trimmed = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let index = notes.firstIndex(where: { $0.id == id }) else { return }
+        notes[index].text = trimmed
+        persist()
+    }
+
     public func remove(_ id: UUID) {
         notes.removeAll { $0.id == id }
         persist()

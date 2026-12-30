@@ -614,7 +614,15 @@ final class CompositionRoot {
                 \.alertActions,
                 AlertActions(
                     revealInFinder: { NSWorkspace.shared.activateFileViewerSelecting([$0]) },
-                    addToShelf: { [unowned self] url in shelfActions.add([url]) })))
+                    addToShelf: { [unowned self] url in shelfActions.add([url]) },
+                    repeatTimer: { [unowned self, unowned island] in
+                        island.store.send(.escapePressed)
+                        timer.repeatLast()
+                        feedback.play(.alignment)
+                    },
+                    dismiss: { [unowned island] in
+                        island.store.send(.escapePressed)
+                    })))
     }
 
     private func layoutHotZone(_ id: UInt32) {
@@ -663,6 +671,12 @@ final class CompositionRoot {
                 switch alert.kind {
                 case .downloadFinished:
                     if case .file = alert.detail {
+                        .downloadAlert
+                    } else {
+                        .compact(wing: IslandMetrics.wingMax)
+                    }
+                case .timerFinished:
+                    if case .timer = alert.detail {
                         .downloadAlert
                     } else {
                         .compact(wing: IslandMetrics.wingMax)
@@ -737,7 +751,8 @@ final class CompositionRoot {
             startPomodoro: { [unowned self] in timer.startPomodoro() },
             startStopwatch: { [unowned self] in timer.startStopwatch() },
             pause: { [unowned self] in timer.pause() }, resume: { [unowned self] in timer.resume() },
-            cancel: { [unowned self] in timer.cancel() }, skip: { [unowned self] in timer.skip() })
+            cancel: { [unowned self] in timer.cancel() }, skip: { [unowned self] in timer.skip() },
+            haptic: { [unowned self] in feedback.play($0) })
     }
 
     func activeIsland() -> ScreenIsland? {

@@ -1,6 +1,17 @@
 import Foundation
 import Observation
 
+public enum ClipboardCategory: String, CaseIterable, Equatable, Sendable, Identifiable {
+    case all
+    case text
+    case links
+    case images
+    case colors
+    case code
+
+    public var id: String { rawValue }
+}
+
 public enum ClipboardSmartKind: Equatable, Sendable, Codable {
     case plainText
     case url(URL)
@@ -73,6 +84,47 @@ public struct ClipboardEntry: Identifiable, Codable, Equatable, Sendable {
         smartKind = (try? c.decode(ClipboardSmartKind.self, forKey: .smartKind)) ?? ClipboardSmartKind.detect(text)
         kind = (try? c.decodeIfPresent(ClipboardEntryKind.self, forKey: .kind)) ?? .text
     }
+
+    public func matches(category: ClipboardCategory) -> Bool {
+        switch category {
+        case .all:
+            return true
+        case .images:
+            if case .image = kind { return true }
+            return false
+        case .links:
+            switch smartKind {
+            case .url, .email: return true
+            default: return false
+            }
+        case .colors:
+            if case .hexColor = smartKind { return true }
+            return false
+        case .code:
+            return kind == .text && Self.looksLikeCode(text)
+        case .text:
+            return kind == .text
+        }
+    }
+
+    public static func looksLikeCode(_ raw: String) -> Bool {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.count >= 4 else { return false }
+        if (trimmed.hasPrefix("{") && trimmed.hasSuffix("}"))
+            || (trimmed.hasPrefix("[") && trimmed.hasSuffix("]"))
+            || trimmed.hasPrefix("#!/")
+        {
+            return true
+        }
+        let codeTokens = [
+            "func ", "let ", "var ", "const ", "import ", "struct ", "class ", "def ", "return ",
+            "=>", "->", "::", "SELECT ", "git ", "docker ", "swift ", "npm ",
+        ]
+        if codeTokens.contains(where: { trimmed.contains($0) }) {
+            return true
+        }
+        return trimmed.contains("\n") && (trimmed.contains("{") || trimmed.contains(";"))
+    }
 }
 
 public struct TextSnippet: Identifiable, Codable, Equatable, Sendable {
@@ -143,11 +195,12 @@ public struct TextSnippet: Identifiable, Codable, Equatable, Sendable {
         persistEntries()
     }
 
-    public func filteredEntries(query: String) -> [ClipboardEntry] {
+    public func filteredEntries(query: String, category: ClipboardCategory = .all) -> [ClipboardEntry] {
+        let byCategory = category == .all ? entries : entries.filter { $0.matches(category: category) }
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return entries }
+        guard !trimmed.isEmpty else { return byCategory }
         let needle = trimmed.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-        return entries.filter { entry in
+        return byCategory.filter { entry in
             entry.text
                 .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
                 .contains(needle)
